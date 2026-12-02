@@ -161,6 +161,8 @@ def detail_figure(
     seg: pd.DataFrame,
     survey_thresholds: dict,
     out_path: Path,
+    show: bool = True,
+    alt_limit_m: float | None = None,
 ) -> None:
     """
     Seven-panel profile figure for one selected segment: altitude, roll/pitch,
@@ -219,6 +221,21 @@ def detail_figure(
     if rmax:
         ax_ralt.axhline(rmax, color='red', linestyle='--',
                         linewidth=1, label=f'RadarMax {rmax:.0f} m')
+    if alt_limit_m is not None and 'Ralt' in seg.columns:
+        # Radiometric height limit (project.yaml, radiometry.max_altitude_m): informative only.
+        ralt_m = seg['Ralt'].values * RALT_TO_M
+        over   = ralt_m > alt_limit_m
+        n_over = int(over.sum())
+        n_tot  = int(np.isfinite(ralt_m).sum())
+        ax_ralt.axhline(alt_limit_m, color='black', linestyle=':', linewidth=1.2,
+                        label=f'Radiometry limit {alt_limit_m:.0f} m')
+        if n_over:
+            ax_ralt.scatter(dist[over], ralt_m[over], color='red', s=6, zorder=5)
+        ax_ralt.text(0.01, 0.95,
+                     f'Points above {alt_limit_m:.0f} m: {n_over} of {n_tot} '
+                     f'({100 * n_over / max(n_tot, 1):.1f} %)',
+                     transform=ax_ralt.transAxes, fontsize=7.5, va='top',
+                     fontweight='bold', color='red' if n_over else 'seagreen')
     ax_ralt.set_ylabel('Altitude (m)', fontsize=8)
     ax_ralt.legend(fontsize=7, loc='upper right', ncol=2)
     ax_ralt.grid(True, alpha=0.3)
@@ -310,5 +327,6 @@ def detail_figure(
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=150, bbox_inches='tight')
     print(f"  Saved: {out_path}")
-    plt.show()
+    if show:
+        plt.show()
     plt.close(fig)

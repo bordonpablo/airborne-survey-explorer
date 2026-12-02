@@ -26,11 +26,22 @@ Prerequisite: `line_selection.csv` (Module 0, step 3).
    ```
 
    7-panel snapshot: altitude (`Ralt` blue, `Lalt` purple, allowed band
-   dashed orange/red), Roll/Pitch, Yaw, Mag1/Mag2 (with spike count), Mag1D/Mag2D
+   dashed orange/red, and a dotted black line at the radiometric height limit,
+   `radiometry.max_altitude_m` in `project.yaml`, with the points above it in red and their
+   count in the corner), Roll/Pitch, Yaw, Mag1/Mag2 (with spike count), Mag1D/Mag2D
    (4th-difference channels as recorded, with rms and max), SPC and VLF (red when a
    channel looks flat or missing). Informational only: it does not affect pass/fail.
 
-   Next to the PNG it writes `flight_X_line_Y_detail_README.md` (also printed on screen):
+   To get the detail of every selected line at once (no windows are opened):
+
+   ```powershell
+   python -m src.m01_qc.run --detail                      # all selected lines
+   python -m src.m01_qc.run 22.04.2022 --detail           # one day
+   python -m src.m01_qc.run 22.04.2022 00427 --detail     # one flight
+   ```
+
+   Each line gets its own folder, `m01/<date>/flight_X_line_Y/`, with `detail.png` and
+   `README.md`. In that README (also printed on screen for a single line):
    what the Mag1/Mag2 spike count and the Mag1D/Mag2D rms and max mean, and whether this
    line's values look normal. The limits it uses are rules of thumb (see
    `detail_notes.py`), not `TestSurveyNav` thresholds.
@@ -58,5 +69,5 @@ belongs to the line. `pass_cross_track` is the real tolerance, applied to the wh
 | Path | Contents |
 |---|---|
 | `outputs/<campaign>/<run_name>/m01/qc_report.csv` (or `<date>_qc_report.csv` / `<date>_<flight>_qc_report.csv` for a narrower scan) | One row per line: `ralt_mean_m`, `cross_track_max_m`, `speed_mean_kmh`, and the 4 pass/fail flags |
-| `outputs/<campaign>/<run_name>/m01/<date>/flight_X_line_Y_detail.png` | Detail snapshot from step 2 |
-| `outputs/<campaign>/<run_name>/m01/<date>/flight_X_line_Y_detail_README.md` | What the magnetic readouts mean and whether this line's values look normal |
+| `outputs/<campaign>/<run_name>/m01/<date>/flight_X_line_Y/detail.png` | Detail snapshot from step 2 |
+| `outputs/<campaign>/<run_name>/m01/<date>/flight_X_line_Y/README.md` | What the magnetic readouts mean and whether this line's values look normal |

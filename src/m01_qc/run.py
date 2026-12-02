@@ -18,7 +18,13 @@ Usage
     python -m src.m01_qc.run                                   # all selected lines
     python -m src.m01_qc.run 22.04.2022                        # one day
     python -m src.m01_qc.run 22.04.2022 00427                  # one flight
-    python -m src.m01_qc.run 22.04.2022 00427 10010            # detail snapshot
+    python -m src.m01_qc.run 22.04.2022 00427 10010            # detail snapshot (one line)
+    python -m src.m01_qc.run --detail                          # detail of every selected line
+    python -m src.m01_qc.run 22.04.2022 --detail               # ... of one day
+    python -m src.m01_qc.run 22.04.2022 00427 --detail         # ... of one flight
+
+Each detail goes to its own folder: m01/<date>/flight_<N>_line_<L>/{detail.png, README.md}.
+With --detail no figure window is opened.
 """
 
 import sys
@@ -68,10 +74,41 @@ def filter_selection(
 
 
 
+def save_line_detail(
+    seg: pd.DataFrame,
+    flight_id: str,
+    line_id: int,
+    date: str,
+    out_root: Path,
+    survey_thresholds: dict,
+    show: bool,
+    alt_limit_m: float | None = None,
+) -> str:
+    """
+    Save the detail figure and its README for one line, in its own folder:
+    <out_root>/<date>/flight_<flight_id>_line_<line_id>/{detail.png, README.md}.
+    Returns the README text.
+    """
+    rad_ok, rad_msg = _channel_status(seg, ['Sk', 'Su', 'Sth'])
+    vlf_ok, vlf_msg = _channel_status(seg, ['Vlf1', 'Vlf2', 'Vlf3', 'Vlf4'])
+    if not rad_ok:
+        print(f"  Warning: radiometric (SPC) channel — {rad_msg}")
+    if not vlf_ok:
+        print(f"  Warning: VLF channel — {vlf_msg}")
+
+    line_dir = out_root / date / f"flight_{flight_id}_line_{line_id}"
+    notes = write_detail_readme(seg, flight_id, line_id, line_dir / 'README.md', alt_limit_m)
+    print(f"  Readout notes saved: {line_dir / 'README.md'}")
+    detail_figure(seg, survey_thresholds, line_dir / 'detail.png', show=show,
+                  alt_limit_m=alt_limit_m)
+    return notes
+
+
 def main(
     target_date: str | None = None,
     target_flight: str | None = None,
     target_line: int | None = None,
+    detail_all: bool = False,
 ) -> None:
     cfg      = load_config()
     campaign = cfg['campaign']['name']
@@ -83,6 +120,7 @@ def main(
 
     survey_nav        = read_survey_nav(nav_path)
     survey_thresholds = read_survey_thresholds(nav_path)
+    alt_limit_m       = cfg.get('radiometry', {}).get('max_altitude_m')   # informative, project.yaml
 
     print(f"Campaign : {campaign}")
     print(f"Run      : {run_name}")
@@ -108,19 +146,33 @@ def main(
             print(f"No valid data for line {target_line}.")
             return
 
-        rad_ok, rad_msg = _channel_status(seg, ['Sk', 'Su', 'Sth'])
-        vlf_ok, vlf_msg = _channel_status(seg, ['Vlf1', 'Vlf2', 'Vlf3', 'Vlf4'])
-        if not rad_ok:
-            print(f"  Warning: radiometric (SPC) channel — {rad_msg}")
-        if not vlf_ok:
-            print(f"  Warning: VLF channel — {vlf_msg}")
-
-        out_path = out_root / row['date'] / f"flight_{row['flight_id']}_line_{target_line}_detail.png"
-        readme_path = out_path.with_name(out_path.stem + '_README.md')
-        notes = write_detail_readme(seg, row['flight_id'], target_line, readme_path)
-        print(f"  Readout notes saved: {readme_path}")
+        notes = save_line_detail(seg, row['flight_id'], target_line, row['date'],
+                                 out_root, survey_thresholds, show=True,
+                                 alt_limit_m=alt_limit_m)
         print(notes)
-        detail_figure(seg, survey_thresholds, out_path)
+        return
+
+    # -------------------------------------------------------------------------
+    # Detail for every selected line (no figure windows are opened)
+    # -------------------------------------------------------------------------
+    if detail_all:
+        total, done = len(selected), 0
+        for (date, fid), grp in selected.groupby(['date', 'flight_id'], sort=True):
+            pq = interim_root / 'm00' / date / f"flight_{fid}_prepared.parquet"
+            if not pq.exists():
+                print(f"  Skipping flight {fid} ({date}): parquet not found")
+                continue
+            df = pd.read_parquet(pq)
+            for lid in sorted(grp['line_id'].unique()):
+                seg = df[(df['line_id'] == lid) & df['line_valid']].copy()
+                if seg.empty:
+                    print(f"  Skipping line {lid} of flight {fid}: no valid data")
+                    continue
+                done += 1
+                print(f"[{done}/{total}] flight {fid}  line {lid}")
+                save_line_detail(seg, fid, int(lid), date, out_root, survey_thresholds,
+                                 show=False, alt_limit_m=alt_limit_m)
+        print(f"\nDetail done for {done} lines. Folders under: {out_root}")
         return
 
     # -------------------------------------------------------------------------
@@ -154,7 +206,9 @@ def main(
 
 
 if __name__ == '__main__':
-    date_arg   = sys.argv[1] if len(sys.argv) > 1 else None
-    flight_arg = sys.argv[2].zfill(5) if len(sys.argv) > 2 else None
-    line_arg   = int(sys.argv[3]) if len(sys.argv) > 3 else None
-    main(date_arg, flight_arg, line_arg)
+    detail_flag = '--detail' in sys.argv
+    args        = [a for a in sys.argv[1:] if not a.startswith('--')]
+    date_arg    = args[0] if len(args) > 0 else None
+    flight_arg  = args[1].zfill(5) if len(args) > 1 else None
+    line_arg    = int(args[2]) if len(args) > 2 else None
+    main(date_arg, flight_arg, line_arg, detail_flag)
