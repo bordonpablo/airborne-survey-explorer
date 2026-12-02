@@ -31,7 +31,7 @@ python -m src.m03_radiometry.inspect_lines 22.04.2022 00427        # one flight
 python -m src.m03_radiometry.inspect_lines 22.04.2022 00427 10010  # one line
 ```
 
-Output in `outputs/<campaign>/<run_name>/m03/inspect_lines/`:
+Output in `runs/<campaign>/<run_name>/m03/inspect_lines/`:
 
 - `<date>/flight_X_line_Y/detail.png`, one per line, 6 panels:
   - Altitude (`Sralt`, in feet in the raw data, shown in m) with the height limit; points above it in red
@@ -70,7 +70,7 @@ python -m src.m03_radiometry.run_a
 
 ## Stage A outputs
 
-**Figures** → `outputs/<campaign>/<run_name>/m03/inspection/<date>/`
+**Figures** → `runs/<campaign>/<run_name>/m03/inspection/<date>/`
 
 | File | What it shows |
 |---------|-------------|
@@ -78,7 +78,7 @@ python -m src.m03_radiometry.run_a
 | `flight_XXXXX_smooth_qc.png` | Raw vs. smoothed Sralt/Sbaro/Stemp |
 | `campaign_spc_map.png` | Total spatial count rate |
 
-**CSVs for GammAn** → `data/interim/<campaign>/<run_name>/m03_gamman/input/<date>/flight_XXXXX/`
+**CSVs for GammAn** → `runs/<campaign>/<run_name>/interim/m03_gamman/input/<date>/flight_XXXXX/`
 
 | File | Sralt/Sbaro/Stemp | Spectrum |
 |---------|-------------------|---------|
@@ -91,7 +91,7 @@ python -m src.m03_radiometry.run_a
 
 1. Import `SPC_gamman_ready.csv` into GammAn
 2. Energy calibration + FSA + radon correction (**9-sample** window)
-3. Export → `data/interim/<campaign>/<run_name>/m03_gamman/output/`
+3. Export → `runs/<campaign>/<run_name>/interim/m03_gamman/output/`
 
 ---
 

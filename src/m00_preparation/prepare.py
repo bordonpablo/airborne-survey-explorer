@@ -12,7 +12,7 @@ config/project.yaml. For each flight found in a day folder, it:
   2. Synchronises sensors onto the GGA time axis
   3. Clips each line segment to the planned start/end coordinates (geometric)
   4. Flags turns using cross-track distance from the planned line
-  5. Saves to data/interim/<campaign>/<run_name>/m00/<date>/flight_<N>_prepared.parquet
+  5. Saves to runs/<campaign>/<run_name>/interim/m00/<date>/flight_<N>_prepared.parquet
 """
 
 import shutil
@@ -24,6 +24,7 @@ import yaml
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
 
+from src.utils import paths
 from src.m00_preparation.read_mag import read_mag
 from src.m00_preparation.read_gga import read_gga
 from src.m00_preparation.read_spc import read_spc
@@ -135,16 +136,17 @@ def prepare_flight(
 
 def main(target_date: str | None = None, target_flight: str | None = None) -> None:
     cfg = load_config()
-    raw_root = PROJECT_ROOT / cfg['campaign']['raw_data_path']
-    nav_path = PROJECT_ROOT / cfg['campaign']['survey_nav_path']
+    raw_root = paths.raw_dir(cfg)
+    nav_path = paths.survey_nav_path(cfg)
     campaign = cfg['campaign']['name']
     run_name = cfg['campaign']['run_name']
     projection = cfg['campaign']['projection']
-    interim_root = PROJECT_ROOT / 'data' / 'interim' / campaign / run_name
+    interim_root = paths.interim_dir(cfg)
 
     print(f"Campaign : {campaign}")
     print(f"Run      : {run_name}")
-    snapshot_config(interim_root)
+    print(f"Run folder: {paths.run_dir(cfg)}")
+    snapshot_config(paths.run_dir(cfg))
 
     print(f"Loading survey plan...")
     survey_nav = read_survey_nav(nav_path)

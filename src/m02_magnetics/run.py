@@ -5,17 +5,17 @@ Reads line_selection.csv and applies the magnetic correction chain to all
 segments selected in M1.
 
 Input:
-    data/interim/<campaign>/<run_name>/line_selection.csv
-    data/interim/<campaign>/<run_name>/m00/<date>/flight_XXXXX_prepared.parquet  (M0)
+    runs/<campaign>/<run_name>/line_selection.csv
+    runs/<campaign>/<run_name>/interim/m00/<date>/flight_XXXXX_prepared.parquet  (M0)
 
 Output:
-    data/interim/<campaign>/<run_name>/m02/<date>/flight_XXXXX_m02.parquet
-    outputs/<campaign>/<run_name>/m02/step_01_02_lag/     (lag_report.json, lag_diagnosis_*.png,
+    runs/<campaign>/<run_name>/interim/m02/<date>/flight_XXXXX_m02.parquet
+    runs/<campaign>/<run_name>/m02/step_01_02_lag/        (lag_report.json, lag_diagnosis_*.png,
                                                            lag_effect_map.png)
-    outputs/<campaign>/<run_name>/m02/step_03_diurnal/    (diurnal_summary.txt, base station
+    runs/<campaign>/<run_name>/m02/step_03_diurnal/       (diurnal_summary.txt, base station
                                                            csv and plot, before/after maps)
-    outputs/<campaign>/<run_name>/m02/step_<NN>_<name>/   (one folder per later step)
-    outputs/<campaign>/<run_name>/m02/campaign_m02.gpkg   (all selected lines; only with step 8)
+    runs/<campaign>/<run_name>/m02/step_<NN>_<name>/      (one folder per later step)
+    runs/<campaign>/<run_name>/m02/campaign_m02.gpkg      (all selected lines; only with step 8)
 
 Steps implemented:
     1–2. GPS lag correction   (lag.py)
@@ -51,6 +51,7 @@ import yaml
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
 
+from src.utils import paths
 from src.m02_magnetics.lag import estimate_lag, apply_lag, plot_lag_diagnosis, lag_effect
 from src.m02_magnetics.diurnal_report import run_diurnal_step
 from src.m02_magnetics.igrf import apply_igrf
@@ -66,8 +67,7 @@ def load_config() -> dict:
         return yaml.safe_load(f)
 
 
-def load_line_selection(interim_root: Path) -> pd.DataFrame:
-    path = interim_root / 'line_selection.csv'
+def load_line_selection(path: Path) -> pd.DataFrame:
     if not path.exists():
         raise FileNotFoundError(
             f"line_selection.csv not found: {path}\n"
@@ -519,8 +519,8 @@ def main(target_date: str | None = None, steps: set[int] | None = None) -> None:
     cfg          = load_config()
     campaign     = cfg['campaign']['name']
     run_name     = cfg['campaign']['run_name']
-    interim_root = PROJECT_ROOT / 'data' / 'interim' / campaign / run_name
-    out_root     = PROJECT_ROOT / 'outputs' / campaign / run_name / 'm02'
+    interim_root = paths.interim_dir(cfg)
+    out_root     = paths.module_dir(cfg, 'm02')
     out_root.mkdir(parents=True, exist_ok=True)
     lag_dir      = out_root / 'step_01_02_lag'
 
@@ -528,7 +528,7 @@ def main(target_date: str | None = None, steps: set[int] | None = None) -> None:
     print(f"Run      : {run_name}")
     print(f"Steps    : {sorted(steps)}")
 
-    line_sel = load_line_selection(interim_root)
+    line_sel = load_line_selection(paths.line_selection_path(cfg))
     selected = line_sel[line_sel['selected'] == True].copy()
     if target_date:
         selected = selected[selected['date'] == target_date]
@@ -619,7 +619,7 @@ def main(target_date: str | None = None, steps: set[int] | None = None) -> None:
         run_diurnal_step(
             selected, flights, interim_root,
             out_root / 'step_03_diurnal',
-            PROJECT_ROOT / cfg['campaign']['raw_data_path'],
+            paths.raw_dir(cfg),
             cfg['magnetics']['diurnal_reference_nT'],
             PROJECT_ROOT / cfg['magnetics']['base_station_supplement'],
             cfg['magnetics']['base_station_use'],
@@ -803,8 +803,9 @@ def main(target_date: str | None = None, steps: set[int] | None = None) -> None:
                     if not pq.exists():
                         continue
                     df_full = pd.read_parquet(pq)
+                    # seg holds only the valid rows of the line, so the mask must too
                     df_full.loc[
-                        df_full['line_id'] == lid, 'Mag_Final'
+                        (df_full['line_id'] == lid) & df_full['line_valid'], 'Mag_Final'
                     ] = seg['Mag_Final'].values
                     df_full.to_parquet(pq, index=False)
 
@@ -824,8 +825,8 @@ def main(target_date: str | None = None, steps: set[int] | None = None) -> None:
 
         sep = '─' * 55
         print(f"\n{sep}")
-        print(f"  GeoPackage  : outputs/{campaign}/{run_name}/m02/campaign_m02.gpkg")
-        print(f"  Campaign map: outputs/{campaign}/{run_name}/m02/campaign_m02_map.png")
+        print(f"  GeoPackage  : {out_root / 'campaign_m02.gpkg'}")
+        print(f"  Campaign map: {out_root / 'campaign_m02_map.png'}")
         print(f"{sep}")
 
 

@@ -48,6 +48,7 @@ import yaml
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
 
+from src.utils import paths
 from src.m00_preparation.read_survey_nav import RALT_TO_M
 from src.m03_radiometry.read_spc import read_spc
 from src.m03_radiometry.smooth_env import smooth_env
@@ -61,8 +62,7 @@ def load_config() -> dict:
         return yaml.safe_load(f)
 
 
-def load_selection(interim_root: Path, date, flight, line) -> pd.DataFrame:
-    path = interim_root / 'line_selection.csv'
+def load_selection(path: Path, date, flight, line) -> pd.DataFrame:
     if not path.exists():
         raise FileNotFoundError(f"line_selection.csv not found at {path}\n"
                                 "Run build_line_selection.py first.")
@@ -219,9 +219,9 @@ def plot_maps(points: pd.DataFrame, max_alt_m: float, out_dir: Path, prefix: str
 def main(date=None, flight=None, line=None) -> None:
     cfg = load_config()
     campaign, run_name = cfg['campaign']['name'], cfg['campaign']['run_name']
-    raw_root = PROJECT_ROOT / cfg['campaign']['raw_data_path']
-    interim_root = PROJECT_ROOT / 'data' / 'interim' / campaign / run_name
-    out_root = PROJECT_ROOT / 'outputs' / campaign / run_name / 'm03' / 'inspect_lines'
+    raw_root = paths.raw_dir(cfg)
+    interim_root = paths.interim_dir(cfg)
+    out_root = paths.module_dir(cfg, 'm03') / 'inspect_lines'
 
     rad = cfg.get('radiometry') or {}
     max_alt_m = float(rad.get('max_altitude_m', 160.0))
@@ -229,7 +229,7 @@ def main(date=None, flight=None, line=None) -> None:
     win_env = int(rad.get('smooth_window_env', 5))
 
     print(f"Campaign : {campaign}\nRun      : {run_name}\nHeight limit: {max_alt_m:.0f} m")
-    sel = load_selection(interim_root, date, flight, line)
+    sel = load_selection(paths.line_selection_path(cfg), date, flight, line)
     if sel.empty:
         print("No selected lines match the given filters.")
         return

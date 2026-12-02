@@ -51,6 +51,7 @@ matplotlib.rcParams['figure.max_open_warning'] = 0
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
 
+from src.utils import paths
 from src.m00_preparation.read_survey_nav import RALT_TO_M
 from src.m03_radiometry.read_spc import read_spc
 from src.m03_radiometry.smooth_env import smooth_env
@@ -443,14 +444,14 @@ def main(
     cfg      = load_config()
     campaign = cfg['campaign']['name']
     run_name = cfg['campaign']['run_name']
-    raw_root = PROJECT_ROOT / cfg['campaign']['raw_data_path']
-    out_root = PROJECT_ROOT / 'outputs' / campaign / run_name / 'm03' / 'inspection'
+    raw_root = paths.raw_dir(cfg)
+    out_root = paths.module_dir(cfg, 'm03') / 'inspection'
 
     rad_cfg      = cfg.get('radiometry', {})
     window_sralt = int(rad_cfg.get('smooth_window_sralt', 5))
     window_env   = int(rad_cfg.get('smooth_window_env', 5))
     max_alt_m    = float(rad_cfg.get('max_altitude_m', 160.0))   # same key as the M1 detail view
-    interim_root = PROJECT_ROOT / 'data' / 'interim' / campaign / run_name
+    interim_root = paths.interim_dir(cfg)
 
     print(f'Campaign : {campaign}')
     print(f'Run      : {run_name}')
@@ -512,7 +513,7 @@ def main(
         print(f'\n  Campaign map...')
         plot_campaign_map(all_data, out_root / 'campaign_spc_map.png')
 
-    print(f'\nDone.  outputs/{campaign}/{run_name}/m03/inspection/')
+    print(f'\nDone.  {out_root}')
 
 
 if __name__ == '__main__':

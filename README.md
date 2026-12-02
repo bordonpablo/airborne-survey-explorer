@@ -33,22 +33,20 @@ airborne-survey-explorer/
 │   │   └── Daten_Nisleg_2022/
 │   │       ├── TestSurveyNav.csv       ← survey plan
 │   │       └── <date>/                 ← raw flight files (GGA, MAG, SPC, Tagesgang)
-│   ├── interim/
-│   │   └── <campaign>/
-│   │       └── <run_name>/             ← one folder per processing run
-│   │           ├── config.yaml         ← config snapshot for reproducibility
-│   │           ├── m00/<date>/         ← prepared parquets (M0)
-│   │           ├── m02/<date>/         ← corrected parquets with Mag_Final (M2)
-│   │           └── line_selection.csv  ← which lines enter M2 (edit manually)
-│   └── processed/
-├── outputs/
+│   └── reference/                      ← specialist / reference material
+├── runs/                               ← never committed to git: ONE folder per processing run
 │   └── <campaign>/
-│       └── <run_name>/
-│           ├── m00/                    ← QGIS GeoPackages (M0)
-│           ├── m01/                    ← QC reports (M1)
+│       └── <run_name>/                 ← everything of that run (paths: src/utils/paths.py)
+│           ├── config.yaml             ← config snapshot for reproducibility
+│           ├── line_selection.csv      ← which lines enter M1/M2/M3 (edit manually)
+│           ├── interim/
+│           │   ├── m00/<date>/         ← prepared parquets (M0)
+│           │   ├── m02/<date>/         ← corrected parquets with Mag_Final (M2)
+│           │   └── m03_gamman/         ← files for / from GammAn (M3)
+│           ├── m00/                    ← QGIS GeoPackages, inspection plots (M0)
+│           ├── m01/                    ← QC reports and detail per line (M1)
 │           ├── m02/                    ← per-step GeoPackages and maps (M2)
-│           ├── m04/                    ← GeoTIFF grids (M4)
-│           └── reference/              ← specialist ground-truth
+│           └── m03/                    ← SPC inspection, maps (M3)
 └── src/
     ├── m00_preparation/
     ├── m01_qc/

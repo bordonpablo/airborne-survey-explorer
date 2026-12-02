@@ -58,6 +58,7 @@ import yaml
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
 
+from src.utils import paths
 from src.m00_preparation.read_survey_nav import read_survey_thresholds, RALT_TO_M
 
 
@@ -440,14 +441,11 @@ def inspect(date: str, flight_id: str, line_id: int | None = None) -> None:
     cfg      = load_config()
     campaign = cfg['campaign']['name']
     run_name = cfg['campaign']['run_name']
-    nav_path = PROJECT_ROOT / cfg['campaign']['survey_nav_path']
+    nav_path = paths.survey_nav_path(cfg)
 
     survey_thresholds = read_survey_thresholds(nav_path)
 
-    parquet_path = (
-        PROJECT_ROOT / 'data' / 'interim' / campaign / run_name
-        / 'm00' / date / f'flight_{flight_id}_prepared.parquet'
-    )
+    parquet_path = paths.prepared_parquet(cfg, date, flight_id)
     if not parquet_path.exists():
         raise FileNotFoundError(
             f"Parquet not found: {parquet_path}\n"
@@ -462,10 +460,7 @@ def inspect(date: str, flight_id: str, line_id: int | None = None) -> None:
         if on_line.empty:
             raise ValueError(f"No valid data for line {line_id} in flight {flight_id}.")
 
-    out_base = (
-        PROJECT_ROOT / 'outputs' / campaign / run_name
-        / 'm02' / 'inspection' / date
-    )
+    out_base = paths.module_dir(cfg, 'm02') / 'inspection' / date
 
     print_summary(on_line, flight_id, date)
 
@@ -490,9 +485,9 @@ def inspect_all(per_line: bool = True) -> None:
     cfg          = load_config()
     campaign     = cfg['campaign']['name']
     run_name     = cfg['campaign']['run_name']
-    interim_root = PROJECT_ROOT / 'data' / 'interim' / campaign / run_name
-    out_base     = PROJECT_ROOT / 'outputs' / campaign / run_name / 'm02' / 'inspection'
-    sel_path     = interim_root / 'line_selection.csv'
+    interim_root = paths.interim_dir(cfg)
+    out_base     = paths.module_dir(cfg, 'm02') / 'inspection'
+    sel_path     = paths.line_selection_path(cfg)
 
     if not sel_path.exists():
         print(f"line_selection.csv not found: {sel_path}")

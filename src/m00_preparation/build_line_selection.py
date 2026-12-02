@@ -10,7 +10,7 @@ re-runs: re-running the script after adding new flights will not overwrite edits
 already made to existing rows.
 
 Output:
-    data/interim/<campaign>/<run_name>/line_selection.csv
+    runs/<campaign>/<run_name>/line_selection.csv
 
     Columns:
         line_id         — survey line number (integer)
@@ -33,6 +33,8 @@ import yaml
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
+
+from src.utils import paths
 
 
 def load_config() -> dict:
@@ -124,11 +126,8 @@ def build_line_selection(
     target_flight: str | None = None,
 ) -> None:
     cfg = load_config()
-    interim_root = (
-        PROJECT_ROOT / 'data' / 'interim'
-        / cfg['campaign']['name'] / cfg['campaign']['run_name']
-    )
-    output_path = interim_root / 'line_selection.csv'
+    interim_root = paths.interim_dir(cfg)            # where the prepared parquets are
+    output_path = paths.line_selection_path(cfg)     # at the root of the run folder
 
     print(f"Campaign : {cfg['campaign']['name']}")
     print(f"Run      : {cfg['campaign']['run_name']}")

@@ -30,7 +30,7 @@ Build the line selection table:
 python -m src.m00_preparation.build_line_selection
 ```
 
-Open `data/interim/<campaign>/<run_name>/line_selection.csv` and set
+Open `runs/<campaign>/<run_name>/line_selection.csv` and set
 `selected = False` for any bad segments.
 
 ---
@@ -44,7 +44,7 @@ python -m src.m01_qc.run 22.04.2022 00427 10010  # detail snapshot for one line
 
 After reviewing, update `selected` in `line_selection.csv` if needed.
 
-Output: `outputs/<campaign>/<run_name>/m01/`
+Output: `runs/<campaign>/<run_name>/m01/`
 
 ---
 
@@ -55,7 +55,7 @@ python data/reference/plot_reference.py          # maps + GeoPackage of speciali
 python data/reference/plot_corrections_impact.py # how large was each correction?
 ```
 
-Output: `outputs/<campaign>/<run_name>/reference/`
+Output: `outputs/<campaign>/<run_name>/reference/` (not migrated yet to `runs/`)
 
 ---
 
@@ -78,7 +78,7 @@ python -m src.m02_magnetics.run --steps 7        # levelling only
 python -m src.m02_magnetics.run --steps 8        # micro-levelling only
 ```
 
-Output: `outputs/<campaign>/<run_name>/m02/`
+Output: `runs/<campaign>/<run_name>/m02/`
 Per-step GeoPackages + maps: `step_02_lag.gpkg`, `step_03_diurnal.gpkg`, etc.
 Final column: `Mag_Final` in each `_m02.parquet`.
 
@@ -90,7 +90,7 @@ Final column: `Mag_Final` in each `_m02.parquet`.
 python -m src.m04_gridding.run
 ```
 
-Output: `outputs/<campaign>/<run_name>/m04/`
+Output: `outputs/<campaign>/<run_name>/m04/` (M4 not migrated yet to `runs/`)
 
 | File | Contents |
 |---|---|
@@ -107,21 +107,21 @@ Output: `outputs/<campaign>/<run_name>/m04/`
 ## Output folder structure
 
 ```
-outputs/<campaign>/<run_name>/
-├── m00/        QGIS GeoPackages and inspection plots (M0)
-├── m01/        QC reports and detail plots (M1)
-├── m02/        Inspection PNGs, per-step GeoPackages and maps (M2)
-├── m04/        GeoTIFF grids and derivative products (M4)
-└── reference/  Specialist ground-truth maps and GeoPackage
+runs/<campaign>/<run_name>/                    ← everything of one run in one folder
+├── config.yaml                                 ← config snapshot
+├── line_selection.csv                          ← bridge M0→M1→M2→M3 (edit manually)
+├── interim/
+│   ├── m00/<date>/flight_XXXXX_prepared.parquet   ← output of M0
+│   ├── m02/<date>/flight_XXXXX_m02.parquet        ← output of M2 (Mag_Final inside)
+│   └── m03_gamman/                                ← files for / from GammAn (M3)
+├── m00/   QGIS GeoPackages and inspection plots (M0)
+├── m01/   QC reports and detail plots (M1)
+├── m02/   Inspection PNGs, per-step GeoPackages and maps (M2)
+└── m03/   SPC inspection, maps (M3)
 ```
 
-```
-data/interim/<campaign>/<run_name>/
-├── m00/<date>/flight_XXXXX_prepared.parquet   ← output of M0
-├── m02/<date>/flight_XXXXX_m02.parquet        ← output of M2 (Mag_Final inside)
-├── line_selection.csv                          ← bridge M0→M1→M2 (edit manually)
-└── config.yaml                                 ← config snapshot
-```
+M4 (`m04/`) and the specialist `reference/` still write to `outputs/<campaign>/<run_name>/`
+(not migrated yet).
 
 ---
 
@@ -130,7 +130,7 @@ data/interim/<campaign>/<run_name>/
 | File | Purpose |
 |---|---|
 | `config/project.yaml` | All campaign parameters — edit before running anything |
-| `data/interim/<campaign>/<run_name>/line_selection.csv` | Which segments enter M2 — the only file you edit manually |
+| `runs/<campaign>/<run_name>/line_selection.csv` | Which segments enter M2 — the only file you edit manually |
 | `docs/m02_correction_chain.md` | What each M2 correction does and in what order |
 | `src/m04_gridding/README.md` | Gridding method, parameters, outputs |
 | `NOTES.md` | Detailed workflow notes and decisions |

@@ -34,6 +34,7 @@ from pyproj import Transformer
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
 
+from src.utils import paths
 from src.m00_preparation.read_survey_nav import read_survey_nav, read_survey_thresholds, RALT_TO_M
 from src.m01_qc.metrics import _cross_track_signed_m, _ground_speed_kmh
 
@@ -289,16 +290,12 @@ def _inspect_flight(
     date: str,
     flight_id: str,
     line_id: int | None,
-    campaign: str,
-    run_name: str,
+    cfg: dict,
     survey_thresholds: dict,
     planned: dict,
     transformer: Transformer,
 ) -> None:
-    parquet_path = (
-        PROJECT_ROOT / 'data' / 'interim' / campaign / run_name
-        / 'm00' / date / f'flight_{flight_id}_prepared.parquet'
-    )
+    parquet_path = paths.prepared_parquet(cfg, date, flight_id)
     if not parquet_path.exists():
         raise FileNotFoundError(f"Parquet not found: {parquet_path}\nRun prepare.py first.")
 
@@ -310,7 +307,7 @@ def _inspect_flight(
         if on_line.empty:
             raise ValueError(f"No valid data for line {line_id} in flight {flight_id}.")
 
-    out_base = PROJECT_ROOT / 'outputs' / campaign / run_name / 'm00' / date / 'inspection'
+    out_base = paths.module_dir(cfg, 'm00') / date / 'inspection'
     print_summary(on_line, flight_id, date)
 
     for lid, seg in on_line.groupby('line_id'):
@@ -332,16 +329,14 @@ def inspect(
         raise ValueError("A flight or a line needs the date: inspect_segment <date> [flight] [line]")
 
     cfg        = load_config()
-    campaign   = cfg['campaign']['name']
-    run_name   = cfg['campaign']['run_name']
-    nav_path   = PROJECT_ROOT / cfg['campaign']['survey_nav_path']
+    nav_path   = paths.survey_nav_path(cfg)
     projection = cfg['campaign']['projection']
 
     survey_thresholds = read_survey_thresholds(nav_path)
     planned           = build_planned_index(read_survey_nav(nav_path))
     transformer       = Transformer.from_crs('EPSG:4326', projection, always_xy=True)
 
-    m00_dir = PROJECT_ROOT / 'data' / 'interim' / campaign / run_name / 'm00'
+    m00_dir = paths.interim_dir(cfg) / 'm00'
     if date is None:
         days = sorted(p.name for p in m00_dir.iterdir() if p.is_dir()) if m00_dir.exists() else []
         if not days:
@@ -366,7 +361,7 @@ def inspect(
             print(f"Found {len(flight_ids)} flight(s) for {day}: {', '.join(flight_ids)}")
 
         for fid in flight_ids:
-            _inspect_flight(day, fid, line_id, campaign, run_name,
+            _inspect_flight(day, fid, line_id, cfg,
                             survey_thresholds, planned, transformer)
 
 

@@ -36,6 +36,8 @@ from shapely.geometry import LineString
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
 
+from src.utils import paths
+
 CRS_WGS84 = 'EPSG:4326'
 
 
@@ -44,17 +46,20 @@ def load_config() -> dict:
         return yaml.safe_load(f)
 
 
-def load_selected_data(interim_root: Path, line_type: str | None = None) -> pd.DataFrame:
+def load_selected_data(
+    interim_root: Path,
+    sel_path: Path,
+    line_type: str | None = None,
+) -> pd.DataFrame:
     """
     Load valid rows for every (flight_id, line_id) marked selected=True in
-    line_selection.csv, from the prepared parquets.
+    line_selection.csv (sel_path), from the prepared parquets under interim_root.
 
     line_type : None (everything), 'production' (line_id 1xxxx) or
                 'tielines' (line_id 3xxxx) — matches TestSurveyNav.csv's own
                 numbering convention (production lines E-W spaced 250 m,
                 tie lines N-S spaced 1500 m).
     """
-    sel_path = interim_root / 'line_selection.csv'
     if not sel_path.exists():
         raise FileNotFoundError(
             f"line_selection.csv not found at {sel_path}\n"
@@ -174,8 +179,8 @@ def export_selected(line_type: str | None = None) -> None:
     cfg = load_config()
     campaign = cfg['campaign']['name']
     run_name = cfg['campaign']['run_name']
-    interim_root = PROJECT_ROOT / 'data' / 'interim' / campaign / run_name
-    out_dir = PROJECT_ROOT / 'outputs' / campaign / run_name / 'm00' / 'selected_export'
+    interim_root = paths.interim_dir(cfg)
+    out_dir = paths.module_dir(cfg, 'm00') / 'selected_export'
     out_dir.mkdir(parents=True, exist_ok=True)
     suffix = f'_{line_type}' if line_type else ''
 
@@ -183,7 +188,7 @@ def export_selected(line_type: str | None = None) -> None:
     print(f"Run       : {run_name}")
     print(f"Line type : {line_type or 'all (production + tielines)'}")
     print("Loading selected lines...")
-    df = load_selected_data(interim_root, line_type)
+    df = load_selected_data(interim_root, paths.line_selection_path(cfg), line_type)
     print(f"  {len(df):,} total valid rows across {df['line_id'].nunique()} lines")
 
     # ---- 1. GeoPackage -----------------------------------------------------

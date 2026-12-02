@@ -36,6 +36,7 @@ import yaml
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
 
+from src.utils import paths
 from src.m00_preparation.read_survey_nav import read_survey_nav, read_survey_thresholds
 from src.m01_qc.metrics import run_qc
 from src.m01_qc.viz import detail_figure, _channel_status
@@ -47,8 +48,7 @@ def load_config() -> dict:
         return yaml.safe_load(f)
 
 
-def load_line_selection(interim_root: Path) -> pd.DataFrame:
-    path = interim_root / 'line_selection.csv'
+def load_line_selection(path: Path) -> pd.DataFrame:
     if not path.exists():
         raise FileNotFoundError(
             f"line_selection.csv not found at {path}\n"
@@ -114,9 +114,9 @@ def main(
     campaign = cfg['campaign']['name']
     run_name = cfg['campaign']['run_name']
     proj     = cfg['campaign']['projection']
-    nav_path = PROJECT_ROOT / cfg['campaign']['survey_nav_path']
-    interim_root = PROJECT_ROOT / 'data' / 'interim' / campaign / run_name
-    out_root     = PROJECT_ROOT / 'outputs' / campaign / run_name / 'm01'
+    nav_path = paths.survey_nav_path(cfg)
+    interim_root = paths.interim_dir(cfg)
+    out_root     = paths.module_dir(cfg, 'm01')
 
     survey_nav        = read_survey_nav(nav_path)
     survey_thresholds = read_survey_thresholds(nav_path)
@@ -125,7 +125,7 @@ def main(
     print(f"Campaign : {campaign}")
     print(f"Run      : {run_name}")
 
-    line_selection = load_line_selection(interim_root)
+    line_selection = load_line_selection(paths.line_selection_path(cfg))
     selected       = filter_selection(line_selection, target_date, target_flight, target_line)
 
     if selected.empty:
