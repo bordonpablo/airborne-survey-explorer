@@ -307,7 +307,7 @@ def _inspect_flight(
         if on_line.empty:
             raise ValueError(f"No valid data for line {line_id} in flight {flight_id}.")
 
-    out_base = paths.module_dir(cfg, 'm00') / date / 'inspection'
+    out_base = paths.step_dir(cfg, 'm00', paths.M0_INSPECT) / date
     print_summary(on_line, flight_id, date)
 
     for lid, seg in on_line.groupby('line_id'):
@@ -336,7 +336,7 @@ def inspect(
     planned           = build_planned_index(read_survey_nav(nav_path))
     transformer       = Transformer.from_crs('EPSG:4326', projection, always_xy=True)
 
-    m00_dir = paths.interim_dir(cfg) / 'm00'
+    m00_dir = paths.m00_parquets(paths.run_dir(cfg))
     if date is None:
         days = sorted(p.name for p in m00_dir.iterdir() if p.is_dir()) if m00_dir.exists() else []
         if not days:

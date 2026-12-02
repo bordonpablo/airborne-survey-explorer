@@ -158,7 +158,7 @@ def compute_segment_metrics(
 
 def run_qc(
     selected: pd.DataFrame,
-    interim_root: Path,
+    parquet_root: Path,
     survey_nav: pd.DataFrame,
     survey_thresholds: dict,
     projection: str,
@@ -171,7 +171,7 @@ def run_qc(
     Parameters
     ----------
     selected          : rows from line_selection.csv where selected=True
-    interim_root      : runs/<campaign>/<run_name>/interim/
+    parquet_root      : runs/<campaign>/<run_name>/m00_preparation/step_1_prepare/
     survey_nav        : DataFrame from read_survey_nav
     survey_thresholds : dict from read_survey_thresholds (TestSurveyNav)
     projection        : UTM CRS string
@@ -199,7 +199,7 @@ def run_qc(
         flight_id = str(sel['flight_id'])
         line_id   = int(sel['line_id'])
 
-        pq_path = interim_root / 'm00' / date / f'flight_{flight_id}_prepared.parquet'
+        pq_path = parquet_root / date / f'flight_{flight_id}_prepared.parquet'
         if not pq_path.exists():
             print(f"  Skipping {date}/{flight_id} line {line_id}: parquet not found")
             continue

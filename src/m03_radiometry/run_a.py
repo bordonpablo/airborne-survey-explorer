@@ -2,7 +2,7 @@
 Module 3 — Etapa A: prepare SPC files for GammAn import.
 
 For each flight generates two CSV files in
-  runs/<campaign>/<run_name>/interim/m03_gamman/input/<date>/flight_XXXXX/:
+  runs/<campaign>/<run_name>/m03_radiometry/gamman_input/<date>/flight_XXXXX/:
 
   SPC_decoded.csv       — todas las columnas SPC + ch000…ch255 (valores originales)
   SPC_gamman_ready.csv  — ídem con Sralt/Sbaro/Stemp suavizados (para GammAn)
@@ -40,7 +40,7 @@ def main(
     campaign = cfg['campaign']['name']
     run_name = cfg['campaign']['run_name']
     raw_root = paths.raw_dir(cfg)
-    out_root = paths.interim_dir(cfg) / 'm03_gamman' / 'input'
+    out_root = paths.step_dir(cfg, 'm03', paths.M3_GAMMAN_INPUT)
 
     rad_cfg      = cfg.get('radiometry', {})
     window_sralt = int(rad_cfg.get('smooth_window_sralt', 5))

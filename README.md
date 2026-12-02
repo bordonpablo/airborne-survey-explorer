@@ -39,14 +39,21 @@ airborne-survey-explorer/
 │       └── <run_name>/                 ← everything of that run (paths: src/utils/paths.py)
 │           ├── config.yaml             ← config snapshot for reproducibility
 │           ├── line_selection.csv      ← which lines enter M1/M2/M3 (edit manually)
-│           ├── interim/
-│           │   ├── m00/<date>/         ← prepared parquets (M0)
-│           │   ├── m02/<date>/         ← corrected parquets with Mag_Final (M2)
-│           │   └── m03_gamman/         ← files for / from GammAn (M3)
-│           ├── m00/                    ← QGIS GeoPackages, inspection plots (M0)
-│           ├── m01/                    ← QC reports and detail per line (M1)
-│           ├── m02/                    ← per-step GeoPackages and maps (M2)
-│           └── m03/                    ← SPC inspection, maps (M3)
+│           ├── m00_preparation/
+│           │   ├── step_1_prepare/     ← prepared parquets, one per flight
+│           │   ├── step_2_qgis/        ← GeoPackages to verify in QGIS
+│           │   ├── step_3_inspect/     ← one figure per line
+│           │   └── step_5_export/      ← selected lines (.gpkg, .csv, .xyz)
+│           ├── m01_qc/
+│           │   ├── step_1_scan/        ← qc_report.csv
+│           │   └── step_2_detail/      ← detail per line (figure + short README)
+│           ├── m02_magnetics/
+│           │   ├── data/               ← corrected parquets with Mag_Final
+│           │   └── step_NN_<name>/     ← per-step GeoPackages and maps
+│           └── m03_radiometry/
+│               ├── step_1_inspect_lines/  ← per-line figures, K/U/Th maps
+│               ├── inspect_flights/       ← per-flight SPC figures
+│               └── gamman_input/, gamman_output/
 └── src/
     ├── m00_preparation/
     ├── m01_qc/

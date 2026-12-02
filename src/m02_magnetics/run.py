@@ -6,16 +6,16 @@ segments selected in M1.
 
 Input:
     runs/<campaign>/<run_name>/line_selection.csv
-    runs/<campaign>/<run_name>/interim/m00/<date>/flight_XXXXX_prepared.parquet  (M0)
+    runs/<campaign>/<run_name>/m00_preparation/step_1_prepare/<date>/flight_XXXXX_prepared.parquet  (M0)
 
 Output:
-    runs/<campaign>/<run_name>/interim/m02/<date>/flight_XXXXX_m02.parquet
-    runs/<campaign>/<run_name>/m02/step_01_02_lag/        (lag_report.json, lag_diagnosis_*.png,
+    runs/<campaign>/<run_name>/m02_magnetics/data/<date>/flight_XXXXX_m02.parquet
+    runs/<campaign>/<run_name>/m02_magnetics/step_01_02_lag/ (lag_report.json, lag_diagnosis_*.png,
                                                            lag_effect_map.png)
-    runs/<campaign>/<run_name>/m02/step_03_diurnal/       (diurnal_summary.txt, base station
+    runs/<campaign>/<run_name>/m02_magnetics/step_03_diurnal/ (diurnal_summary.txt, base station
                                                            csv and plot, before/after maps)
-    runs/<campaign>/<run_name>/m02/step_<NN>_<name>/      (one folder per later step)
-    runs/<campaign>/<run_name>/m02/campaign_m02.gpkg      (all selected lines; only with step 8)
+    runs/<campaign>/<run_name>/m02_magnetics/step_<NN>_<name>/ (one folder per later step)
+    runs/<campaign>/<run_name>/m02_magnetics/campaign_m02.gpkg (all selected lines; only with step 8)
 
 Steps implemented:
     1–2. GPS lag correction   (lag.py)
@@ -78,7 +78,7 @@ def load_line_selection(path: Path) -> pd.DataFrame:
 
 def plot_campaign_map(
     selected: pd.DataFrame,
-    interim_root: Path,
+    run_root: Path,
     lag_result: dict,
     out_path: Path,
 ) -> None:
@@ -90,9 +90,9 @@ def plot_campaign_map(
     """
     parts = []
     for _, row in selected.iterrows():
-        pq = interim_root / 'm02' / row['date'] / f"flight_{row['flight_id']}_m02.parquet"
+        pq = paths.m02_parquets(run_root) / row['date'] / f"flight_{row['flight_id']}_m02.parquet"
         if not pq.exists():
-            pq = interim_root / 'm00' / row['date'] / f"flight_{row['flight_id']}_prepared.parquet"
+            pq = paths.m00_parquets(run_root) / row['date'] / f"flight_{row['flight_id']}_prepared.parquet"
         if not pq.exists():
             continue
         df  = pd.read_parquet(pq)
@@ -198,7 +198,7 @@ def plot_lag_diagnostic(
 
 def plot_lag_effect(
     selected: pd.DataFrame,
-    interim_root: Path,
+    run_root: Path,
     lag_result: dict,
     out_root: Path,
 ) -> None:
@@ -216,7 +216,7 @@ def plot_lag_effect(
 
     parts, k = [], 0
     for (date, fid), rows in selected.groupby(['date', 'flight_id']):
-        pq = interim_root / 'm00' / date / f"flight_{fid}_prepared.parquet"
+        pq = paths.m00_parquets(run_root) / date / f"flight_{fid}_prepared.parquet"
         if not pq.exists():
             continue
         eff, k = lag_effect(pd.read_parquet(pq, columns=need), lag_s, tuple(cols))
@@ -335,7 +335,7 @@ def write_lag_summary(lag_dir: Path) -> None:
 
 def export_step_output(
     selected: pd.DataFrame,
-    interim_root: Path,
+    run_root: Path,
     out_root: Path,
     step_name: str,
     cols: list[str],
@@ -353,7 +353,7 @@ def export_step_output(
     """
     parts = []
     for _, row in selected.iterrows():
-        pq = interim_root / 'm02' / row['date'] / f"flight_{row['flight_id']}_m02.parquet"
+        pq = paths.m02_parquets(run_root) / row['date'] / f"flight_{row['flight_id']}_m02.parquet"
         if not pq.exists():
             continue
         df  = pd.read_parquet(pq)
@@ -447,7 +447,7 @@ def export_step_output(
 
 def export_geopackage(
     selected: pd.DataFrame,
-    interim_root: Path,
+    run_root: Path,
     out_path: Path,
     parquet_suffix: str = '_m02',
 ) -> None:
@@ -471,7 +471,7 @@ def export_geopackage(
 
     parts = []
     for _, row in selected.iterrows():
-        pq = interim_root / 'm02' / row['date'] / f"flight_{row['flight_id']}{parquet_suffix}.parquet"
+        pq = paths.m02_parquets(run_root) / row['date'] / f"flight_{row['flight_id']}{parquet_suffix}.parquet"
         if not pq.exists():
             continue
         df  = pd.read_parquet(pq)
@@ -519,7 +519,7 @@ def main(target_date: str | None = None, steps: set[int] | None = None) -> None:
     cfg          = load_config()
     campaign     = cfg['campaign']['name']
     run_name     = cfg['campaign']['run_name']
-    interim_root = paths.interim_dir(cfg)
+    run_root = paths.run_dir(cfg)
     out_root     = paths.module_dir(cfg, 'm02')
     out_root.mkdir(parents=True, exist_ok=True)
     lag_dir      = out_root / 'step_01_02_lag'
@@ -548,7 +548,7 @@ def main(target_date: str | None = None, steps: set[int] | None = None) -> None:
                     'Mag1C', 'Mag2C', 'Yaw']
         parts = []
         for (date, fid), rows in line_sel.groupby(['date', 'flight_id']):
-            pq = interim_root / 'm00' / date / f"flight_{fid}_prepared.parquet"
+            pq = paths.m00_parquets(run_root) / date / f"flight_{fid}_prepared.parquet"
             if not pq.exists():
                 print(f"  Not found: {pq}")
                 continue
@@ -579,8 +579,8 @@ def main(target_date: str | None = None, steps: set[int] | None = None) -> None:
         for _, frow in flights.iterrows():
             date   = frow['date']
             fid    = frow['flight_id']
-            pq_in  = interim_root / 'm00' / date / f"flight_{fid}_prepared.parquet"
-            pq_out = interim_root / 'm02' / date / f"flight_{fid}_m02.parquet"
+            pq_in  = paths.m00_parquets(run_root) / date / f"flight_{fid}_prepared.parquet"
+            pq_out = paths.m02_parquets(run_root) / date / f"flight_{fid}_m02.parquet"
 
             if not pq_in.exists():
                 print(f"  Skipping {date}/flight_{fid}: M0 parquet not found")
@@ -601,7 +601,7 @@ def main(target_date: str | None = None, steps: set[int] | None = None) -> None:
         print(f"  Lag value    : {lag_result['lag_median_s']:+.3f} s")
 
         plot_lag_diagnostic(df_all, lag_result, lag_dir)
-        plot_lag_effect(selected, interim_root, lag_result, lag_dir)
+        plot_lag_effect(selected, run_root, lag_result, lag_dir)
         write_lag_summary(lag_dir)
         write_readme(lag_dir, '01_02_lag')
     else:
@@ -617,7 +617,7 @@ def main(target_date: str | None = None, steps: set[int] | None = None) -> None:
     if 3 in steps:
         print("\n── Step 3: Diurnal correction ───────────────────────────────────────")
         run_diurnal_step(
-            selected, flights, interim_root,
+            selected, flights, run_root,
             out_root / 'step_03_diurnal',
             paths.raw_dir(cfg),
             cfg['magnetics']['diurnal_reference_nT'],
@@ -634,7 +634,7 @@ def main(target_date: str | None = None, steps: set[int] | None = None) -> None:
         for _, frow in flights.iterrows():
             date = frow['date']
             fid  = frow['flight_id']
-            pq   = interim_root / 'm02' / date / f"flight_{fid}_m02.parquet"
+            pq   = paths.m02_parquets(run_root) / date / f"flight_{fid}_m02.parquet"
 
             if not pq.exists():
                 print(f"  Skipping {date}/flight_{fid}: m02 parquet not found — run steps 1,2,3 first")
@@ -650,7 +650,7 @@ def main(target_date: str | None = None, steps: set[int] | None = None) -> None:
             df_out.to_parquet(pq, index=False)
             print(f"  Updated: {pq.relative_to(PROJECT_ROOT)}")
 
-        export_step_output(selected, interim_root, out_root,
+        export_step_output(selected, run_root, out_root,
                            '04_igrf', ['Mag1_Diurnal', 'Mag1_IGRF'])
 
     # ── Step 5: Heading correction ────────────────────────────────────────────
@@ -660,7 +660,7 @@ def main(target_date: str | None = None, steps: set[int] | None = None) -> None:
         # Estimate bias from all selected lines combined
         parts_h = []
         for _, row in selected.iterrows():
-            pq = interim_root / 'm02' / row['date'] / f"flight_{row['flight_id']}_m02.parquet"
+            pq = paths.m02_parquets(run_root) / row['date'] / f"flight_{row['flight_id']}_m02.parquet"
             if not pq.exists():
                 continue
             df  = pd.read_parquet(pq)
@@ -685,7 +685,7 @@ def main(target_date: str | None = None, steps: set[int] | None = None) -> None:
                 for _, frow in flights.iterrows():
                     date = frow['date']
                     fid  = frow['flight_id']
-                    pq   = interim_root / 'm02' / date / f"flight_{fid}_m02.parquet"
+                    pq   = paths.m02_parquets(run_root) / date / f"flight_{fid}_m02.parquet"
                     if not pq.exists():
                         continue
                     df_full = pd.read_parquet(pq)
@@ -693,7 +693,7 @@ def main(target_date: str | None = None, steps: set[int] | None = None) -> None:
                     df_out.to_parquet(pq, index=False)
                     print(f"  Updated: {pq.relative_to(PROJECT_ROOT)}")
 
-                export_step_output(selected, interim_root, out_root,
+                export_step_output(selected, run_root, out_root,
                                    '05_heading', ['Mag1_IGRF', 'Mag1_IGRF_head'])
 
                 summary = heading_summary(df_all_h, biases)
@@ -709,7 +709,7 @@ def main(target_date: str | None = None, steps: set[int] | None = None) -> None:
         for _, frow in flights.iterrows():
             date = frow['date']
             fid  = frow['flight_id']
-            pq   = interim_root / 'm02' / date / f"flight_{fid}_m02.parquet"
+            pq   = paths.m02_parquets(run_root) / date / f"flight_{fid}_m02.parquet"
 
             if not pq.exists():
                 print(f"  Skipping {date}/flight_{fid}: m02 parquet not found — run steps 1-5 first")
@@ -725,7 +725,7 @@ def main(target_date: str | None = None, steps: set[int] | None = None) -> None:
             df_out.to_parquet(pq, index=False)
             print(f"  Updated: {pq.relative_to(PROJECT_ROOT)}")
 
-        export_step_output(selected, interim_root, out_root,
+        export_step_output(selected, run_root, out_root,
                            '06_average', ['Mag1_IGRF_head', 'Mag2_IGRF_head', 'Mag_IGRF_head'])
 
     # ── Step 7: Tie-line levelling ────────────────────────────────────────────
@@ -735,7 +735,7 @@ def main(target_date: str | None = None, steps: set[int] | None = None) -> None:
         # Load all lines (production + tie) from all flights
         parts_lev = []
         for _, frow in flights.iterrows():
-            pq = interim_root / 'm02' / frow['date'] / f"flight_{frow['flight_id']}_m02.parquet"
+            pq = paths.m02_parquets(run_root) / frow['date'] / f"flight_{frow['flight_id']}_m02.parquet"
             if not pq.exists():
                 continue
             df = pd.read_parquet(pq)
@@ -756,7 +756,7 @@ def main(target_date: str | None = None, steps: set[int] | None = None) -> None:
                 for _, frow in flights.iterrows():
                     date = frow['date']
                     fid  = frow['flight_id']
-                    pq   = interim_root / 'm02' / date / f"flight_{fid}_m02.parquet"
+                    pq   = paths.m02_parquets(run_root) / date / f"flight_{fid}_m02.parquet"
                     if not pq.exists():
                         continue
                     df_full = pd.read_parquet(pq)
@@ -764,7 +764,7 @@ def main(target_date: str | None = None, steps: set[int] | None = None) -> None:
                     df_out.to_parquet(pq, index=False)
                     print(f"  Updated: {pq.relative_to(PROJECT_ROOT)}")
 
-                export_step_output(selected, interim_root, out_root,
+                export_step_output(selected, run_root, out_root,
                                    '07_levelling', ['Mag_IGRF_head', 'Mag_IGRF_head_level'])
 
     # ── Step 8: Micro-levelling ───────────────────────────────────────────────
@@ -773,7 +773,7 @@ def main(target_date: str | None = None, steps: set[int] | None = None) -> None:
 
         parts_ml = []
         for _, row in selected.iterrows():
-            pq = interim_root / 'm02' / row['date'] / f"flight_{row['flight_id']}_m02.parquet"
+            pq = paths.m02_parquets(run_root) / row['date'] / f"flight_{row['flight_id']}_m02.parquet"
             if not pq.exists():
                 continue
             df  = pd.read_parquet(pq)
@@ -799,7 +799,7 @@ def main(target_date: str | None = None, steps: set[int] | None = None) -> None:
                     if date_rows.empty:
                         continue
                     date = date_rows.iloc[0]['date']
-                    pq   = interim_root / 'm02' / date / f"flight_{fid}_m02.parquet"
+                    pq   = paths.m02_parquets(run_root) / date / f"flight_{fid}_m02.parquet"
                     if not pq.exists():
                         continue
                     df_full = pd.read_parquet(pq)
@@ -810,17 +810,17 @@ def main(target_date: str | None = None, steps: set[int] | None = None) -> None:
                     df_full.to_parquet(pq, index=False)
 
                 print(f"  Mag_Final written to all flight parquets.")
-                export_step_output(selected, interim_root, out_root,
+                export_step_output(selected, run_root, out_root,
                                    '08_microlevelling',
                                    ['Mag_IGRF_head_level', 'Mag_Final'])
 
     # ── Consolidated GeoPackage + map (final product, only with the last step) ─
     if 8 in steps:
         print("\n── Consolidated GeoPackage ─────────────────────────────────────────")
-        export_geopackage(selected, interim_root, out_root / 'campaign_m02.gpkg')
+        export_geopackage(selected, run_root, out_root / 'campaign_m02.gpkg')
 
         print("\n── Campaign map ────────────────────────────────────────────────────")
-        plot_campaign_map(selected, interim_root, lag_result, out_root / 'campaign_m02_map.png')
+        plot_campaign_map(selected, run_root, lag_result, out_root / 'campaign_m02_map.png')
         write_readme(out_root, 'campaign')
 
         sep = '─' * 55

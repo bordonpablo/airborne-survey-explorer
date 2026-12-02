@@ -16,6 +16,7 @@ flight (BaseMag, Diurnal, Mag1_Diurnal, Mag2_Diurnal, utc_s).
 
 from pathlib import Path
 
+from src.utils import paths
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -40,7 +41,7 @@ CSV_MARGIN_S = 600          # base readings kept in the csv: flight window ± 10
 def run_diurnal_step(
     selected: pd.DataFrame,
     flights: pd.DataFrame,
-    interim_root: Path,
+    run_root: Path,
     out_dir: Path,
     raw_root: Path,
     reference_nT: float,
@@ -67,7 +68,7 @@ def run_diurnal_step(
     stats, parts = [], []
     for _, fr in flights.iterrows():
         date, fid = fr['date'], fr['flight_id']
-        pq = interim_root / 'm02' / date / f"flight_{fid}_m02.parquet"
+        pq = paths.m02_parquets(run_root) / date / f"flight_{fid}_m02.parquet"
         if not pq.exists():
             print(f"  Skipping {date}/flight_{fid}: m02 parquet not found — run steps 1,2 first")
             continue

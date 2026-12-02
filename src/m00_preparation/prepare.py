@@ -12,7 +12,7 @@ config/project.yaml. For each flight found in a day folder, it:
   2. Synchronises sensors onto the GGA time axis
   3. Clips each line segment to the planned start/end coordinates (geometric)
   4. Flags turns using cross-track distance from the planned line
-  5. Saves to runs/<campaign>/<run_name>/interim/m00/<date>/flight_<N>_prepared.parquet
+  5. Saves to runs/<campaign>/<run_name>/m00_preparation/step_1_prepare/<date>/flight_<N>_prepared.parquet
 """
 
 import shutil
@@ -91,7 +91,7 @@ def find_flights(day_dir: Path) -> list[str]:
 def prepare_flight(
     day_dir: Path,
     flight_id: str,
-    interim_dir: Path,
+    parquet_root: Path,
     survey_nav,
     projection: str,
     turn_filter_m: float | None,
@@ -130,7 +130,7 @@ def prepare_flight(
     n_total = len(filtered)
     print(f"  {n_lines} survey lines, {n_valid:,} valid rows of {n_total:,} total")
 
-    out_path = interim_dir / 'm00' / date_str / f'flight_{flight_id}_prepared.parquet'
+    out_path = parquet_root / date_str / f'flight_{flight_id}_prepared.parquet'
     save_prepared(filtered, out_path)
 
 
@@ -141,7 +141,7 @@ def main(target_date: str | None = None, target_flight: str | None = None) -> No
     campaign = cfg['campaign']['name']
     run_name = cfg['campaign']['run_name']
     projection = cfg['campaign']['projection']
-    interim_root = paths.interim_dir(cfg)
+    parquet_root = paths.m00_parquets(paths.run_dir(cfg))
 
     print(f"Campaign : {campaign}")
     print(f"Run      : {run_name}")
@@ -188,7 +188,7 @@ def main(target_date: str | None = None, target_flight: str | None = None) -> No
                 shown = f"{flight_filter:.0f} m" if flight_filter else "disabled"
                 print(f"  Turn filter for {fid}: {shown} (exception in project.yaml)")
             prepare_flight(
-                day_dir, fid, interim_root,
+                day_dir, fid, parquet_root,
                 survey_nav, projection, flight_filter,
             )
 

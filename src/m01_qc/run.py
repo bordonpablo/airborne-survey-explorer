@@ -115,8 +115,9 @@ def main(
     run_name = cfg['campaign']['run_name']
     proj     = cfg['campaign']['projection']
     nav_path = paths.survey_nav_path(cfg)
-    interim_root = paths.interim_dir(cfg)
-    out_root     = paths.module_dir(cfg, 'm01')
+    parquet_root = paths.m00_parquets(paths.run_dir(cfg))
+    out_root     = paths.step_dir(cfg, 'm01', paths.M1_DETAIL)   # step 2: detail per line
+    scan_root    = paths.step_dir(cfg, 'm01', paths.M1_SCAN)     # step 1: qc_report.csv
 
     survey_nav        = read_survey_nav(nav_path)
     survey_thresholds = read_survey_thresholds(nav_path)
@@ -139,7 +140,7 @@ def main(
     # -------------------------------------------------------------------------
     if target_line is not None:
         row = selected.iloc[0]
-        pq  = interim_root / 'm00' / row['date'] / f"flight_{row['flight_id']}_prepared.parquet"
+        pq  = parquet_root / row['date'] / f"flight_{row['flight_id']}_prepared.parquet"
         df  = pd.read_parquet(pq)
         seg = df[(df['line_id'] == target_line) & df['line_valid']].copy()
         if seg.empty:
@@ -158,7 +159,7 @@ def main(
     if detail_all:
         total, done = len(selected), 0
         for (date, fid), grp in selected.groupby(['date', 'flight_id'], sort=True):
-            pq = interim_root / 'm00' / date / f"flight_{fid}_prepared.parquet"
+            pq = parquet_root / date / f"flight_{fid}_prepared.parquet"
             if not pq.exists():
                 print(f"  Skipping flight {fid} ({date}): parquet not found")
                 continue
@@ -180,7 +181,7 @@ def main(
     # -------------------------------------------------------------------------
     print("Computing QC metrics...")
     qc_df = run_qc(
-        selected, interim_root,
+        selected, parquet_root,
         survey_nav, survey_thresholds, proj,
     )
 
@@ -198,7 +199,7 @@ def main(
 
     # Save report
     scope = '_'.join(filter(None, [target_date, target_flight, 'qc_report']))
-    report_path = out_root / f"{scope}.csv"
+    report_path = scan_root / f"{scope}.csv"
     report_path.parent.mkdir(parents=True, exist_ok=True)
     qc_df.to_csv(report_path, index=False)
     print(f"  Report saved: {report_path}")

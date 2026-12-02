@@ -1,25 +1,35 @@
 """
 Single place that defines where everything of a processing run lives.
 
-One run = one folder, so a run can be opened, copied, compared or deleted as a unit:
+One run = one folder. Inside it, one folder per module (long name, same as the code folder)
+and one subfolder per step (numbered like the README of the module):
 
     data/raw/<campaign>/...                 raw flight data (shared, read-only, never moved)
     data/reference/...                      specialist / reference material (never moved)
 
-    runs/<campaign>/<run_name>/             EVERYTHING of one run
+    runs/<campaign>/<run_name>/
     ├── config.yaml                         snapshot of config/project.yaml
-    ├── line_selection.csv                  M0 -> M1/M2/M3 bridge
-    ├── interim/                            intermediate data (parquets, GammAn files)
-    │   ├── m00/<date>/flight_<N>_prepared.parquet
-    │   └── m03_gamman/...
-    ├── m00/                                M0 results: maps, GeoPackages, inspection figures
-    ├── m01/                                M1 results: qc_report.csv, detail per line
-    ├── m02/                                M2 results
-    └── m03/                                M3 results
+    ├── line_selection.csv                  written by M0 step 4; the file you edit by hand
+    ├── m00_preparation/
+    │   ├── step_1_prepare/<date>/flight_<N>_prepared.parquet     the prepared data
+    │   ├── step_2_qgis/                    GeoPackages to verify in QGIS
+    │   ├── step_3_inspect/<date>/          one figure per line
+    │   └── step_5_export/                  selected lines: .gpkg / .csv / .xyz   (step 4 = line_selection.csv)
+    ├── m01_qc/
+    │   ├── step_1_scan/                    qc_report.csv
+    │   └── step_2_detail/<date>/flight_<N>_line_<L>/    detail.png + README.md
+    ├── m02_magnetics/
+    │   ├── data/<date>/flight_<N>_m02.parquet           grows column by column, step by step
+    │   └── step_<NN>_<name>/               results of each correction step
+    └── m03_radiometry/
+        ├── step_1_inspect_lines/           per-line figures, summary, K/U/Th maps
+        ├── inspect_flights/                per-flight SPC figures
+        ├── gamman_input/<date>/            files to import in GammAn
+        └── gamman_output/                  GammAn results (manual)
 
+Every folder name is a constant below: renaming a step is a change in this file only.
 Campaign and run name come from config/project.yaml (campaign.name, campaign.run_name).
-The functions only build paths: they never create folders, so importing or calling them
-has no side effects. Create folders where files are written (mkdir(parents=True)).
+The functions only build paths; they never create folders. Create them where files are written.
 
 Show the layout of the active run:
     python -m src.utils.paths
@@ -31,6 +41,27 @@ import yaml
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 RUNS_ROOT = PROJECT_ROOT / 'runs'
+
+# Module folders (same names as the folders in src/)
+MODULE_DIRS = {
+    'm00': 'm00_preparation',
+    'm01': 'm01_qc',
+    'm02': 'm02_magnetics',
+    'm03': 'm03_radiometry',
+}
+
+# Step folders. The number is the step number of the module README.
+M0_PREPARE = 'step_1_prepare'          # parquets (the prepared data)
+M0_QGIS = 'step_2_qgis'
+M0_INSPECT = 'step_3_inspect'
+M0_EXPORT = 'step_5_export'            # step 4 (line selection) writes line_selection.csv at the run root
+M1_SCAN = 'step_1_scan'
+M1_DETAIL = 'step_2_detail'
+M2_DATA = 'data'                       # parquets of M2 (one per flight, updated by every step)
+M3_INSPECT_LINES = 'step_1_inspect_lines'
+M3_INSPECT_FLIGHTS = 'inspect_flights'
+M3_GAMMAN_INPUT = 'gamman_input'
+M3_GAMMAN_OUTPUT = 'gamman_output'
 
 
 def load_config() -> dict:
@@ -63,18 +94,18 @@ def run_dir(cfg: dict) -> Path:
     return RUNS_ROOT / cfg['campaign']['name'] / cfg['campaign']['run_name']
 
 
-def interim_dir(cfg: dict) -> Path:
-    """Intermediate data of the run (parquets, GammAn input/output)."""
-    return run_dir(cfg) / 'interim'
-
-
 def module_dir(cfg: dict, module: str) -> Path:
-    """Results of one module: module is 'm00', 'm01', 'm02' or 'm03'."""
-    return run_dir(cfg) / module
+    """Folder of one module: module is 'm00', 'm01', 'm02' or 'm03' (long name on disk)."""
+    return run_dir(cfg) / MODULE_DIRS[module]
+
+
+def step_dir(cfg: dict, module: str, step: str) -> Path:
+    """Folder of one step, e.g. step_dir(cfg, 'm00', M0_QGIS)."""
+    return module_dir(cfg, module) / step
 
 
 def line_selection_path(cfg: dict) -> Path:
-    """The line_selection.csv of the run."""
+    """The line_selection.csv of the run (root of the run folder)."""
     return run_dir(cfg) / 'line_selection.csv'
 
 
@@ -83,9 +114,21 @@ def config_snapshot_path(cfg: dict) -> Path:
     return run_dir(cfg) / 'config.yaml'
 
 
+# --- Parquets. These take the run folder (Path) so any function can use them ------------
+
+def m00_parquets(run_root: Path) -> Path:
+    """Folder with the prepared parquets of M0: <date>/flight_<N>_prepared.parquet"""
+    return run_root / MODULE_DIRS['m00'] / M0_PREPARE
+
+
+def m02_parquets(run_root: Path) -> Path:
+    """Folder with the parquets of M2: <date>/flight_<N>_m02.parquet"""
+    return run_root / MODULE_DIRS['m02'] / M2_DATA
+
+
 def prepared_parquet(cfg: dict, date: str, flight_id: str) -> Path:
-    """interim/m00/<date>/flight_<flight_id>_prepared.parquet"""
-    return interim_dir(cfg) / 'm00' / date / f'flight_{flight_id}_prepared.parquet'
+    """Prepared parquet of one flight (M0, step 1)."""
+    return m00_parquets(run_dir(cfg)) / date / f'flight_{flight_id}_prepared.parquet'
 
 
 if __name__ == '__main__':
@@ -93,18 +136,24 @@ if __name__ == '__main__':
     print(f"Campaign : {cfg['campaign']['name']}")
     print(f"Run      : {cfg['campaign']['run_name']}\n")
     rows = [
-        ('raw data',         raw_dir(cfg)),
-        ('survey nav',       survey_nav_path(cfg)),
-        ('reference',        reference_dir()),
-        ('RUN FOLDER',       run_dir(cfg)),
+        ('raw data',          raw_dir(cfg)),
+        ('survey nav',        survey_nav_path(cfg)),
+        ('reference',         reference_dir()),
+        ('RUN FOLDER',        run_dir(cfg)),
         ('  config snapshot', config_snapshot_path(cfg)),
-        ('  line_selection', line_selection_path(cfg)),
-        ('  interim',        interim_dir(cfg)),
-        ('  m00 results',    module_dir(cfg, 'm00')),
-        ('  m01 results',    module_dir(cfg, 'm01')),
-        ('  m02 results',    module_dir(cfg, 'm02')),
-        ('  m03 results',    module_dir(cfg, 'm03')),
-        ('  parquet example', prepared_parquet(cfg, '<date>', '<flight>')),
+        ('  line_selection',  line_selection_path(cfg)),
+        ('  M0 parquets',     m00_parquets(run_dir(cfg))),
+        ('  M0 qgis',         step_dir(cfg, 'm00', M0_QGIS)),
+        ('  M0 inspect',      step_dir(cfg, 'm00', M0_INSPECT)),
+        ('  M0 export',       step_dir(cfg, 'm00', M0_EXPORT)),
+        ('  M1 scan',         step_dir(cfg, 'm01', M1_SCAN)),
+        ('  M1 detail',       step_dir(cfg, 'm01', M1_DETAIL)),
+        ('  M2 parquets',     m02_parquets(run_dir(cfg))),
+        ('  M2 steps',        module_dir(cfg, 'm02')),
+        ('  M3 inspect lines', step_dir(cfg, 'm03', M3_INSPECT_LINES)),
+        ('  M3 inspect flights', step_dir(cfg, 'm03', M3_INSPECT_FLIGHTS)),
+        ('  M3 GammAn input',  step_dir(cfg, 'm03', M3_GAMMAN_INPUT)),
+        ('  M3 GammAn output', step_dir(cfg, 'm03', M3_GAMMAN_OUTPUT)),
     ]
     for label, path in rows:
-        print(f"{label:<18} {path}")
+        print(f"{label:<20} {path}")

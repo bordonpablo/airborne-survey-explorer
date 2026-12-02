@@ -1,7 +1,7 @@
 """
 Module 2 — README.md written into every output folder.
 
-Each folder of runs/<campaign>/<run_name>/m02/ gets a short README.md that says what each
+Each folder of runs/<campaign>/<run_name>/m02_magnetics/ gets a short README.md that says what each
 file or plot is and lists the notes worth knowing before reading it. The texts are general (no
 campaign results): campaign-specific findings go in docs/findings_m02.md.
 

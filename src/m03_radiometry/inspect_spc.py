@@ -407,7 +407,7 @@ def save_spc_csvs(
     df_raw: pd.DataFrame,
     flight_id: str,
     date: str,
-    interim_root: Path,
+    gamman_input_root: Path,
     window_sralt: int,
     window_env: int,
 ) -> None:
@@ -423,7 +423,7 @@ def save_spc_csvs(
     Note: these are not GammAn's input files (that also needs the
     Sbin spectrum — handled by export_gamman.py).
     """
-    out_dir = interim_root / 'm03_gamman' / 'input' / date
+    out_dir = gamman_input_root / date
     out_dir.mkdir(parents=True, exist_ok=True)
 
     raw_path = out_dir / f'flight_{flight_id}_spc_raw.csv'
@@ -445,13 +445,13 @@ def main(
     campaign = cfg['campaign']['name']
     run_name = cfg['campaign']['run_name']
     raw_root = paths.raw_dir(cfg)
-    out_root = paths.module_dir(cfg, 'm03') / 'inspection'
+    out_root = paths.step_dir(cfg, 'm03', paths.M3_INSPECT_FLIGHTS)
 
     rad_cfg      = cfg.get('radiometry', {})
     window_sralt = int(rad_cfg.get('smooth_window_sralt', 5))
     window_env   = int(rad_cfg.get('smooth_window_env', 5))
     max_alt_m    = float(rad_cfg.get('max_altitude_m', 160.0))   # same key as the M1 detail view
-    interim_root = paths.interim_dir(cfg)
+    gamman_input_root = paths.step_dir(cfg, 'm03', paths.M3_GAMMAN_INPUT)
 
     print(f'Campaign : {campaign}')
     print(f'Run      : {run_name}')
@@ -504,7 +504,7 @@ def main(
                               window_sralt, window_env)
 
             # CSVs — raw and smoothed for comparison
-            save_spc_csvs(df, flight_id, date, interim_root,
+            save_spc_csvs(df, flight_id, date, gamman_input_root,
                           window_sralt, window_env)
 
             all_data.append((flight_id, df))

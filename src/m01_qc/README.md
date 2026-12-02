@@ -6,7 +6,7 @@ these three flight metrics. The detail view also shows sensor values (magnetics,
 radiometry, VLF) so you can inspect them, but they have no threshold and do not
 affect pass/fail.
 
-Prerequisite: `line_selection.csv` (Module 0, step 3).
+Prerequisite: `line_selection.csv` (Module 0, step 4).
 
 ## Workflow
 
@@ -17,7 +17,7 @@ Prerequisite: `line_selection.csv` (Module 0, step 3).
    ```
 
    One day: `... run 22.04.2022`; one flight: `... run 22.04.2022 00427`.
-   Prints a pass/fail table and saves `runs/<campaign>/<run_name>/m01/qc_report.csv`.
+   Prints a pass/fail table and saves `runs/<campaign>/<run_name>/m01_qc/step_1_scan/qc_report.csv`.
 
 2. Inspect graphically, in detail per line. From general to particular:
 
@@ -29,7 +29,7 @@ Prerequisite: `line_selection.csv` (Module 0, step 3).
    ```
 
    Each line gets its own folder,
-   `runs/<campaign>/<run_name>/m01/<date>/flight_X_line_Y/`, with:
+   `runs/<campaign>/<run_name>/m01_qc/step_2_detail/<date>/flight_X_line_Y/`, with:
 
    - `detail.png`, 7 panels (informational only, no pass/fail):
      - Altitude: `Ralt` (blue), `Lalt` (purple), allowed band (dashed orange/red), radiometric
@@ -74,6 +74,6 @@ belongs to the line. `pass_cross_track` is the real tolerance, applied to the wh
 
 | Path | Contents |
 |---|---|
-| `runs/<campaign>/<run_name>/m01/qc_report.csv` (or `<date>_qc_report.csv` / `<date>_<flight>_qc_report.csv` for a narrower scan) | One row per line: `ralt_mean_m`, `cross_track_max_m`, `speed_mean_kmh`, and the 4 pass/fail flags |
-| `runs/<campaign>/<run_name>/m01/<date>/flight_X_line_Y/detail.png` | Detail snapshot from step 2 |
-| `runs/<campaign>/<run_name>/m01/<date>/flight_X_line_Y/README.md` | What the magnetic readouts mean and whether this line's values look normal |
+| `runs/<campaign>/<run_name>/m01_qc/step_1_scan/qc_report.csv` (or `<date>_qc_report.csv` / `<date>_<flight>_qc_report.csv` for a narrower scan) | One row per line: `ralt_mean_m`, `cross_track_max_m`, `speed_mean_kmh`, and the 4 pass/fail flags |
+| `runs/<campaign>/<run_name>/m01_qc/step_2_detail/<date>/flight_X_line_Y/detail.png` | Detail snapshot from step 2 |
+| `runs/<campaign>/<run_name>/m01_qc/step_2_detail/<date>/flight_X_line_Y/README.md` | What the magnetic readouts mean and whether this line's values look normal |

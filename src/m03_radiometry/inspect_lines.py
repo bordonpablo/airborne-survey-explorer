@@ -220,8 +220,8 @@ def main(date=None, flight=None, line=None) -> None:
     cfg = load_config()
     campaign, run_name = cfg['campaign']['name'], cfg['campaign']['run_name']
     raw_root = paths.raw_dir(cfg)
-    interim_root = paths.interim_dir(cfg)
-    out_root = paths.module_dir(cfg, 'm03') / 'inspect_lines'
+    parquet_root = paths.m00_parquets(paths.run_dir(cfg))
+    out_root = paths.step_dir(cfg, 'm03', paths.M3_INSPECT_LINES)
 
     rad = cfg.get('radiometry') or {}
     max_alt_m = float(rad.get('max_altitude_m', 160.0))
@@ -238,7 +238,7 @@ def main(date=None, flight=None, line=None) -> None:
     summary, all_points, done = [], [], 0
     for (d, fid), grp in sel.groupby(['date', 'flight_id'], sort=True):
         spc_path = raw_root / d / f'SPC{fid}.txt'
-        parquet = interim_root / 'm00' / d / f'flight_{fid}_prepared.parquet'
+        parquet = parquet_root / d / f'flight_{fid}_prepared.parquet'
         if not spc_path.exists() or not parquet.exists():
             print(f"  Skipping flight {fid} ({d}): SPC file or parquet not found")
             continue
