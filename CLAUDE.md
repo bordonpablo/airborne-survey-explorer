@@ -135,8 +135,12 @@ Rows with blank `Wayp` (transits, turns) are retained but flagged with `line_id 
   pass/fail): magnetic noise/spike readout (Mag1/Mag2), and a radiometric (SPC)
   and VLF presence check that flags a channel that looks flat or missing.
 
-**Output**: `pass_altitude`, `pass_cross_track`, `pass_speed`, `pass_all` columns
-+ `outputs/<campaign>/<run_name>/m01/qc_report.csv`.
+**Output**: `outputs/<campaign>/<run_name>/m01/qc_report.csv` with one row per selected line:
+the measured values (`ralt_mean_m`, `cross_track_max_m`, `speed_mean_kmh`) and the flags
+`pass_altitude`, `pass_cross_track`, `pass_speed`, `pass_all`, plus the summary and detail
+figures. M1 adds no columns to any DataFrame and does not modify `line_selection.csv` or the
+parquets: it is a consultation step. The decision stays with the user (`selected` in
+`line_selection.csv`), and Module 2 reads that file, not `qc_report.csv`.
 
 ### Module 2 — Magnetic processing
 **Input**: DataFrame with `line_id` and QC flags.
