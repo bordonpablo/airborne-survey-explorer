@@ -16,6 +16,8 @@ Module 1 (src.m01_qc.run, detail mode) once line_selection.csv has settled
 which flight covers which line.
 
 Usage:
+    python -m src.m00_preparation.inspect_segment                        # whole campaign
+    python -m src.m00_preparation.inspect_segment 22.04.2022             # one day
     python -m src.m00_preparation.inspect_segment 22.04.2022 00427
     python -m src.m00_preparation.inspect_segment 22.04.2022 00427 10010
 """
@@ -316,11 +318,19 @@ def _inspect_flight(
         plot_line(seg, survey_thresholds, planned.get(int(lid)), transformer, out_path)
 
 
-def inspect(date: str, flight_id: str | None = None, line_id: int | None = None) -> None:
+def inspect(
+    date: str | None = None,
+    flight_id: str | None = None,
+    line_id: int | None = None,
+) -> None:
     """
-    Inspect one flight, or every flight prepared for that day if flight_id is
-    omitted (mirrors the no-flight-id convention of prepare.py / export_qgis.py).
+    Inspect one line, one flight, every flight prepared for a day (flight_id omitted),
+    or the whole campaign (date omitted) — mirrors the convention of prepare.py and
+    export_qgis.py. A flight or a line needs the date.
     """
+    if date is None and (flight_id is not None or line_id is not None):
+        raise ValueError("A flight or a line needs the date: inspect_segment <date> [flight] [line]")
+
     cfg        = load_config()
     campaign   = cfg['campaign']['name']
     run_name   = cfg['campaign']['run_name']
@@ -331,29 +341,38 @@ def inspect(date: str, flight_id: str | None = None, line_id: int | None = None)
     planned           = build_planned_index(read_survey_nav(nav_path))
     transformer       = Transformer.from_crs('EPSG:4326', projection, always_xy=True)
 
-    if flight_id is not None:
-        flight_ids = [flight_id]
-    else:
-        day_dir = PROJECT_ROOT / 'data' / 'interim' / campaign / run_name / 'm00' / date
-        flight_ids = sorted(
-            p.stem.replace('flight_', '').replace('_prepared', '')
-            for p in day_dir.glob('flight_*_prepared.parquet')
-        )
-        if not flight_ids:
-            print(f"No prepared parquets found for {date} under {day_dir}")
+    m00_dir = PROJECT_ROOT / 'data' / 'interim' / campaign / run_name / 'm00'
+    if date is None:
+        days = sorted(p.name for p in m00_dir.iterdir() if p.is_dir()) if m00_dir.exists() else []
+        if not days:
+            print(f"No prepared days found under {m00_dir}")
             return
-        print(f"Found {len(flight_ids)} flight(s) for {date}: {', '.join(flight_ids)}")
+        print(f"Whole campaign: {len(days)} day(s)")
+    else:
+        days = [date]
 
-    for fid in flight_ids:
-        _inspect_flight(date, fid, line_id, campaign, run_name,
-                        survey_thresholds, planned, transformer)
+    for day in days:
+        if flight_id is not None:
+            flight_ids = [flight_id]
+        else:
+            day_dir = m00_dir / day
+            flight_ids = sorted(
+                p.stem.replace('flight_', '').replace('_prepared', '')
+                for p in day_dir.glob('flight_*_prepared.parquet')
+            )
+            if not flight_ids:
+                print(f"No prepared parquets found for {day} under {day_dir}")
+                continue
+            print(f"Found {len(flight_ids)} flight(s) for {day}: {', '.join(flight_ids)}")
+
+        for fid in flight_ids:
+            _inspect_flight(day, fid, line_id, campaign, run_name,
+                            survey_thresholds, planned, transformer)
 
 
 if __name__ == '__main__':
-    if len(sys.argv) < 2:
-        print("Usage: python -m src.m00_preparation.inspect_segment <date> [flight_id] [line_id]")
-        sys.exit(1)
-    date_arg   = sys.argv[1]
+    # No arguments = the whole campaign; otherwise <date> [flight_id] [line_id].
+    date_arg   = sys.argv[1] if len(sys.argv) > 1 else None
     flight_arg = sys.argv[2].zfill(5) if len(sys.argv) > 2 else None
     line_arg   = int(sys.argv[3]) if len(sys.argv) > 3 else None
     inspect(date_arg, flight_arg, line_arg)

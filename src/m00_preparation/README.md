@@ -176,6 +176,7 @@ Before committing to a selection, check whether each line was actually flown the
 way it was planned:
 
 ```powershell
+python -m src.m00_preparation.inspect_segment                           # the whole campaign
 python -m src.m00_preparation.inspect_segment 22.04.2022                # every flight prepared for that day
 python -m src.m00_preparation.inspect_segment 22.04.2022 00427          # all lines of one flight
 python -m src.m00_preparation.inspect_segment 22.04.2022 00427 10010    # one specific line

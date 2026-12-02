@@ -1,6 +1,6 @@
 campaign:
-  name: "Mongolia - Mithun -test"
-  run_name: "test_001"            # identifies the processing variant; used for interim/ and outputs/ subfolders
+  name: "001 - Daten_Nisleg_2022"
+  run_name: "test_001 - prueba codigo"            # identifies the processing variant; used for interim/ and outputs/ subfolders
   raw_data_path: "data/raw/Mongolia_2022/Daten_Nisleg_2022"
   survey_nav_path: "data/raw/Mongolia_2022/Daten_Nisleg_2022/TestSurveyNav.csv"
   start_date: "2019-04-21"
