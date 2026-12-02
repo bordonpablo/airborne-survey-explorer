@@ -16,6 +16,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from src.m00_preparation.read_survey_nav import RALT_TO_M
 from src.m01_qc.viz import _spike_mask
 
 D4_RMS_NORMAL_NT = 0.15    # rms up to this: normal sensor noise
@@ -55,10 +56,26 @@ def _max_verdict(mx: float) -> str:
     return 'normal' if mx <= D4_MAX_NORMAL_NT else 'isolated jumps - check where they are'
 
 
-def write_detail_readme(seg: pd.DataFrame, flight_id: str, line_id: int, out_path: Path) -> str:
+def write_detail_readme(
+    seg: pd.DataFrame,
+    flight_id: str,
+    line_id: int,
+    out_path: Path,
+    alt_limit_m: float | None = None,
+) -> str:
     """Write the README for one detail figure to out_path and return its text."""
     s = line_noise_summary(seg)
     rows = []
+
+    if alt_limit_m is not None and 'Ralt' in seg.columns:
+        ralt_m = seg['Ralt'].values * RALT_TO_M
+        n_over = int((ralt_m > alt_limit_m).sum())
+        n_tot  = int(np.isfinite(ralt_m).sum())
+        rows.append(
+            f"| Points above {alt_limit_m:.0f} m (Ralt) | {n_over} of {n_tot} "
+            f"({100 * n_over / max(n_tot, 1):.1f} %) | "
+            f"{'none' if n_over == 0 else 'flown higher than the radiometric height limit - red dots in the figure'} |"
+        )
 
     if 'mag1_spikes' in s:
         n = s['mag1_spikes']
@@ -72,7 +89,13 @@ def write_detail_readme(seg: pd.DataFrame, flight_id: str, line_id: int, out_pat
 
 Informative only: nothing here affects pass/fail or `line_selection.csv`.
 
-## What the magnetic readouts mean
+## What the readouts mean
+
+- **Points above the radiometric height limit**: how many valid points of the line have a radar
+  altitude (`Ralt`) above `radiometry.max_altitude_m` in `project.yaml`. They are the red dots in
+  the altitude panel. The points stay in the data; the count only tells how much of the line was
+  flown higher than that limit. Gamma-ray counts weaken with height, so those points are the
+  ones to look at before trusting the radiometry.
 
 - **Mag1 / Mag2**: total field of each magnetometer (nT) along the line.
 - **Mag1 spikes**: number of Mag1 points that are more than 100 nT away from a 21-sample

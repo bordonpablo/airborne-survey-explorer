@@ -19,6 +19,10 @@ magnetics:
   igrf_model: "IGRF-13"
   base_station_supplement: "data/reference/base_station_supplement.csv"   # base readings for periods without a Tagesgang (see base_supplement.py)
 
+radiometry:
+  max_altitude_m: 160                # informative only: the M1 detail view counts the points whose
+                                      # radar altitude is above this height (not a pass/fail threshold)
+
 gridding:
   cell_size_m: 60
   method: "minimum_curvature"
