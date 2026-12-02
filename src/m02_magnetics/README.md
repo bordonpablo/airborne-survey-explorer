@@ -77,12 +77,12 @@ Parameters come from `config/project.yaml` (`magnetics`, `campaign`).
 
 | Path | Contents |
 |---|---|
-| `outputs/<campaign>/<run_name>/m02/inspection/` | Step 0: per-line PNGs, campaign maps, GeoPackage |
-| `outputs/<campaign>/<run_name>/m02/step_01_02_lag/` | `lag_summary.txt` (start here), `lag_report.json`, diagnosis plots |
-| `outputs/<campaign>/<run_name>/m02/step_03_diurnal/` | `diurnal_summary.txt` (start here), base-station plot (raw and filtered) and table, correction-vs-time plot, field maps (Mag1, Mag2 and their mean, before and after), map of the correction at each point |
-| `outputs/<campaign>/<run_name>/m02/step_<NN>_<name>/` | One GeoPackage and one map per later step |
-| `data/interim/<campaign>/<run_name>/m02/<date>/flight_XXXXX_m02.parquet` | Per-flight data, columns added step by step |
+| `runs/<campaign>/<run_name>/m02/inspection/` | Step 0: per-line PNGs, campaign maps, GeoPackage |
+| `runs/<campaign>/<run_name>/m02/step_01_02_lag/` | `lag_summary.txt` (start here), `lag_report.json`, diagnosis plots |
+| `runs/<campaign>/<run_name>/m02/step_03_diurnal/` | `diurnal_summary.txt` (start here), base-station plot (raw and filtered) and table, correction-vs-time plot, field maps (Mag1, Mag2 and their mean, before and after), map of the correction at each point |
+| `runs/<campaign>/<run_name>/m02/step_<NN>_<name>/` | One GeoPackage and one map per later step |
+| `runs/<campaign>/<run_name>/interim/m02/<date>/flight_XXXXX_m02.parquet` | Per-flight data, columns added step by step |
 
-| `outputs/.../m02/**/README.md` | Written in every output folder: what each file/plot is and notes (e.g. the +55 nT constant) |
+| `runs/.../m02/**/README.md` | Written in every output folder: what each file/plot is and notes (e.g. the +55 nT constant) |
 
 Steps 1–2 and 3 write a `*_summary.txt` in plain language: read that first. Steps 4–8 write a map and a GeoPackage; their `README.md` explains how to read them.

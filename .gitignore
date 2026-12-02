@@ -1,6 +1,9 @@
 # Generated outputs - not tracked in git
 outputs/
 
+# One folder per processing run (interim data + results) - not tracked in git
+runs/
+
 # QGIS project files
 QGIS/
 

@@ -171,7 +171,7 @@ def run_qc(
     Parameters
     ----------
     selected          : rows from line_selection.csv where selected=True
-    interim_root      : data/interim/<campaign>/<run_name>/
+    interim_root      : runs/<campaign>/<run_name>/interim/
     survey_nav        : DataFrame from read_survey_nav
     survey_thresholds : dict from read_survey_thresholds (TestSurveyNav)
     projection        : UTM CRS string

@@ -30,7 +30,7 @@ The active campaign, the processing run and every parameter are defined in
 
 ```yaml
 campaign:
-  name: "My_Campaign"                 # one subfolder per campaign in data/interim/ and outputs/
+  name: "My_Campaign"                 # one folder per campaign in runs/
   run_name: "test_001"                # processing variant; a new run_name = a separate set of results
   raw_data_path: "data/raw/My_Campaign/raw_folder"
   survey_nav_path: "data/raw/My_Campaign/raw_folder/TestSurveyNav.csv"   # planned lines + QC thresholds
@@ -141,9 +141,9 @@ For each processed flight the script:
    `project.yaml`. It is looser than `CrossTrack` (M1): it only removes clearly wrong
    points, the fine quality check is done in M1. If `turn_filter_m` is empty, this step
    is skipped.
-5. Saves to `data/interim/<campaign>/<run_name>/m00/<date>/flight_XXXXX_prepared.parquet`
+5. Saves to `runs/<campaign>/<run_name>/interim/m00/<date>/flight_XXXXX_prepared.parquet`
 
-A snapshot of the active `project.yaml` is saved to `data/interim/<campaign>/<run_name>/config.yaml`
+A snapshot of the active `project.yaml` is saved to `runs/<campaign>/<run_name>/config.yaml`
 at the start of each run so that results are always reproducible.
 
 ### Step 2 — Verify in QGIS
@@ -155,9 +155,9 @@ python -m src.m00_preparation.export_qgis 22.04.2022 00447   # one flight
 ```
 
 Output paths depend on the scope:
-- All days: `outputs/<campaign>/<run_name>/<campaign>.gpkg`
-- Single day: `outputs/<campaign>/<date>/<run_name>/<date>.gpkg`
-- Single flight: `outputs/<campaign>/<date>/<flight_id>/<run_name>/<flight_id>.gpkg`
+- All days: `runs/<campaign>/<run_name>/m00/<campaign>.gpkg`
+- Single day: `runs/<campaign>/<run_name>/m00/<date>/<date>.gpkg`
+- Single flight: `runs/<campaign>/<run_name>/m00/<date>/<flight_id>.gpkg`
 
 Each file contains four layers:
 - `survey_plan` — planned lines from TestSurveyNav.csv (UTM 48N)
@@ -200,9 +200,9 @@ If a key is missing from the header, a built-in default is used silently. Nothin
 here comes from `config/project.yaml`. The title shows the
 flight heading (arrow + compass point + bearing) so it's clear which direction
 that pass was flown. No interactive window opens — figures are only saved to
-`outputs/<campaign>/<run_name>/m00/<date>/inspection/` — a subfolder inside that
+`runs/<campaign>/<run_name>/m00/<date>/inspection/` — a subfolder inside that
 day's folder, so it doesn't mix with the `.gpkg`/`.qgs` files `export_qgis.py`
-saves alongside it under `outputs/<campaign>/<run_name>/m00/<date>/`.
+saves alongside it under `runs/<campaign>/<run_name>/m00/<date>/`.
 
 ### Step 3 — Build line selection (M0 → M1 bridge)
 
@@ -215,7 +215,7 @@ python -m src.m00_preparation.build_line_selection 22.04.2022 00447    # one fli
 ```
 
 This scans the prepared parquets and writes (or updates):
-`data/interim/<campaign>/<run_name>/line_selection.csv`
+`runs/<campaign>/<run_name>/line_selection.csv`
 
 | Column | Description |
 |---|---|
@@ -232,7 +232,7 @@ preserves existing manual edits.
 
 ### Step 4 — Export selected lines (optional)
 
-Exports the `selected=True` rows to `outputs/<campaign>/<run_name>/m00/selected_export/`:
+Exports the `selected=True` rows to `runs/<campaign>/<run_name>/m00/selected_export/`:
 a GeoPackage, a CSV, and a Line-tagged `.xyz` importable in Oasis Montaj.
 
 ```powershell
@@ -254,7 +254,7 @@ run's interim folder saying which flight/parameter it came from.
 ### Viewing a parquet without QGIS
 
 ```powershell
-python -c "import pandas as pd; df = pd.read_parquet('data/interim/Mongolia_2022/full_campaign/m00/22.04.2022/flight_00447_prepared.parquet'); print(df.shape); print(df.head(10))"
+python -c "import pandas as pd; df = pd.read_parquet('runs/<campaign>/<run_name>/interim/m00/22.04.2022/flight_00447_prepared.parquet'); print(df.shape); print(df.head(10))"
 ```
 
 The **Parquet Explorer** extension in VS Code can also browse `.parquet` files directly.
@@ -279,9 +279,9 @@ The temporary files can be regenerated from the parquets and `line_selection.csv
 
 | Path | Contents | Script |
 |---|---|---|
-| `data/interim/<campaign>/<run_name>/config.yaml` | Config snapshot for reproducibility | `prepare.py` |
-| `data/interim/<campaign>/<run_name>/m00/<date>/flight_XXXXX_prepared.parquet` | Synchronised DataFrame, one per flight | `prepare.py` |
-| `data/interim/<campaign>/<run_name>/line_selection.csv` | Line selection table — input for M1 | `build_line_selection.py` |
-| `outputs/<campaign>/[<date>/[<flight_id>/]]<run_name>/<scope>.gpkg` | GeoPackage for QGIS verification | `export_qgis.py` |
-| `outputs/<campaign>/<run_name>/m00/<date>/inspection/flight_X_line_Y.png` | Sensor profile plots per line | `inspect_segment.py` |
-| `outputs/<campaign>/<run_name>/m00/selected_export/<campaign>_selected.{gpkg,csv,xyz}` | Selected-lines deliverables (GIS, CSV, Oasis Montaj) | `export_selected.py` |
+| `runs/<campaign>/<run_name>/config.yaml` | Config snapshot for reproducibility | `prepare.py` |
+| `runs/<campaign>/<run_name>/interim/m00/<date>/flight_XXXXX_prepared.parquet` | Synchronised DataFrame, one per flight | `prepare.py` |
+| `runs/<campaign>/<run_name>/line_selection.csv` | Line selection table — input for M1 | `build_line_selection.py` |
+| `runs/<campaign>/<run_name>/m00/[<date>/]<scope>.gpkg` | GeoPackage for QGIS verification | `export_qgis.py` |
+| `runs/<campaign>/<run_name>/m00/<date>/inspection/flight_X_line_Y.png` | Sensor profile plots per line | `inspect_segment.py` |
+| `runs/<campaign>/<run_name>/m00/selected_export/<campaign>_selected.{gpkg,csv,xyz}` | Selected-lines deliverables (GIS, CSV, Oasis Montaj) | `export_selected.py` |

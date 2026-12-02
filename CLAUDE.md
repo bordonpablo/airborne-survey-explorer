@@ -81,12 +81,15 @@ airborne-survey-explorer/
 │   │           ├── TestSurveyNav.csv   ← not in git
 │   │           ├── 22.04.2022/         ← not in git
 │   │           └── ...
-│   ├── interim/                    ← not in git
-│   └── processed/                  ← not in git
+│   └── reference/                  ← specialist / reference material
 ├── docs/
 ├── img/
-├── outputs/
-│   └── <campaign>/             ← one subfolder per campaign, files with timestamp
+├── runs/                           ← not in git: ONE folder per processing run
+│   └── <campaign>/<run_name>/      ← everything of that run (paths defined in src/utils/paths.py)
+│       ├── config.yaml             ← snapshot of config/project.yaml
+│       ├── line_selection.csv      ← bridge M0 → M1/M2/M3 (edit manually)
+│       ├── interim/                ← prepared parquets (m00, m02), GammAn files (m03_gamman)
+│       └── m00/ m01/ m02/ m03/     ← results of each module (M4 not migrated yet: still writes to outputs/)
 ├── src/
 │   ├── m00_preparation/
 │   ├── m01_qc/
@@ -120,7 +123,7 @@ over valid line segments, not over the full flight.
   geometric along-track projection onto the planned A→B axis. Points outside [0, L] are
   flagged `line_valid = False`. Data is never deleted.
 
-**Output**: `data/interim/Mongolia_2022/<run_name>/<date>/flight_<N>_prepared.parquet`
+**Output**: `runs/<campaign>/<run_name>/interim/m00/<date>/flight_<N>_prepared.parquet`
 DataFrame where every valid row has `flight_id` and `line_id` assigned and all sensors synchronised.
 Rows with blank `Wayp` (transits, turns) are retained but flagged with `line_id = NaN`.
 
@@ -135,7 +138,7 @@ Rows with blank `Wayp` (transits, turns) are retained but flagged with `line_id 
   pass/fail): magnetic noise/spike readout (Mag1/Mag2), and a radiometric (SPC)
   and VLF presence check that flags a channel that looks flat or missing.
 
-**Output**: `outputs/<campaign>/<run_name>/m01/qc_report.csv` with one row per selected line:
+**Output**: `runs/<campaign>/<run_name>/m01/qc_report.csv` with one row per selected line:
 the measured values (`ralt_mean_m`, `cross_track_max_m`, `speed_mean_kmh`) and the flags
 `pass_altitude`, `pass_cross_track`, `pass_speed`, `pass_all`, plus the summary and detail
 figures. M1 adds no columns to any DataFrame and does not modify `line_selection.csv` or the
@@ -174,7 +177,7 @@ parquets: it is a consultation step. The decision stays with the user (`selected
 - Magnetic products: RTP, analytic signal, vertical derivative, tilt derivative
 - Radiometric products: ternary map K-eTh-eU, ratios, Dose Rate
 
-**Output**: GeoTIFF grids in `outputs/maps/`.
+**Output**: GeoTIFF grids (target: `runs/<campaign>/<run_name>/m04/`; the code still writes to `outputs/`, not migrated yet).
 
 ### Module 5 — Visualisation and export
 **Output**: maps, profiles, GeoTIFF, Shapefile, processed CSV, final report.
@@ -186,7 +189,7 @@ parquets: it is a consultation step. The decision stays with the user (`selected
 ```yaml
 campaign:
   name: "Mongolia_2022"
-  run_name: "2022-04-24"             # identifies the processing variant; used for interim/ and outputs/ subfolders
+  run_name: "2022-04-24"             # identifies the processing variant; used for the runs/<campaign>/<run_name>/ folder
   raw_data_path: "data/raw/Mongolia_2022/Daten_Nisleg_2022"
   survey_nav_path: "data/raw/Mongolia_2022/Daten_Nisleg_2022/TestSurveyNav.csv"
   start_date: "2022-04-22"
@@ -217,7 +220,7 @@ Never hardcode paths or parameters in the code. Always read them from this file 
 - One file per sub-task: `read_gga.py`, `diurnal_correction.py`, `igrf_removal.py`
 - Docstrings explaining what the function does AND the geophysical concept behind it
 - `print()` with progress messages at each important step
-- Save intermediates to `data/interim/` after each module
+- Save intermediates to `runs/<campaign>/<run_name>/interim/` after each module
 - Preferred formats: `.parquet` for large DataFrames, `.csv` for small tables
 
 ---

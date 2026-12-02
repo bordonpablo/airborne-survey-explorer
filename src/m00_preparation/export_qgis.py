@@ -9,7 +9,7 @@ Builds a GeoPackage with four layers for visual verification in QGIS, plus a
   line_points   — valid on-line points only (line_valid=True), point by point (WGS84)
   flight_lines  — valid on-line segments as LineStrings (WGS84)
 
-Output: outputs/<campaign>/<run_name>/verification[_date][_flight].gpkg + .qgs
+Output: runs/<campaign>/<run_name>/m00/<campaign>.gpkg (or <date>/<date>.gpkg, <date>/<flight>.gpkg)
 Re-running with the same scope overwrites the previous file.
 
 Usage:
@@ -32,6 +32,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
 
 import yaml
+from src.utils import paths
 from src.m00_preparation.read_survey_nav import read_survey_nav
 
 CRS_WGS84 = 'EPSG:4326'
@@ -222,9 +223,8 @@ def export_gpkg(
     target_flight: str | None = None,
 ) -> None:
     cfg = load_config()
-    nav_path = PROJECT_ROOT / cfg['campaign']['survey_nav_path']
-    interim_root = (PROJECT_ROOT / 'data' / 'interim'
-                    / cfg['campaign']['name'] / cfg['campaign']['run_name'])
+    nav_path = paths.survey_nav_path(cfg)
+    interim_root = paths.interim_dir(cfg)
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -274,8 +274,7 @@ if __name__ == '__main__':
     flight_arg = sys.argv[2].zfill(5) if len(sys.argv) > 2 else None
 
     cfg      = load_config()
-    out_root = (PROJECT_ROOT / 'outputs' / cfg['campaign']['name']
-                / cfg['campaign']['run_name'] / 'm00')
+    out_root = paths.module_dir(cfg, 'm00')
     if date_arg and flight_arg:
         out = out_root / date_arg / f'{flight_arg}.gpkg'
     elif date_arg:
