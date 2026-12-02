@@ -25,14 +25,29 @@ from pyproj import Transformer
 from src.m00_preparation.read_survey_nav import RALT_TO_M
 
 
+def _cross_track_signed_m(df: pd.DataFrame, A: np.ndarray, unit: np.ndarray,
+                          transformer: Transformer) -> np.ndarray:
+    """
+    Signed perpendicular distance (m) from the planned A→B axis for each GPS point.
+
+    0 is on the line. Positive = to the RIGHT of the direction the aircraft flew,
+    negative = to the LEFT. The flown direction (A→B or B→A) is taken from how the
+    along-track coordinate changes in time, so rows must be time-ordered (M3clk).
+    """
+    x, y = transformer.transform(df['Xgps'].values, df['Ygps'].values)
+    rel  = np.column_stack([x, y]) - A
+    t    = rel @ unit                                   # along-track coordinate
+    side = rel @ np.array([-unit[1], unit[0]])          # + = left of A→B
+    steps = np.diff(t)
+    steps = steps[np.isfinite(steps)]
+    direction = -1.0 if (len(steps) and np.median(steps) < 0) else 1.0
+    return -direction * side
+
+
 def _cross_track_m(df: pd.DataFrame, A: np.ndarray, unit: np.ndarray,
                    transformer: Transformer) -> np.ndarray:
-    """Perpendicular distance from the planned A→B axis for each GPS point."""
-    x, y  = transformer.transform(df['Xgps'].values, df['Ygps'].values)
-    P     = np.column_stack([x, y])
-    t     = (P - A) @ unit
-    proj  = A + np.outer(t, unit)
-    return np.sqrt(np.sum((P - proj) ** 2, axis=1))
+    """Perpendicular distance (always >= 0) from the planned A→B axis for each GPS point."""
+    return np.abs(_cross_track_signed_m(df, A, unit, transformer))
 
 
 SPEED_SMOOTH_WINDOW = 7   # samples (~0.7 s at 10 Hz); odd rolling-median window

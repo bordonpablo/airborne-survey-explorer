@@ -25,14 +25,60 @@ table that feeds into M1.
 
 ## Configuration
 
-The active campaign and processing run are defined in `config/project.yaml`:
+The active campaign, the processing run and every parameter are defined in
+`config/project.yaml`. The values below are examples; adapt them to your survey:
 
 ```yaml
 campaign:
-  name: "Mongolia_2022"
-  run_name: "full_campaign"           # controls which subfolder results are saved to
-  raw_data_path: "data/raw/Mongolia_2022/Daten_Nisleg_2022"
+  name: "My_Campaign"                 # one subfolder per campaign in data/interim/ and outputs/
+  run_name: "test_001"                # processing variant; a new run_name = a separate set of results
+  raw_data_path: "data/raw/My_Campaign/raw_folder"
+  survey_nav_path: "data/raw/My_Campaign/raw_folder/TestSurveyNav.csv"   # planned lines + QC thresholds
+  start_date: "2022-04-24"
+  center_area: [107.57, 47.81]        # lon, lat
+  projection: "EPSG:32648"            # UTM zone of the survey
+
+survey_design:                        # parameters from the flight plan (survey geometry)
+  line_spacing_m: 250                 # production line spacing (used by M2)
+  tieline_spacing_m: 1500
+  line_direction_deg: 90              # 90 = E-W
+
+magnetics:
+  diurnal_reference_nT: 59150         # fixed base value of the diurnal correction (nT)
+  base_station_use: "raw"             # base station curve the correction uses: "raw" or "filtered"
+  base_filter_window_s: 30            # moving-average window (s) of the filtered curve
+  igrf_model: "IGRF-13"
+  base_station_supplement: "data/reference/base_station_supplement.csv"   # base readings for periods without a Tagesgang
+
+radiometry:
+  max_altitude_m: 160                 # informative: M1 detail counts the points flown above this height
+
+gridding:
+  cell_size_m: 60
+  method: "minimum_curvature"
+
+line_editing:                         # manual, independent of TestSurveyNav's CrossTrack (M1 QC)
+  turn_filter_m: 600                  # max lateral distance (m) from the planned line for a point
+                                      # to stay 'line_valid' (see "turn_filter_m" below)
 ```
+
+### `turn_filter_m`
+
+It is the only parameter of Module 0 that you set by hand. It looks at each point that has a
+`line_id` and measures how far it is, sideways, from the **planned line** of that same
+`line_id` (the A→B segment read from `TestSurveyNav.csv`). Points farther than `turn_filter_m`
+become `line_valid = False`. Nothing is deleted.
+
+- It removes points that carry a `line_id` but are clearly not on the line: Wayp switched on
+  too early or too late (for example near the airport), or the approach to the line.
+- It needs the survey plan: a line that is not in `TestSurveyNav.csv` is skipped.
+- It is a trade-off. Too small and it cuts real stretches of a line that drifted; too large and
+  it lets approach points through. With lines closer than the value, it cannot tell a point of
+  one line from its neighbour.
+- It is **not** the quality limit. `CrossTrack` in `TestSurveyNav.csv` (M1) is the tolerance of
+  the flight and does not change data.
+
+More detail and the reasoning: `docs/m00_edicion_lineas.md` (sections 3 and 4).
 
 ---
 
@@ -120,7 +166,7 @@ per line with six panels, all flight-plan compliance — nothing about sensor si
 quality, that's Module 1's job once a line is selected:
 
 1. Radar altitude vs `RadarHeight`/`RadarMin`/`RadarMax`
-2. Cross-track deviation vs `CrossTrack`
+2. Cross-track deviation vs `CrossTrack`, with sign: 0 = on the planned line, + = right and − = left of the direction flown
 3. Ground speed vs `GroundSpeedMin`/`GroundSpeedMax`
 4. Cross-angle deviation vs `CrossAngle`
 5. Roll / Pitch

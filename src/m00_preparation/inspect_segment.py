@@ -33,7 +33,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.m00_preparation.read_survey_nav import read_survey_nav, read_survey_thresholds, RALT_TO_M
-from src.m01_qc.metrics import _cross_track_m, _ground_speed_kmh
+from src.m01_qc.metrics import _cross_track_signed_m, _ground_speed_kmh
 
 
 def load_config() -> dict:
@@ -143,7 +143,8 @@ def plot_line(
     Six-panel figure for one survey line — all navigation/flight-plan
     compliance, nothing about sensor signal quality:
       1. Radar altitude vs along-track distance         (RadarHeight/Min/Max)
-      2. Cross-track deviation vs along-track distance   (CrossTrack)
+      2. Cross-track deviation vs along-track distance   (CrossTrack), signed:
+                                                          + right / - left of flight direction
       3. Ground speed vs along-track distance             (GroundSpeedMin/Max)
       4. Cross-angle deviation vs along-track distance    (CrossAngle)
       5. Roll and Pitch (lateral and longitudinal tilt of the aircraft)
@@ -196,15 +197,17 @@ def plot_line(
     ct_limit = survey_thresholds.get('cross_track_m')
     if planned_geom is not None:
         A, unit, _ = planned_geom
-        ct = _cross_track_m(seg, A, unit, transformer)
+        ct = _cross_track_signed_m(seg, A, unit, transformer)
         ax.plot(dist, ct, color='steelblue', linewidth=0.8, label='Cross-track')
+        ax.axhline(0, color='gray', linewidth=0.8, label='Planned line')
         if ct_limit is not None:
             ax.axhline(ct_limit, color='red', linestyle='--', linewidth=0.8,
-                       label=f'CrossTrack limit {ct_limit:.0f} m')
+                       label=f'CrossTrack limit ±{ct_limit:.0f} m')
+            ax.axhline(-ct_limit, color='red', linestyle='--', linewidth=0.8)
     else:
         ax.text(0.5, 0.5, 'Line not found in TestSurveyNav.csv — no planned axis to compare against',
                 transform=ax.transAxes, ha='center', va='center', fontsize=8, color='gray')
-    ax.set_ylabel('Cross-track (m)')
+    ax.set_ylabel('Cross-track (m)\n+ right / − left of flight direction')
     ax.legend(fontsize=7, loc='upper right')
     ax.grid(True, alpha=0.3)
 
