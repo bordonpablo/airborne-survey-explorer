@@ -141,7 +141,7 @@ For each processed flight the script:
    `project.yaml`. It is looser than `CrossTrack` (M1): it only removes clearly wrong
    points, the fine quality check is done in M1. If `turn_filter_m` is empty, this step
    is skipped.
-5. Saves to `runs/<campaign>/<run_name>/interim/m00/<date>/flight_XXXXX_prepared.parquet`
+5. Saves to `runs/<campaign>/<run_name>/m00_preparation/step_1_prepare/<date>/flight_XXXXX_prepared.parquet`
 
 A snapshot of the active `project.yaml` is saved to `runs/<campaign>/<run_name>/config.yaml`
 at the start of each run so that results are always reproducible.
@@ -155,9 +155,9 @@ python -m src.m00_preparation.export_qgis 22.04.2022 00447   # one flight
 ```
 
 Output paths depend on the scope:
-- All days: `runs/<campaign>/<run_name>/m00/<campaign>.gpkg`
-- Single day: `runs/<campaign>/<run_name>/m00/<date>/<date>.gpkg`
-- Single flight: `runs/<campaign>/<run_name>/m00/<date>/<flight_id>.gpkg`
+- All days: `runs/<campaign>/<run_name>/m00_preparation/step_2_qgis/<campaign>.gpkg`
+- Single day: `runs/<campaign>/<run_name>/m00_preparation/step_2_qgis/<date>/<date>.gpkg`
+- Single flight: `runs/<campaign>/<run_name>/m00_preparation/step_2_qgis/<date>/<flight_id>.gpkg`
 
 Each file contains four layers:
 - `survey_plan` — planned lines from TestSurveyNav.csv (UTM 48N)
@@ -170,7 +170,7 @@ The other magnetic columns the aircraft delivers (`Mag1C`, `Mag2C`, `MagL`, `Mag
 `Mag1D`, `Mag2D`) are in the parquet and in `export_selected`; see
 `docs/m02_correction_chain.md` ("Where to see these columns").
 
-### Step 2b — Inspect a segment (optional)
+### Step 3 — Inspect a segment (optional)
 
 Before committing to a selection, check whether each line was actually flown the
 way it was planned:
@@ -200,11 +200,10 @@ If a key is missing from the header, a built-in default is used silently. Nothin
 here comes from `config/project.yaml`. The title shows the
 flight heading (arrow + compass point + bearing) so it's clear which direction
 that pass was flown. No interactive window opens — figures are only saved to
-`runs/<campaign>/<run_name>/m00/<date>/inspection/` — a subfolder inside that
-day's folder, so it doesn't mix with the `.gpkg`/`.qgs` files `export_qgis.py`
-saves alongside it under `runs/<campaign>/<run_name>/m00/<date>/`.
+`runs/<campaign>/<run_name>/m00_preparation/step_3_inspect/<date>/`, separate from the
+`.gpkg` files that step 2 (`export_qgis.py`) saves under `step_2_qgis/`.
 
-### Step 3 — Build line selection (M0 → M1 bridge)
+### Step 4 — Build line selection (M0 → M1 bridge)
 
 After inspecting flights in QGIS and/or with `inspect_segment`, run:
 
@@ -230,9 +229,9 @@ the one with the most valid points. **Edit `selected` manually** in the CSV to
 override any automatic choice. Re-running the script after adding new flights
 preserves existing manual edits.
 
-### Step 4 — Export selected lines (optional)
+### Step 5 — Export selected lines (optional)
 
-Exports the `selected=True` rows to `runs/<campaign>/<run_name>/m00/selected_export/`:
+Exports the `selected=True` rows to `runs/<campaign>/<run_name>/m00_preparation/step_5_export/`:
 a GeoPackage, a CSV, and a Line-tagged `.xyz` importable in Oasis Montaj.
 
 ```powershell
@@ -249,12 +248,12 @@ so they don't overwrite the full export.
 Everything resolves paths from a single `run_name` — no built-in way to pull
 one flight's parquet from a different run. Workaround: generate it under a
 throwaway `run_name`, copy the parquet over manually, and leave a note in that
-run's interim folder saying which flight/parameter it came from.
+run folder saying which flight/parameter it came from.
 
 ### Viewing a parquet without QGIS
 
 ```powershell
-python -c "import pandas as pd; df = pd.read_parquet('runs/<campaign>/<run_name>/interim/m00/22.04.2022/flight_00447_prepared.parquet'); print(df.shape); print(df.head(10))"
+python -c "import pandas as pd; df = pd.read_parquet('runs/<campaign>/<run_name>/m00_preparation/step_1_prepare/22.04.2022/flight_00447_prepared.parquet'); print(df.shape); print(df.head(10))"
 ```
 
 The **Parquet Explorer** extension in VS Code can also browse `.parquet` files directly.
@@ -264,14 +263,14 @@ The **Parquet Explorer** extension in VS Code can also browse `.parquet` files d
 ## What matters and what is temporary
 
 **Important (used by the next modules):**
-- `m00/<date>/flight_XXXXX_prepared.parquet` — the processed data.
+- `m00_preparation/step_1_prepare/<date>/flight_XXXXX_prepared.parquet` — the processed data.
 - `line_selection.csv` — which line of which flight enters M1.
 - `config.yaml` — snapshot of the settings used.
 
 **Temporary, for visualisation only (nothing reads them):**
-- `<date>.gpkg` and `<date>_light.gpkg` (`export_qgis`) — to check in QGIS.
-- `inspection/*.png` (`inspect_segment`) — to check how each line was flown.
-- `selected_export/` (`export_selected`) — copy for Oasis Montaj or QGIS.
+- `step_2_qgis/` (`export_qgis`): `<date>.gpkg` and `<date>_light.gpkg` — to check in QGIS.
+- `step_3_inspect/*.png` (`inspect_segment`) — to check how each line was flown.
+- `step_5_export/` (`export_selected`) — copy for Oasis Montaj or QGIS.
 
 The temporary files can be regenerated from the parquets and `line_selection.csv`.
 
@@ -280,8 +279,8 @@ The temporary files can be regenerated from the parquets and `line_selection.csv
 | Path | Contents | Script |
 |---|---|---|
 | `runs/<campaign>/<run_name>/config.yaml` | Config snapshot for reproducibility | `prepare.py` |
-| `runs/<campaign>/<run_name>/interim/m00/<date>/flight_XXXXX_prepared.parquet` | Synchronised DataFrame, one per flight | `prepare.py` |
+| `runs/<campaign>/<run_name>/m00_preparation/step_1_prepare/<date>/flight_XXXXX_prepared.parquet` | Synchronised DataFrame, one per flight | `prepare.py` |
 | `runs/<campaign>/<run_name>/line_selection.csv` | Line selection table — input for M1 | `build_line_selection.py` |
-| `runs/<campaign>/<run_name>/m00/[<date>/]<scope>.gpkg` | GeoPackage for QGIS verification | `export_qgis.py` |
-| `runs/<campaign>/<run_name>/m00/<date>/inspection/flight_X_line_Y.png` | Sensor profile plots per line | `inspect_segment.py` |
-| `runs/<campaign>/<run_name>/m00/selected_export/<campaign>_selected.{gpkg,csv,xyz}` | Selected-lines deliverables (GIS, CSV, Oasis Montaj) | `export_selected.py` |
+| `runs/<campaign>/<run_name>/m00_preparation/step_2_qgis/[<date>/]<scope>.gpkg` | GeoPackage for QGIS verification | `export_qgis.py` |
+| `runs/<campaign>/<run_name>/m00_preparation/step_3_inspect/<date>/flight_X_line_Y.png` | Sensor profile plots per line | `inspect_segment.py` |
+| `runs/<campaign>/<run_name>/m00_preparation/step_5_export/<campaign>_selected.{gpkg,csv,xyz}` | Selected-lines deliverables (GIS, CSV, Oasis Montaj) | `export_selected.py` |

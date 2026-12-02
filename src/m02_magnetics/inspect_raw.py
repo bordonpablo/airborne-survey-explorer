@@ -460,7 +460,7 @@ def inspect(date: str, flight_id: str, line_id: int | None = None) -> None:
         if on_line.empty:
             raise ValueError(f"No valid data for line {line_id} in flight {flight_id}.")
 
-    out_base = paths.module_dir(cfg, 'm02') / 'inspection' / date
+    out_base = paths.module_dir(cfg, 'm02') / 'step_00_inspection' / date
 
     print_summary(on_line, flight_id, date)
 
@@ -485,8 +485,8 @@ def inspect_all(per_line: bool = True) -> None:
     cfg          = load_config()
     campaign     = cfg['campaign']['name']
     run_name     = cfg['campaign']['run_name']
-    interim_root = paths.interim_dir(cfg)
-    out_base     = paths.module_dir(cfg, 'm02') / 'inspection'
+    run_root = paths.run_dir(cfg)
+    out_base     = paths.module_dir(cfg, 'm02') / 'step_00_inspection'
     sel_path     = paths.line_selection_path(cfg)
 
     if not sel_path.exists():
@@ -506,7 +506,7 @@ def inspect_all(per_line: bool = True) -> None:
             inspect(row['date'], row['flight_id'])
 
         # Collect selected segments for consolidated outputs
-        pq = interim_root / 'm00' / row['date'] / f"flight_{row['flight_id']}_prepared.parquet"
+        pq = paths.m00_parquets(run_root) / row['date'] / f"flight_{row['flight_id']}_prepared.parquet"
         if not pq.exists():
             continue
         df       = pd.read_parquet(pq)

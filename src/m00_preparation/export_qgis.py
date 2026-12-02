@@ -9,7 +9,7 @@ Builds a GeoPackage with four layers for visual verification in QGIS, plus a
   line_points   — valid on-line points only (line_valid=True), point by point (WGS84)
   flight_lines  — valid on-line segments as LineStrings (WGS84)
 
-Output: runs/<campaign>/<run_name>/m00/<campaign>.gpkg (or <date>/<date>.gpkg, <date>/<flight>.gpkg)
+Output: runs/<campaign>/<run_name>/m00_preparation/step_2_qgis/<campaign>.gpkg (or <date>/<date>.gpkg, <date>/<flight>.gpkg)
 Re-running with the same scope overwrites the previous file.
 
 Usage:
@@ -70,17 +70,17 @@ def build_survey_plan(nav_path: Path) -> gpd.GeoDataFrame:
 
 
 def load_parquets(
-    interim_root: Path,
+    parquet_root: Path,
     target_date: str | None = None,
     target_flight: str | None = None,
 ) -> pd.DataFrame:
     """Load prepared parquet files, optionally filtered by date and flight."""
     if target_date and target_flight:
-        candidates = [interim_root / 'm00' / target_date / f'flight_{target_flight}_prepared.parquet']
+        candidates = [parquet_root / target_date / f'flight_{target_flight}_prepared.parquet']
     elif target_date:
-        candidates = sorted((interim_root / 'm00' / target_date).glob('flight_*_prepared.parquet'))
+        candidates = sorted((parquet_root / target_date).glob('flight_*_prepared.parquet'))
     else:
-        candidates = sorted((interim_root / 'm00').rglob('flight_*_prepared.parquet'))
+        candidates = sorted(parquet_root.rglob('flight_*_prepared.parquet'))
 
     parts = []
     for pq in candidates:
@@ -95,7 +95,7 @@ def load_parquets(
         print(f"  Loaded {pq.parent.name}/{pq.name}  ({len(df):,} rows)")
 
     if not parts:
-        raise FileNotFoundError(f"No parquet files found under {interim_root}")
+        raise FileNotFoundError(f"No parquet files found under {parquet_root}")
     return pd.concat(parts, ignore_index=True)
 
 
@@ -224,7 +224,7 @@ def export_gpkg(
 ) -> None:
     cfg = load_config()
     nav_path = paths.survey_nav_path(cfg)
-    interim_root = paths.interim_dir(cfg)
+    parquet_root = paths.m00_parquets(paths.run_dir(cfg))
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -233,7 +233,7 @@ def export_gpkg(
     print(f"  {len(survey_plan)} planned lines")
 
     print("Loading parquet files...")
-    df = load_parquets(interim_root, target_date, target_flight)
+    df = load_parquets(parquet_root, target_date, target_flight)
     print(f"  {len(df):,} total rows")
 
     print("Building flight tracks...")
@@ -274,7 +274,7 @@ if __name__ == '__main__':
     flight_arg = sys.argv[2].zfill(5) if len(sys.argv) > 2 else None
 
     cfg      = load_config()
-    out_root = paths.module_dir(cfg, 'm00')
+    out_root = paths.step_dir(cfg, 'm00', paths.M0_QGIS)
     if date_arg and flight_arg:
         out = out_root / date_arg / f'{flight_arg}.gpkg'
     elif date_arg:

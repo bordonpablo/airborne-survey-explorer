@@ -21,7 +21,7 @@ Processes gamma-ray spectrometry data (Medusa 4.3 L CsI) through three stages:
 
 ## Step 1 — Inspect the selected lines
 
-Prerequisite: `line_selection.csv` (Module 0, step 3). Works on the lines with `selected = True`,
+Prerequisite: `line_selection.csv` (Module 0, step 4). Works on the lines with `selected = True`,
 using their valid points (`line_valid = True`), one per second.
 
 ```powershell
@@ -31,7 +31,7 @@ python -m src.m03_radiometry.inspect_lines 22.04.2022 00427        # one flight
 python -m src.m03_radiometry.inspect_lines 22.04.2022 00427 10010  # one line
 ```
 
-Output in `runs/<campaign>/<run_name>/m03/inspect_lines/`:
+Output in `runs/<campaign>/<run_name>/m03_radiometry/step_1_inspect_lines/`:
 
 - `<date>/flight_X_line_Y/detail.png`, one per line, 6 panels:
   - Altitude (`Sralt`, in feet in the raw data, shown in m) with the height limit; points above it in red
@@ -70,7 +70,7 @@ python -m src.m03_radiometry.run_a
 
 ## Stage A outputs
 
-**Figures** → `runs/<campaign>/<run_name>/m03/inspection/<date>/`
+**Figures** → `runs/<campaign>/<run_name>/m03_radiometry/inspect_flights/<date>/`
 
 | File | What it shows |
 |---------|-------------|
@@ -78,7 +78,7 @@ python -m src.m03_radiometry.run_a
 | `flight_XXXXX_smooth_qc.png` | Raw vs. smoothed Sralt/Sbaro/Stemp |
 | `campaign_spc_map.png` | Total spatial count rate |
 
-**CSVs for GammAn** → `runs/<campaign>/<run_name>/interim/m03_gamman/input/<date>/flight_XXXXX/`
+**CSVs for GammAn** → `runs/<campaign>/<run_name>/m03_radiometry/gamman_input/<date>/flight_XXXXX/`
 
 | File | Sralt/Sbaro/Stemp | Spectrum |
 |---------|-------------------|---------|
@@ -91,7 +91,7 @@ python -m src.m03_radiometry.run_a
 
 1. Import `SPC_gamman_ready.csv` into GammAn
 2. Energy calibration + FSA + radon correction (**9-sample** window)
-3. Export → `runs/<campaign>/<run_name>/interim/m03_gamman/output/`
+3. Export → `runs/<campaign>/<run_name>/m03_radiometry/gamman_output/`
 
 ---
 

@@ -44,7 +44,7 @@ python -m src.m01_qc.run 22.04.2022 00427 10010  # detail snapshot for one line
 
 After reviewing, update `selected` in `line_selection.csv` if needed.
 
-Output: `runs/<campaign>/<run_name>/m01/`
+Output: `runs/<campaign>/<run_name>/m01_qc/`
 
 ---
 
@@ -78,7 +78,7 @@ python -m src.m02_magnetics.run --steps 7        # levelling only
 python -m src.m02_magnetics.run --steps 8        # micro-levelling only
 ```
 
-Output: `runs/<campaign>/<run_name>/m02/`
+Output: `runs/<campaign>/<run_name>/m02_magnetics/`
 Per-step GeoPackages + maps: `step_02_lag.gpkg`, `step_03_diurnal.gpkg`, etc.
 Final column: `Mag_Final` in each `_m02.parquet`.
 
@@ -110,14 +110,20 @@ Output: `outputs/<campaign>/<run_name>/m04/` (M4 not migrated yet to `runs/`)
 runs/<campaign>/<run_name>/                    ← everything of one run in one folder
 ├── config.yaml                                 ← config snapshot
 ├── line_selection.csv                          ← bridge M0→M1→M2→M3 (edit manually)
-├── interim/
-│   ├── m00/<date>/flight_XXXXX_prepared.parquet   ← output of M0
-│   ├── m02/<date>/flight_XXXXX_m02.parquet        ← output of M2 (Mag_Final inside)
-│   └── m03_gamman/                                ← files for / from GammAn (M3)
-├── m00/   QGIS GeoPackages and inspection plots (M0)
-├── m01/   QC reports and detail plots (M1)
-├── m02/   Inspection PNGs, per-step GeoPackages and maps (M2)
-└── m03/   SPC inspection, maps (M3)
+├── m00_preparation/
+│   ├── step_1_prepare/<date>/flight_XXXXX_prepared.parquet   ← output of M0 (the data)
+│   ├── step_2_qgis/     GeoPackages to verify in QGIS
+│   ├── step_3_inspect/  one figure per line
+│   └── step_5_export/   selected lines (.gpkg, .csv, .xyz)
+├── m01_qc/
+│   ├── step_1_scan/     qc_report.csv
+│   └── step_2_detail/   detail plots per line
+├── m02_magnetics/
+│   ├── data/<date>/flight_XXXXX_m02.parquet        ← output of M2 (Mag_Final inside)
+│   └── step_NN_<name>/  per-step GeoPackages and maps
+└── m03_radiometry/
+    ├── step_1_inspect_lines/, inspect_flights/     SPC inspection, maps
+    └── gamman_input/, gamman_output/               files for / from GammAn
 ```
 
 M4 (`m04/`) and the specialist `reference/` still write to `outputs/<campaign>/<run_name>/`

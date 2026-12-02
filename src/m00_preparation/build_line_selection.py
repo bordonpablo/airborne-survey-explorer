@@ -43,7 +43,7 @@ def load_config() -> dict:
 
 
 def scan_parquets(
-    interim_root: Path,
+    parquet_root: Path,
     target_date: str | None = None,
     target_flight: str | None = None,
 ) -> pd.DataFrame:
@@ -54,11 +54,11 @@ def scan_parquets(
     One row per (flight_id, line_id) combination found across all parquets.
     """
     if target_date and target_flight:
-        candidates = [interim_root / 'm00' / target_date / f'flight_{target_flight}_prepared.parquet']
+        candidates = [parquet_root / target_date / f'flight_{target_flight}_prepared.parquet']
     elif target_date:
-        candidates = sorted((interim_root / 'm00' / target_date).glob('flight_*_prepared.parquet'))
+        candidates = sorted((parquet_root / target_date).glob('flight_*_prepared.parquet'))
     else:
-        candidates = sorted((interim_root / 'm00').rglob('flight_*_prepared.parquet'))
+        candidates = sorted(parquet_root.rglob('flight_*_prepared.parquet'))
 
     rows = []
     for pq in candidates:
@@ -77,7 +77,7 @@ def scan_parquets(
         print(f"  Scanned {date}/{pq.name}  ({len(on_line):,} valid on-line rows)")
 
     if not rows:
-        raise FileNotFoundError(f"No prepared parquets found under {interim_root}")
+        raise FileNotFoundError(f"No prepared parquets found under {parquet_root}")
 
     return (
         pd.DataFrame(rows)
@@ -126,14 +126,14 @@ def build_line_selection(
     target_flight: str | None = None,
 ) -> None:
     cfg = load_config()
-    interim_root = paths.interim_dir(cfg)            # where the prepared parquets are
+    parquet_root = paths.m00_parquets(paths.run_dir(cfg))   # where the prepared parquets are
     output_path = paths.line_selection_path(cfg)     # at the root of the run folder
 
     print(f"Campaign : {cfg['campaign']['name']}")
     print(f"Run      : {cfg['campaign']['run_name']}")
     print("Scanning parquets...")
 
-    summary = scan_parquets(interim_root, target_date, target_flight)
+    summary = scan_parquets(parquet_root, target_date, target_flight)
     summary = auto_select(summary)
 
     if output_path.exists():

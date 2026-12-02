@@ -47,13 +47,13 @@ def load_config() -> dict:
 
 
 def load_selected_data(
-    interim_root: Path,
+    parquet_root: Path,
     sel_path: Path,
     line_type: str | None = None,
 ) -> pd.DataFrame:
     """
     Load valid rows for every (flight_id, line_id) marked selected=True in
-    line_selection.csv (sel_path), from the prepared parquets under interim_root.
+    line_selection.csv (sel_path), from the prepared parquets under parquet_root.
 
     line_type : None (everything), 'production' (line_id 1xxxx) or
                 'tielines' (line_id 3xxxx) — matches TestSurveyNav.csv's own
@@ -77,7 +77,7 @@ def load_selected_data(
 
     parts = []
     for _, row in selection.iterrows():
-        pq_path = interim_root / 'm00' / row['date'] / f"flight_{row['flight_id']}_prepared.parquet"
+        pq_path = parquet_root / row['date'] / f"flight_{row['flight_id']}_prepared.parquet"
         if not pq_path.exists():
             print(f"  Skipping {row['date']}/{row['flight_id']} line {row['line_id']}: parquet not found")
             continue
@@ -179,8 +179,8 @@ def export_selected(line_type: str | None = None) -> None:
     cfg = load_config()
     campaign = cfg['campaign']['name']
     run_name = cfg['campaign']['run_name']
-    interim_root = paths.interim_dir(cfg)
-    out_dir = paths.module_dir(cfg, 'm00') / 'selected_export'
+    parquet_root = paths.m00_parquets(paths.run_dir(cfg))
+    out_dir = paths.step_dir(cfg, 'm00', paths.M0_EXPORT)
     out_dir.mkdir(parents=True, exist_ok=True)
     suffix = f'_{line_type}' if line_type else ''
 
@@ -188,7 +188,7 @@ def export_selected(line_type: str | None = None) -> None:
     print(f"Run       : {run_name}")
     print(f"Line type : {line_type or 'all (production + tielines)'}")
     print("Loading selected lines...")
-    df = load_selected_data(interim_root, paths.line_selection_path(cfg), line_type)
+    df = load_selected_data(parquet_root, paths.line_selection_path(cfg), line_type)
     print(f"  {len(df):,} total valid rows across {df['line_id'].nunique()} lines")
 
     # ---- 1. GeoPackage -----------------------------------------------------
