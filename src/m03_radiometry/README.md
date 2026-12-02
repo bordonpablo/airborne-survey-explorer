@@ -9,6 +9,7 @@ Processes gamma-ray spectrometry data (Medusa 4.3 L CsI) through three stages:
 
 | Script | Status | Role |
 |--------|--------|-----|
+| `inspect_lines.py` | ✅ | **Step 1** — per-line inspection of the selected lines + K/U/Th and height-limit maps |
 | `inspect_spc.py` | ✅ | Visual QC of raw SPC — per-flight figures + campaign map |
 | `read_spc.py` | ✅ | Reads and parses `SPC*.txt` files |
 | `smooth_env.py` | ✅ | Smooths `Sralt`, `Sbaro`, `Stemp` (rolling median) |
@@ -18,7 +19,41 @@ Processes gamma-ray spectrometry data (Medusa 4.3 L CsI) through three stages:
 
 ---
 
-## Execution
+## Step 1 — Inspect the selected lines
+
+Prerequisite: `line_selection.csv` (Module 0, step 3). Works on the lines with `selected = True`,
+using their valid points (`line_valid = True`), one per second.
+
+```powershell
+python -m src.m03_radiometry.inspect_lines                         # all selected lines
+python -m src.m03_radiometry.inspect_lines 22.04.2022              # one day
+python -m src.m03_radiometry.inspect_lines 22.04.2022 00427        # one flight
+python -m src.m03_radiometry.inspect_lines 22.04.2022 00427 10010  # one line
+```
+
+Output in `outputs/<campaign>/<run_name>/m03/inspect_lines/`:
+
+- `<date>/flight_X_line_Y/detail.png`, one per line, 6 panels:
+  - Altitude (`Sralt`, in feet in the raw data, shown in m) with the height limit; points above it in red
+  - Temperature (`Stemp`) and pressure (`Sbaro`)
+  - Live time (`Slive / Sreal`), with the 0.99 minimum
+  - Gain (`Sa0`, `Sa1`)
+  - Window counts `Sk`, `Su`, `Sth`
+  - Mean spectrum of the line (256 channels)
+- `lines_summary.csv`: one row per line (mean and max altitude, % above the limit, mean temperature
+  and pressure, minimum live time, mean `Sk`, `Su`, `Sth`)
+- `map_K.png`, `map_U.png`, `map_Th.png`: maps of the window counts of the selected lines
+- `map_above_threshold.png`: the points above the height limit
+
+The height limit is `radiometry.max_altitude_m` in `project.yaml` (the same one the M1 detail uses).
+Smoothing windows: `radiometry.smooth_window_sralt` and `smooth_window_env` (default 5 s).
+
+`Sk`, `Su` and `Sth` are **window counts in cps, not concentrations** (% or ppm): they have no
+altitude, radon or calibration correction yet. Use the maps to see contrast and to spot problems.
+
+---
+
+## Execution (flight-level inspection and GammAn files)
 
 ```powershell
 # QC inspection before processing

@@ -51,6 +51,7 @@ matplotlib.rcParams['figure.max_open_warning'] = 0
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
 
+from src.m00_preparation.read_survey_nav import RALT_TO_M
 from src.m03_radiometry.read_spc import read_spc
 from src.m03_radiometry.smooth_env import smooth_env
 
@@ -132,13 +133,16 @@ def plot_flight(
     ax_win = fig.add_subplot(gs[2, :])
 
     # ── ① Altimetry ────────────────────────────────────────────────────────────
-    ax_alt.plot(t, df['Sralt'],        color='0.50', lw=1.0, label='Sralt raw')
-    ax_alt.plot(t, df['Sralt_smooth'], color='tab:blue', lw=1.3,
+    # Sralt is recorded in FEET; convert to metres to compare with the height limit.
+    alt_raw_m = df['Sralt'] * RALT_TO_M
+    alt_sm_m  = df['Sralt_smooth'] * RALT_TO_M
+    ax_alt.plot(t, alt_raw_m, color='0.50', lw=1.0, label='Sralt raw')
+    ax_alt.plot(t, alt_sm_m,  color='tab:blue', lw=1.3,
                 label=f'Sralt smoothed  (window {window_sralt} s)')
     ax_alt.axhline(max_alt_m, color='tab:red', ls='--', lw=1.1,
                    label=f'Max radiometry threshold  ({max_alt_m:.0f} m)')
-    above = df['Sralt_smooth'] > max_alt_m
-    ax_alt.fill_between(t, df['Sralt_smooth'], max_alt_m,
+    above = alt_sm_m > max_alt_m
+    ax_alt.fill_between(t, alt_sm_m, max_alt_m,
                         where=above, color='tab:red', alpha=0.18, lw=0,
                         label=f'{above.mean()*100:.1f}% above threshold')
     _shade_on_line(ax_alt, t, on)
@@ -244,7 +248,7 @@ def plot_flight(
     ax_win.tick_params(labelsize=7)
 
     # ── Suptitle with flight statistics ───────────────────────────────────────
-    pct_above = (df['Sralt_smooth'] > max_alt_m).mean() * 100
+    pct_above = (df['Sralt_smooth'] * RALT_TO_M > max_alt_m).mean() * 100
     lt_min    = lt.min()
     fig.suptitle(
         f'SPC — Flight {flight_id}  |  {date}\n'
@@ -346,7 +350,7 @@ def plot_smoothing_qc(
 
     VARS = [
         ('Sralt', 'Sralt_smooth', 'Radar altimeter  (Sralt)',
-         'm  — height above ground', 'tab:blue',   window_sralt),
+         'ft  — height above ground (as recorded)', 'tab:blue',   window_sralt),
         ('Sbaro', 'Sbaro_smooth', 'Barometric pressure  (Sbaro)',
          'mBar', 'tab:cyan',    window_env),
         ('Stemp', 'Stemp_smooth', 'Air temperature  (Stemp)',
@@ -445,7 +449,7 @@ def main(
     rad_cfg      = cfg.get('radiometry', {})
     window_sralt = int(rad_cfg.get('smooth_window_sralt', 5))
     window_env   = int(rad_cfg.get('smooth_window_env', 5))
-    max_alt_m    = float(rad_cfg.get('max_usable_altitude_m', 120.0))
+    max_alt_m    = float(rad_cfg.get('max_altitude_m', 160.0))   # same key as the M1 detail view
     interim_root = PROJECT_ROOT / 'data' / 'interim' / campaign / run_name
 
     print(f'Campaign : {campaign}')
@@ -484,7 +488,7 @@ def main(
             t_min = (df['M2clk'].max() - df['M2clk'].min()) / 60_000
             print(
                 f'{len(df):,} rows  ·  {t_min:.1f} min  ·  '
-                f'Sralt: {df["Sralt"].min():.1f}–{df["Sralt"].max():.1f} m  ·  '
+                f'Sralt: {df["Sralt"].min() * RALT_TO_M:.1f}–{df["Sralt"].max() * RALT_TO_M:.1f} m  ·  '
                 f'Srate: {df["Srate"].mean():.0f} cps'
             )
 

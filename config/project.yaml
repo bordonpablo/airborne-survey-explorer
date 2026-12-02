@@ -20,8 +20,8 @@ magnetics:
   base_station_supplement: "data/reference/base_station_supplement.csv"   # base readings for periods without a Tagesgang (see base_supplement.py)
 
 radiometry:
-  max_altitude_m: 160                # informative only: the M1 detail view counts the points whose
-                                      # radar altitude is above this height (not a pass/fail threshold)
+  max_altitude_m: 160                # informative only: the M1 detail view and the M3 inspection count
+                                      # the points flown above this height (not a pass/fail threshold)
 
 gridding:
   cell_size_m: 60
