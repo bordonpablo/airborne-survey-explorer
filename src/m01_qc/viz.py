@@ -163,8 +163,9 @@ def detail_figure(
     out_path: Path,
 ) -> None:
     """
-    Six-panel profile figure for one selected segment: altitude, attitude,
-    heading, magnetics, radiometric counts, and VLF. This is the "is the
+    Seven-panel profile figure for one selected segment: altitude, roll/pitch,
+    yaw, magnetics (Mag1/Mag2), their 4th difference (Mag1D/Mag2D),
+    radiometric counts, and VLF. This is the "is the
     recorded signal any good" view — line geometry compliance is already
     settled by the time a line reaches M1 (see Module 0 for that).
 
@@ -180,43 +181,28 @@ def detail_figure(
     flight = seg['flight_id'].iloc[0]
     lid    = int(seg['line_id'].iloc[0])
 
-    fig = plt.figure(figsize=(16, 18))
+    fig = plt.figure(figsize=(14, 18))
     fig.suptitle(
         f"M1 QC Detail — Flight {flight}  ·  Line {lid}",
         fontsize=13, fontweight='bold',
     )
 
     gs = gridspec.GridSpec(
-        7, 2,
-        width_ratios=[1, 2.5],
+        7, 1,
         hspace=0.12,
-        wspace=0.28,
         left=0.07, right=0.97, top=0.95, bottom=0.05,
     )
 
-    ax_map  = fig.add_subplot(gs[:, 0])
-    ax_ralt = fig.add_subplot(gs[0, 1])
-    ax_att  = fig.add_subplot(gs[1, 1], sharex=ax_ralt)
-    ax_yaw  = fig.add_subplot(gs[2, 1], sharex=ax_ralt)
-    ax_mag  = fig.add_subplot(gs[3, 1], sharex=ax_ralt)
-    ax_d4   = fig.add_subplot(gs[4, 1], sharex=ax_ralt)
-    ax_rad  = fig.add_subplot(gs[5, 1], sharex=ax_ralt)
-    ax_vlf  = fig.add_subplot(gs[6, 1], sharex=ax_ralt)
+    ax_ralt = fig.add_subplot(gs[0, 0])
+    ax_att  = fig.add_subplot(gs[1, 0], sharex=ax_ralt)
+    ax_yaw  = fig.add_subplot(gs[2, 0], sharex=ax_ralt)
+    ax_mag  = fig.add_subplot(gs[3, 0], sharex=ax_ralt)
+    ax_d4   = fig.add_subplot(gs[4, 0], sharex=ax_ralt)
+    ax_rad  = fig.add_subplot(gs[5, 0], sharex=ax_ralt)
+    ax_vlf  = fig.add_subplot(gs[6, 0], sharex=ax_ralt)
 
     for a in (ax_ralt, ax_att, ax_yaw, ax_mag, ax_d4, ax_rad):
         plt.setp(a.get_xticklabels(), visible=False)
-
-    # ---- GPS map -------------------------------------------------------------
-    # No fixed aspect ratio here on purpose: production lines are long and
-    # thin (large lon range, tiny lat range), so a true 1:1 aspect would
-    # squeeze the track into a sliver lost inside this tall, narrow panel.
-    ax_map.plot(seg['Xgps'].values, seg['Ygps'].values,
-                '-', color='steelblue', linewidth=1.2)
-    ax_map.set_xlabel('Longitude', fontsize=8)
-    ax_map.set_ylabel('Latitude', fontsize=8)
-    ax_map.set_title('GPS track', fontsize=9)
-    ax_map.grid(True, alpha=0.2)
-    ax_map.tick_params(labelsize=7)
 
     # ---- Radar altitude ----------------------------------------------------
     if 'Ralt' in seg.columns:

@@ -126,8 +126,11 @@ quality, that's Module 1's job once a line is selected:
 5. Roll / Pitch
 6. Yaw
 
-All four thresholds in panels 1-4 are read live from `TestSurveyNav.csv` for
-that line — nothing here comes from `config/project.yaml`. The title shows the
+All four thresholds in panels 1-4 are read live from the header of
+`TestSurveyNav.csv` (`survey_nav_path`). They are global: one value per campaign,
+the same for every line. Radar heights are stored in feet and converted to metres.
+If a key is missing from the header, a built-in default is used silently. Nothing
+here comes from `config/project.yaml`. The title shows the
 flight heading (arrow + compass point + bearing) so it's clear which direction
 that pass was flown. No interactive window opens — figures are only saved to
 `outputs/<campaign>/<run_name>/m00/<date>/inspection/` — a subfolder inside that

@@ -170,6 +170,11 @@ def plot_line(
     ax = axes[0]
     if 'Ralt' in seg.columns:
         ax.plot(dist, seg['Ralt'].values * RALT_TO_M, color='steelblue', linewidth=0.8, label='Ralt')
+        if 'Lalt' in seg.columns:
+            lalt_valid = seg['Lalt'].dropna()
+            if len(lalt_valid) > 10 and lalt_valid.std() > 0.1:   # same validity test as M2 inspect_raw
+                ax.plot(dist, seg['Lalt'].values, color='purple', linewidth=0.8,
+                        alpha=0.7, label='Lalt (laser)')
         r_height = survey_thresholds.get('radar_height_m')
         r_min    = survey_thresholds.get('radar_min_m')
         r_max    = survey_thresholds.get('radar_max_m')

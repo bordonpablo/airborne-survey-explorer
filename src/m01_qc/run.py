@@ -8,8 +8,10 @@ QC metrics (altitude, cross-track, speed).
 Modes
 -----
 No line_id   → summary: pass/fail table printed to console + full CSV report.
-With line_id → detail: 4-panel profile snapshot (GPS track, altitude, attitude,
-               magnetics) for that one segment — saved as PNG and shown on screen.
+With line_id → detail: 7-panel profile snapshot (altitude, roll/pitch, yaw, Mag1/Mag2,
+               Mag1D/Mag2D, radiometry, VLF) for that one segment — saved as PNG and shown
+               on screen, plus a README (.md) explaining the magnetic readouts and whether
+               this line's values look acceptable.
 
 Usage
 -----
@@ -31,6 +33,7 @@ sys.path.insert(0, str(PROJECT_ROOT))
 from src.m00_preparation.read_survey_nav import read_survey_nav, read_survey_thresholds
 from src.m01_qc.metrics import run_qc
 from src.m01_qc.viz import detail_figure, _channel_status
+from src.m01_qc.detail_notes import write_detail_readme
 
 
 def load_config() -> dict:
@@ -113,6 +116,10 @@ def main(
             print(f"  Warning: VLF channel — {vlf_msg}")
 
         out_path = out_root / row['date'] / f"flight_{row['flight_id']}_line_{target_line}_detail.png"
+        readme_path = out_path.with_name(out_path.stem + '_README.md')
+        notes = write_detail_readme(seg, row['flight_id'], target_line, readme_path)
+        print(f"  Readout notes saved: {readme_path}")
+        print(notes)
         detail_figure(seg, survey_thresholds, out_path)
         return
 
