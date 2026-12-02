@@ -60,6 +60,8 @@ gridding:
 line_editing:                         # manual, independent of TestSurveyNav's CrossTrack (M1 QC)
   turn_filter_m: 600                  # max lateral distance (m) from the planned line for a point
                                       # to stay 'line_valid' (see "turn_filter_m" below)
+  # turn_filter_overrides:            # optional: a different value for specific flights
+  #   "04.05.2022/00456": 600         # "<day folder>/<flight>": metres (null = no filter for that flight)
 ```
 
 ### `turn_filter_m`
@@ -77,6 +79,24 @@ become `line_valid = False`. Nothing is deleted.
   one line from its neighbour.
 - It is **not** the quality limit. `CrossTrack` in `TestSurveyNav.csv` (M1) is the tolerance of
   the flight and does not change data.
+
+**Different value for some flights.** `turn_filter_m` applies to every flight, so one flight that
+needs another value goes in `turn_filter_overrides`, with the key `"<day folder>/<flight>"`:
+
+```yaml
+line_editing:
+  turn_filter_m: 500
+  turn_filter_overrides:
+    "04.05.2022/00456": 600
+```
+
+- Every other flight keeps `turn_filter_m`. The override only changes the flights it names.
+- An exception for a flight you are not processing is ignored, and so is one for a flight that
+  `line_selection.csv` does not select.
+- When you process the whole campaign, an exception that matches no flight prints a warning
+  (usually a typo in the day or the flight number). With a single day or flight it does not.
+- The value is applied in `prepare`: after changing an exception, run `prepare` again for that
+  flight. The snapshot `config.yaml` of the run records the exception.
 
 More detail and the reasoning: `docs/m00_edicion_lineas.md` (sections 3 and 4).
 

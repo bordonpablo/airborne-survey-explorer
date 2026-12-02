@@ -32,3 +32,5 @@ line_editing:                        # manual, independent of TestSurveyNav's Cr
                                       # point to stay 'line_valid'; only meant to catch gross
                                       # outliers (e.g. Wayp armed near the airport), not to
                                       # enforce flight-quality tolerance
+  # turn_filter_overrides:           # optional: a different value for specific flights
+  #   "04.05.2022/00456": 600        # "<day folder>/<flight>": metres (null = no filter for that flight)

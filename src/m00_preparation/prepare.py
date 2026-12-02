@@ -46,6 +46,39 @@ def snapshot_config(run_root: Path) -> None:
     print(f"Config snapshot  : {dest}")
 
 
+def parse_turn_filter_overrides(raw: dict | None) -> dict[str, float | None]:
+    """
+    Normalise line_editing.turn_filter_overrides from project.yaml.
+
+    Keys are "<day folder>/<flight>", e.g. "04.05.2022/00456". The flight number is
+    zero-padded to 5 digits, so "456" and "00456" mean the same flight.
+    A value of null/0 disables the turn filter for that flight.
+    """
+    out = {}
+    for key, value in (raw or {}).items():
+        day, _, flight = str(key).strip().rpartition('/')
+        if not day or not flight.strip().isdigit():
+            raise ValueError(
+                f"turn_filter_overrides: bad key '{key}'. Use '<day folder>/<flight>', "
+                "e.g. '04.05.2022/00456'."
+            )
+        out[f"{day.strip()}/{flight.strip().zfill(5)}"] = value
+    return out
+
+
+def resolve_turn_filter(
+    overrides: dict[str, float | None],
+    day: str,
+    flight_id: str,
+    default: float | None,
+) -> tuple[float | None, bool]:
+    """Return (turn_filter_m for this flight, whether an override was used)."""
+    key = f"{day}/{flight_id}"
+    if key in overrides:
+        return overrides[key], True
+    return default, False
+
+
 def find_flights(day_dir: Path) -> list[str]:
     """Return sorted list of flight IDs found in a day folder (from MAG files)."""
     return sorted(
@@ -117,11 +150,16 @@ def main(target_date: str | None = None, target_flight: str | None = None) -> No
     survey_nav = read_survey_nav(nav_path)
     print(f"  {len(survey_nav)} planned lines")
 
-    turn_filter_m = cfg.get('line_editing', {}).get('turn_filter_m')
+    line_editing  = cfg.get('line_editing') or {}
+    turn_filter_m = line_editing.get('turn_filter_m')
+    overrides     = parse_turn_filter_overrides(line_editing.get('turn_filter_overrides'))
+    used_overrides: set[str] = set()
     if turn_filter_m:
         print(f"Turn filter (manual, project.yaml): {turn_filter_m:.0f} m")
     else:
         print("Turn filter: disabled (set line_editing.turn_filter_m in project.yaml to enable)")
+    if overrides:
+        print(f"Turn filter exceptions (project.yaml): {len(overrides)} flight(s)")
 
     if target_date:
         day_dirs = [raw_root / target_date]
@@ -141,10 +179,23 @@ def main(target_date: str | None = None, target_flight: str | None = None) -> No
             continue
 
         for fid in flights:
+            flight_filter, is_override = resolve_turn_filter(
+                overrides, day_dir.name, fid, turn_filter_m)
+            if is_override:
+                used_overrides.add(f"{day_dir.name}/{fid}")
+                shown = f"{flight_filter:.0f} m" if flight_filter else "disabled"
+                print(f"  Turn filter for {fid}: {shown} (exception in project.yaml)")
             prepare_flight(
                 day_dir, fid, interim_root,
-                survey_nav, projection, turn_filter_m,
+                survey_nav, projection, flight_filter,
             )
+
+    # Only a full-campaign run can tell that an exception matches nothing;
+    # with a day or a flight given, unused exceptions are expected.
+    if not target_date and not target_flight:
+        for key in sorted(set(overrides) - used_overrides):
+            print(f"Warning: turn_filter_overrides '{key}' matched no flight "
+                  f"(check the day folder name and the flight number).")
 
 
 if __name__ == '__main__':
