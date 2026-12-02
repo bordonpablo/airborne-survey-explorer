@@ -19,29 +19,29 @@ Prerequisite: `line_selection.csv` (Module 0, step 3).
    One day: `... run 22.04.2022`; one flight: `... run 22.04.2022 00427`.
    Prints a pass/fail table and saves `outputs/<campaign>/<run_name>/m01/qc_report.csv`.
 
-2. Look closer at a failed line:
+2. Look closer at one line, or at all of them:
 
    ```powershell
+   # one line (opens the figure window)
    python -m src.m01_qc.run 22.04.2022 00427 10010
+
+   # ALL selected lines, one folder per line (no windows are opened)
+   python -m src.m01_qc.run --detail
+   python -m src.m01_qc.run 22.04.2022 --detail           # only one day
+   python -m src.m01_qc.run 22.04.2022 00427 --detail     # only one flight
    ```
 
-   7-panel snapshot: altitude (`Ralt` blue, `Lalt` purple, allowed band
+   Each line gets its own folder, `outputs/<campaign>/<run_name>/m01/<date>/flight_X_line_Y/`,
+   with `detail.png` and `README.md`.
+
+   The figure is a 7-panel snapshot: altitude (`Ralt` blue, `Lalt` purple, allowed band
    dashed orange/red, and a dotted black line at the radiometric height limit,
    `radiometry.max_altitude_m` in `project.yaml`, with the points above it in red and their
    count in the corner), Roll/Pitch, Yaw, Mag1/Mag2 (with spike count), Mag1D/Mag2D
    (4th-difference channels as recorded, with rms and max), SPC and VLF (red when a
    channel looks flat or missing). Informational only: it does not affect pass/fail.
 
-   To get the detail of every selected line at once (no windows are opened):
-
-   ```powershell
-   python -m src.m01_qc.run --detail                      # all selected lines
-   python -m src.m01_qc.run 22.04.2022 --detail           # one day
-   python -m src.m01_qc.run 22.04.2022 00427 --detail     # one flight
-   ```
-
-   Each line gets its own folder, `m01/<date>/flight_X_line_Y/`, with `detail.png` and
-   `README.md`. In that README (also printed on screen for a single line):
+   The `README.md` of each line (also printed on screen for a single line) explains
    what the Mag1/Mag2 spike count and the Mag1D/Mag2D rms and max mean, and whether this
    line's values look normal. The limits it uses are rules of thumb (see
    `detail_notes.py`), not `TestSurveyNav` thresholds.
