@@ -1,14 +1,13 @@
 """
-Module 1 — README written next to every detail figure.
+Module 1 — short README written next to every detail figure.
 
-For one line it explains what the magnetic readouts of the detail figure mean
-(Mag1/Mag2 spike count, Mag1D/Mag2D 4th difference with rms and max) and says whether
-this line's values look acceptable.
+It lists this line's values (Mag1 spikes, Mag1D/Mag2D rms and max, points above the
+radiometric height limit) with a reading (normal / review) and a one-line overall result.
+What each readout means is explained once, in src/m01_qc/README.md.
 
 The limits below are INFORMATIVE rules of thumb, not TestSurveyNav thresholds and not
-pass/fail: they were set from the spread of Mag1D/Mag2D over the lines of the Mongolia
-Nisleg 2022 and Mandalgobi 2019 campaigns (typical rms 0.05-0.15 nT, maxima below ~1 nT).
-Edit the constants if a campaign needs other limits.
+pass/fail: they are typical noise levels of the Mag1D/Mag2D channels (rms 0.05-0.15 nT,
+maxima below ~1 nT). Edit the constants if a survey needs other limits.
 """
 
 from pathlib import Path
@@ -44,16 +43,12 @@ def line_noise_summary(seg: pd.DataFrame) -> dict:
     return out
 
 
-def _rms_verdict(rms: float) -> str:
+def _rms_reading(rms: float) -> tuple[bool, str]:
     if rms <= D4_RMS_NORMAL_NT:
-        return 'normal'
+        return True, 'normal'
     if rms <= D4_RMS_HIGH_NT:
-        return 'elevated'
-    return 'HIGH - check this sensor on the line'
-
-
-def _max_verdict(mx: float) -> str:
-    return 'normal' if mx <= D4_MAX_NORMAL_NT else 'isolated jumps - check where they are'
+        return False, 'elevated'
+    return False, 'HIGH'
 
 
 def write_detail_readme(
@@ -63,71 +58,45 @@ def write_detail_readme(
     out_path: Path,
     alt_limit_m: float | None = None,
 ) -> str:
-    """Write the README for one detail figure to out_path and return its text."""
+    """Write the short README for one detail figure to out_path and return its text."""
     s = line_noise_summary(seg)
-    rows = []
+    rows, review = [], []
+
+    def add(label: str, value: str, ok: bool, reading: str) -> None:
+        rows.append(f"| {label} | {value} | {reading} |")
+        if not ok:
+            review.append(label)
 
     if alt_limit_m is not None and 'Ralt' in seg.columns:
         ralt_m = seg['Ralt'].values * RALT_TO_M
         n_over = int((ralt_m > alt_limit_m).sum())
         n_tot  = int(np.isfinite(ralt_m).sum())
-        rows.append(
-            f"| Points above {alt_limit_m:.0f} m (Ralt) | {n_over} of {n_tot} "
-            f"({100 * n_over / max(n_tot, 1):.1f} %) | "
-            f"{'none' if n_over == 0 else 'flown higher than the radiometric height limit - red dots in the figure'} |"
-        )
+        add(f"Points above {alt_limit_m:.0f} m", f"{n_over} of {n_tot} ({100 * n_over / max(n_tot, 1):.1f} %)",
+            n_over == 0, 'none' if n_over == 0 else 'review (red dots)')
 
     if 'mag1_spikes' in s:
         n = s['mag1_spikes']
-        rows.append(f"| Mag1 spikes | {n} | {'normal' if n == 0 else 'review - see the red dots in the figure'} |")
+        add('Mag1 spikes', str(n), n == 0, 'normal' if n == 0 else 'review (red dots)')
+
     for col in ('Mag1D', 'Mag2D'):
         if f'{col}_rms' in s:
-            rows.append(f"| {col} rms (nT) | {s[f'{col}_rms']:.2f} | {_rms_verdict(s[f'{col}_rms'])} |")
-            rows.append(f"| {col} max abs (nT) | {s[f'{col}_max']:.2f} | {_max_verdict(s[f'{col}_max'])} |")
+            ok, reading = _rms_reading(s[f'{col}_rms'])
+            add(f'{col} rms (nT)', f"{s[f'{col}_rms']:.2f}", ok, reading)
+            mx_ok = s[f'{col}_max'] <= D4_MAX_NORMAL_NT
+            add(f'{col} max (nT)', f"{s[f'{col}_max']:.2f}", mx_ok, 'normal' if mx_ok else 'jumps')
 
-    text = f"""# M1 detail - flight {flight_id}, line {line_id}
+    overall = 'All readouts normal.' if not review else 'Review: ' + ', '.join(review) + '.'
+    footer = ''
+    if alt_limit_m is not None:
+        footer = f"\nRadiometric height limit: {alt_limit_m:.0f} m (`radiometry.max_altitude_m` in `project.yaml`).\n"
 
-Informative only: nothing here affects pass/fail or `line_selection.csv`.
-
-## What the readouts mean
-
-- **Points above the radiometric height limit**: how many valid points of the line have a radar
-  altitude (`Ralt`) above `radiometry.max_altitude_m` in `project.yaml`. They are the red dots in
-  the altitude panel. The points stay in the data; the count only tells how much of the line was
-  flown higher than that limit. Gamma-ray counts weaken with height, so those points are the
-  ones to look at before trusting the radiometry.
-
-- **Mag1 / Mag2**: total field of each magnetometer (nT) along the line.
-- **Mag1 spikes**: number of Mag1 points that are more than 100 nT away from a 21-sample
-  (about 2 s) rolling median. They are drawn as red dots. It only catches gross jumps
-  (corrupt samples, strong interference), not small noise. Mag2 is not counted.
-- **Mag1D / Mag2D**: 4th difference of each sensor, as recorded by the system. It removes the
-  slow part of the signal (the geology) and keeps the point-to-point noise, so a clean sensor
-  stays close to zero.
-  - **rms**: typical noise of the whole line.
-  - **max abs**: largest single excursion. A high max with a low rms means one or a few jumps;
-    a high rms means constant noise.
-
-## This line
-
-| Readout | Value | Reading |
-|---|---|---|
-{chr(10).join(rows)}
-
-## Criterion used for "Reading"
-
-Rules of thumb, not standards and not TestSurveyNav thresholds (they come from the spread of
-Mag1D/Mag2D over the Nisleg 2022 and Mandalgobi 2019 lines):
-
-| Readout | Normal | Look at it |
-|---|---|---|
-| Mag1 spikes | 0 | 1 or more |
-| Mag1D / Mag2D rms | up to {D4_RMS_NORMAL_NT} nT | {D4_RMS_NORMAL_NT}-{D4_RMS_HIGH_NT} nT elevated; above {D4_RMS_HIGH_NT} nT high |
-| Mag1D / Mag2D max abs | up to {D4_MAX_NORMAL_NT} nT | above {D4_MAX_NORMAL_NT} nT |
-
-If only one sensor is high (for example Mag2D) while the other is normal, that sensor is the
-problem, not the line. Module 2 averages both magnetometers, so check this before using the line.
-"""
+    text = (
+        f"# M1 detail - flight {flight_id}, line {line_id}\n\n"
+        "| Readout | Value | Reading |\n|---|---|---|\n"
+        + "\n".join(rows)
+        + f"\n\n**{overall}**\n{footer}\n"
+        "Informative only. What each readout means and its limits: see the M1 README.\n"
+    )
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(text, encoding='utf-8')
     return text

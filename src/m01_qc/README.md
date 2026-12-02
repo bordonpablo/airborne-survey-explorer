@@ -19,32 +19,38 @@ Prerequisite: `line_selection.csv` (Module 0, step 3).
    One day: `... run 22.04.2022`; one flight: `... run 22.04.2022 00427`.
    Prints a pass/fail table and saves `outputs/<campaign>/<run_name>/m01/qc_report.csv`.
 
-2. Look closer at one line, or at all of them:
+2. Inspect graphically, in detail per line. From general to particular:
 
    ```powershell
-   # one line (opens the figure window)
-   python -m src.m01_qc.run 22.04.2022 00427 10010
-
-   # ALL selected lines, one folder per line (no windows are opened)
-   python -m src.m01_qc.run --detail
-   python -m src.m01_qc.run 22.04.2022 --detail           # only one day
-   python -m src.m01_qc.run 22.04.2022 00427 --detail     # only one flight
+   python -m src.m01_qc.run --detail                      # all selected lines
+   python -m src.m01_qc.run 22.04.2022 --detail           # one day
+   python -m src.m01_qc.run 22.04.2022 00427 --detail     # one flight
+   python -m src.m01_qc.run 22.04.2022 00427 10010        # one line (also opens the window)
    ```
 
-   Each line gets its own folder, `outputs/<campaign>/<run_name>/m01/<date>/flight_X_line_Y/`,
-   with `detail.png` and `README.md`.
+   Each line gets its own folder,
+   `outputs/<campaign>/<run_name>/m01/<date>/flight_X_line_Y/`, with:
 
-   The figure is a 7-panel snapshot: altitude (`Ralt` blue, `Lalt` purple, allowed band
-   dashed orange/red, and a dotted black line at the radiometric height limit,
-   `radiometry.max_altitude_m` in `project.yaml`, with the points above it in red and their
-   count in the corner), Roll/Pitch, Yaw, Mag1/Mag2 (with spike count), Mag1D/Mag2D
-   (4th-difference channels as recorded, with rms and max), SPC and VLF (red when a
-   channel looks flat or missing). Informational only: it does not affect pass/fail.
+   - `detail.png`, 7 panels (informational only, no pass/fail):
+     - Altitude: `Ralt` (blue), `Lalt` (purple), allowed band (dashed orange/red), radiometric
+       height limit (dotted black) with the points above it in red
+     - Roll / Pitch
+     - Yaw
+     - Mag1 / Mag2, with spike count
+     - Mag1D / Mag2D, with rms and max
+     - SPC and VLF (red when a channel looks flat or missing)
+   - `README.md`, short: this line's values and whether they look normal.
 
-   The `README.md` of each line (also printed on screen for a single line) explains
-   what the Mag1/Mag2 spike count and the Mag1D/Mag2D rms and max mean, and whether this
-   line's values look normal. The limits it uses are rules of thumb (see
-   `detail_notes.py`), not `TestSurveyNav` thresholds.
+   What the readouts mean (limits are rules of thumb, not `TestSurveyNav` thresholds):
+
+   - **Mag1 spikes**: Mag1 points more than 100 nT away from a 21-sample median. Normal: 0.
+   - **Mag1D / Mag2D**: 4th difference, the point-to-point noise of each magnetometer
+     (geology removed).
+     - **rms**: typical noise of the line. Normal up to 0.15 nT, high above 0.5 nT.
+     - **max**: largest single jump. Normal up to 1.5 nT.
+   - **Points above the height limit**: points with `Ralt` above `radiometry.max_altitude_m`
+     (`project.yaml`). Gamma counts weaken with height, so check these
+     before trusting the radiometry.
 
 3. Decide: set `selected = False` in `line_selection.csv` for lines that should
    not enter Module 2. A failed line that is the only flight for its `line_id`
