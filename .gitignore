@@ -16,5 +16,5 @@ data/
 NOTES.md
 notes.md
 
-# Documentación interna — no pública por ahora
-docs/m02_correcciones_magneticas.md
+# Documentación interna — solo local, no se sube a GitHub
+docs/
