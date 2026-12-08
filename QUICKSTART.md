@@ -30,7 +30,7 @@ Build the line selection table:
 python -m src.m00_preparation.build_line_selection
 ```
 
-Open `runs/<campaign>/<run_name>/line_selection.csv` and set
+Open `runs/<campaign>/<run_name>/m00_preparation/step_4_line_selection/line_selection.csv` and set
 `selected = False` for any bad segments.
 
 ---
@@ -109,12 +109,12 @@ Output: `outputs/<campaign>/<run_name>/m04/` (M4 not migrated yet to `runs/`)
 ```
 runs/<campaign>/<run_name>/                    ← everything of one run in one folder
 ├── config.yaml                                 ← config snapshot
-├── line_selection.csv                          ← bridge M0→M1→M2→M3 (edit manually)
 ├── m00_preparation/
 │   ├── step_1_prepare/<date>/flight_XXXXX_prepared.parquet   ← output of M0 (the data)
 │   ├── step_2_qgis/     GeoPackages to verify in QGIS
 │   ├── step_3_inspect/  one figure per line
-│   └── step_5_export/   selected lines (.gpkg, .csv, .xyz)
+│   ├── step_4_line_selection/  line_selection.csv ← bridge M0→M1→M2→M3 (edit manually)
+│   └── step_5_export/   <all|production|tielines>/ selected lines (.gpkg + .qgs project, .csv, Geosoft .xyz)
 ├── m01_qc/
 │   ├── step_1_scan/     qc_report.csv
 │   └── step_2_detail/   detail plots per line
@@ -136,7 +136,7 @@ M4 (`m04/`) and the specialist `reference/` still write to `outputs/<campaign>/<
 | File | Purpose |
 |---|---|
 | `config/project.yaml` | All campaign parameters — edit before running anything |
-| `runs/<campaign>/<run_name>/line_selection.csv` | Which segments enter M2 — the only file you edit manually |
+| `runs/<campaign>/<run_name>/m00_preparation/step_4_line_selection/line_selection.csv` | Which segments enter M2 — the only file you edit manually |
 | `docs/m02_correction_chain.md` | What each M2 correction does and in what order |
 | `src/m04_gridding/README.md` | Gridding method, parameters, outputs |
 | `NOTES.md` | Detailed workflow notes and decisions |

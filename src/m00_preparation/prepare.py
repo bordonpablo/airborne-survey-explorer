@@ -80,6 +80,46 @@ def resolve_turn_filter(
     return default, False
 
 
+def parse_line_id_overrides(raw: dict | None) -> dict[str, dict[int, int]]:
+    """
+    Normalise line_editing.line_id_overrides from project.yaml.
+
+    Keys are "<day folder>/<flight>", e.g. "04.05.2022/00456". Each value maps the
+    line_id written by the aircraft (Wayp) to the real one: {10690: 10670} means
+    "every row labelled 10690 in this flight is really line 10670".
+
+    Geophysical reason: the navigation system occasionally leaves Wayp shifted by
+    some lines. The label decides which planned line a point is compared with, so a
+    wrong label makes a well-flown line look hundreds of metres off and the turn
+    filter discards it. The label must be fixed BEFORE that filter.
+    """
+    out = {}
+    for key, mapping in (raw or {}).items():
+        day, _, flight = str(key).strip().rpartition('/')
+        if not day or not flight.strip().isdigit():
+            raise ValueError(
+                f"line_id_overrides: bad key '{key}'. Use '<day folder>/<flight>', "
+                "e.g. '04.05.2022/00456'."
+            )
+        if not isinstance(mapping, dict) or not mapping:
+            raise ValueError(
+                f"line_id_overrides: '{key}' needs a mapping like {{10690: 10670}}.")
+        out[f"{day.strip()}/{flight.strip().zfill(5)}"] = {
+            int(old): int(new) for old, new in mapping.items()}
+    return out
+
+
+def apply_line_id_map(df, line_id_map: dict[int, int]):
+    """Replace line_id labels using line_id_map (all replacements use the ORIGINAL labels)."""
+    df = df.copy()
+    mask = df['line_id'].isin(list(line_id_map))
+    for old, new in line_id_map.items():
+        n = int((df['line_id'] == old).sum())
+        print(f"  Label correction: line_id {old} -> {new} ({n:,} rows)")
+    df.loc[mask, 'line_id'] = df.loc[mask, 'line_id'].map(line_id_map)
+    return df
+
+
 def find_flights(day_dir: Path) -> list[str]:
     """Return sorted list of flight IDs found in a day folder (from MAG files)."""
     return sorted(
@@ -95,6 +135,7 @@ def prepare_flight(
     survey_nav,
     projection: str,
     turn_filter_m: float | None,
+    line_id_map: dict[int, int] | None = None,
 ) -> None:
     date_str = day_dir.name
 
@@ -116,6 +157,9 @@ def prepare_flight(
 
     print(f"  Synchronising sensors...")
     merged = sync_sensors(mag, gga, spc)
+
+    if line_id_map:
+        merged = apply_line_id_map(merged, line_id_map)
 
     print(f"  Clipping to planned line extents...")
     filtered = clip_to_line_extent(merged, survey_nav, projection)
@@ -156,6 +200,10 @@ def main(target_date: str | None = None, target_flight: str | None = None) -> No
     turn_filter_m = line_editing.get('turn_filter_m')
     overrides     = parse_turn_filter_overrides(line_editing.get('turn_filter_overrides'))
     used_overrides: set[str] = set()
+    label_overrides = parse_line_id_overrides(line_editing.get('line_id_overrides'))
+    used_label_overrides: set[str] = set()
+    if label_overrides:
+        print(f"Line label corrections (project.yaml): {len(label_overrides)} flight(s)")
     if turn_filter_m:
         print(f"Turn filter (manual, project.yaml): {turn_filter_m:.0f} m")
     else:
@@ -187,9 +235,13 @@ def main(target_date: str | None = None, target_flight: str | None = None) -> No
                 used_overrides.add(f"{day_dir.name}/{fid}")
                 shown = f"{flight_filter:.0f} m" if flight_filter else "disabled"
                 print(f"  Turn filter for {fid}: {shown} (exception in project.yaml)")
+            label_key = f"{day_dir.name}/{fid}"
+            line_id_map = label_overrides.get(label_key)
+            if line_id_map:
+                used_label_overrides.add(label_key)
             prepare_flight(
                 day_dir, fid, parquet_root,
-                survey_nav, projection, flight_filter,
+                survey_nav, projection, flight_filter, line_id_map,
             )
 
     # Only a full-campaign run can tell that an exception matches nothing;
@@ -197,6 +249,9 @@ def main(target_date: str | None = None, target_flight: str | None = None) -> No
     if not target_date and not target_flight:
         for key in sorted(set(overrides) - used_overrides):
             print(f"Warning: turn_filter_overrides '{key}' matched no flight "
+                  f"(check the day folder name and the flight number).")
+        for key in sorted(set(label_overrides) - used_label_overrides):
+            print(f"Warning: line_id_overrides '{key}' matched no flight "
                   f"(check the day folder name and the flight number).")
 
 

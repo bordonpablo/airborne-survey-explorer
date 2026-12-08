@@ -5,7 +5,7 @@ Reads line_selection.csv and applies the magnetic correction chain to all
 segments selected in M1.
 
 Input:
-    runs/<campaign>/<run_name>/line_selection.csv
+    runs/<campaign>/<run_name>/m00_preparation/step_4_line_selection/line_selection.csv
     runs/<campaign>/<run_name>/m00_preparation/step_1_prepare/<date>/flight_XXXXX_prepared.parquet  (M0)
 
 Output:

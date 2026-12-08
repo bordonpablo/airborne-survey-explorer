@@ -62,7 +62,33 @@ line_editing:                         # manual, independent of TestSurveyNav's C
                                       # to stay 'line_valid' (see "turn_filter_m" below)
   # turn_filter_overrides:            # optional: a different value for specific flights
   #   "04.05.2022/00456": 600         # "<day folder>/<flight>": metres (null = no filter for that flight)
+  # line_id_overrides:                # optional: fix a wrong Wayp label (see "line_id_overrides" below)
+  #   "04.05.2022/00456": {10690: 10670}   # in this flight, rows labelled 10690 are really line 10670
 ```
+
+### `line_id_overrides`
+
+The `line_id` of each point comes from `Wayp`, written by the aircraft's navigation system.
+Sometimes that system is left shifted by some lines, so a well flown pass carries the name of
+another line. The label decides which planned line a point is compared with, so a wrong label
+makes the pass look hundreds of metres off, and `turn_filter_m` discards it: the line is lost.
+
+`line_id_overrides` renames labels per flight, **before** the turn filter:
+
+```yaml
+line_editing:
+  line_id_overrides:
+    "<day folder>/<flight>": {<label in the data>: <real line>}
+```
+
+- Check it first: measure the pass against the plan. The pass is at a few metres from the
+  real line and hundreds of metres from the labelled one.
+- All the renames of a flight use the original labels, so two labels can be swapped.
+- `prepare` prints `Label correction: line_id A -> B (N rows)` for each rename, and warns if a key
+  matches no flight when the whole campaign is processed.
+- It changes the parquet of that flight: run `prepare` again for it, then `build_line_selection`.
+- A pass you do not need (for example a duplicate of a line another flight covers well) can be
+  left unrenamed: with the turn filter it ends with no valid points and is not in the selection.
 
 ### `turn_filter_m`
 
@@ -131,6 +157,7 @@ The flight ID is the 5-digit number from the corresponding MAG file
 For each processed flight the script:
 1. Reads MAG, GGA and SPC files
 2. Synchronises the three sensors onto the GGA time axis (`merge_asof`)
+2b. Corrects wrong line labels, if `line_editing.line_id_overrides` names this flight
 3. Clips each survey line to its planned A→B extent. It only looks *along* the line:
    a point is kept if its position falls between the start (A) and the end (B).
    Points outside that range are flagged `line_valid = False`.
@@ -179,8 +206,9 @@ survey_plan                  <- once, shared by all days
 
 The day/flight layers are filters over the same `.gpkg` (no copy of the data). The `.qgs` and
 the `.gpkg` must stay in the same folder. Set `WRITE_QGS = False` in `export_qgis.py` to skip the project.
-At opening `flight_lines` and `flight_tracks` are ticked; tick `line_points` to compare the
-valid points against all GPS points and see the effect of the turn filter.
+At opening `survey_plan` and `flight_lines` are ticked. `flight_tracks` (all GPS points, heavy)
+and `line_points` start unticked: tick both to compare the valid points against all GPS points
+and see the effect of the turn filter.
 
 The point layers only carry a few data columns (`Mag1`, `Mag2`, `Ralt`, `Sk`, `Su`, `Sth`).
 The other magnetic columns the aircraft delivers (`Mag1C`, `Mag2C`, `MagL`, `MagLC`,
@@ -231,7 +259,7 @@ python -m src.m00_preparation.build_line_selection 22.04.2022 00447    # one fli
 ```
 
 This scans the prepared parquets and writes (or updates):
-`runs/<campaign>/<run_name>/line_selection.csv`
+`runs/<campaign>/<run_name>/m00_preparation/step_4_line_selection/line_selection.csv`
 
 | Column | Description |
 |---|---|
@@ -249,7 +277,13 @@ preserves existing manual edits.
 ### Step 5 — Export selected lines (optional)
 
 Exports the `selected=True` rows to `runs/<campaign>/<run_name>/m00_preparation/step_5_export/`:
-a GeoPackage, a CSV, and a Line-tagged `.xyz` importable in Oasis Montaj.
+a GeoPackage with its QGIS project (`.qgs`, open this one: one group per flight day, each with
+`selected_lines` ticked and `selected_points` unticked; the day layers are filters over the same
+`.gpkg`, not copies, so you can tick or untick whole days to review them), a CSV, and a native Geosoft `.xyz` for Oasis Montaj
+(`Data > Import > XYZ`, no wizard: `/` channel header, `LINE <id>` tags, `*` for missing).
+In the `.xyz` the date becomes the number `flight_date` (YYYYMMDD) and text columns are
+dropped, because Montaj reads every channel as numeric. The binary `.gdb` is not written:
+it needs Oasis Montaj and `geosoft.gxpy` on the same machine.
 
 ```powershell
 python -m src.m00_preparation.export_selected              # everything
@@ -257,8 +291,9 @@ python -m src.m00_preparation.export_selected production   # line_id 1xxxx only
 python -m src.m00_preparation.export_selected tielines      # line_id 3xxxx only
 ```
 
-Filtered runs get a filename suffix (`..._production.gpkg`, `..._tielines.gpkg`, ...)
-so they don't overwrite the full export.
+Each type goes to its own subfolder (`step_5_export/all/`, `step_5_export/production/`,
+`step_5_export/tielines/`), so the three exports never mix or overwrite each other. The
+filtered ones also keep a filename suffix (`..._production.gpkg`, `..._tielines.gpkg`, ...).
 
 ### Mixing flights from different run_names (manual)
 
@@ -281,7 +316,7 @@ The **Parquet Explorer** extension in VS Code can also browse `.parquet` files d
 
 **Important (used by the next modules):**
 - `m00_preparation/step_1_prepare/<date>/flight_XXXXX_prepared.parquet` — the processed data.
-- `line_selection.csv` — which line of which flight enters M1.
+- `step_4_line_selection/line_selection.csv` — which line of which flight enters M1.
 - `config.yaml` — snapshot of the settings used.
 
 **Temporary, for visualisation only (nothing reads them):**
@@ -297,7 +332,7 @@ The temporary files can be regenerated from the parquets and `line_selection.csv
 |---|---|---|
 | `runs/<campaign>/<run_name>/config.yaml` | Config snapshot for reproducibility | `prepare.py` |
 | `runs/<campaign>/<run_name>/m00_preparation/step_1_prepare/<date>/flight_XXXXX_prepared.parquet` | Synchronised DataFrame, one per flight | `prepare.py` |
-| `runs/<campaign>/<run_name>/line_selection.csv` | Line selection table — input for M1 | `build_line_selection.py` |
+| `runs/<campaign>/<run_name>/m00_preparation/step_4_line_selection/line_selection.csv` | Line selection table — input for M1 | `build_line_selection.py` |
 | `runs/<campaign>/<run_name>/m00_preparation/step_2_qgis/[<date>/]<scope>.gpkg` | GeoPackage for QGIS verification | `export_qgis.py` |
 | `runs/<campaign>/<run_name>/m00_preparation/step_3_inspect/<date>/flight_X_line_Y.png` | Sensor profile plots per line | `inspect_segment.py` |
-| `runs/<campaign>/<run_name>/m00_preparation/step_5_export/<campaign>_selected.{gpkg,csv,xyz}` | Selected-lines deliverables (GIS, CSV, Oasis Montaj) | `export_selected.py` |
+| `runs/<campaign>/<run_name>/m00_preparation/step_5_export/<all|production|tielines>/<campaign>_selected[_<type>].{gpkg,csv,xyz}` | Selected-lines deliverables (GIS, CSV, Oasis Montaj) | `export_selected.py` |

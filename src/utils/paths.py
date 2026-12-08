@@ -9,12 +9,12 @@ and one subfolder per step (numbered like the README of the module):
 
     runs/<campaign>/<run_name>/
     ├── config.yaml                         snapshot of config/project.yaml
-    ├── line_selection.csv                  written by M0 step 4; the file you edit by hand
     ├── m00_preparation/
     │   ├── step_1_prepare/<date>/flight_<N>_prepared.parquet     the prepared data
     │   ├── step_2_qgis/                    GeoPackages to verify in QGIS
     │   ├── step_3_inspect/<date>/          one figure per line
-    │   └── step_5_export/                  selected lines: .gpkg / .csv / .xyz   (step 4 = line_selection.csv)
+    │   ├── step_4_line_selection/          line_selection.csv: the file you edit by hand
+    │   └── step_5_export/<all|production|tielines>/    selected lines: .gpkg / .csv / .xyz
     ├── m01_qc/
     │   ├── step_1_scan/                    qc_report.csv
     │   └── step_2_detail/<date>/flight_<N>_line_<L>/    detail.png + README.md
@@ -54,7 +54,8 @@ MODULE_DIRS = {
 M0_PREPARE = 'step_1_prepare'          # parquets (the prepared data)
 M0_QGIS = 'step_2_qgis'
 M0_INSPECT = 'step_3_inspect'
-M0_EXPORT = 'step_5_export'            # step 4 (line selection) writes line_selection.csv at the run root
+M0_LINE_SELECTION = 'step_4_line_selection'   # line_selection.csv (the file you edit by hand)
+M0_EXPORT = 'step_5_export'
 M1_SCAN = 'step_1_scan'
 M1_DETAIL = 'step_2_detail'
 M2_DATA = 'data'                       # parquets of M2 (one per flight, updated by every step)
@@ -128,8 +129,8 @@ def step_dir(cfg: dict, module: str, step: str) -> Path:
 
 
 def line_selection_path(cfg: dict) -> Path:
-    """The line_selection.csv of the run (root of the run folder)."""
-    return run_dir(cfg) / 'line_selection.csv'
+    """The line_selection.csv of the run (M0, step 4)."""
+    return step_dir(cfg, 'm00', M0_LINE_SELECTION) / 'line_selection.csv'
 
 
 def config_snapshot_path(cfg: dict) -> Path:
@@ -164,8 +165,8 @@ if __name__ == '__main__':
         ('reference',         reference_dir()),
         ('RUN FOLDER',        run_dir(cfg)),
         ('  config snapshot', config_snapshot_path(cfg)),
-        ('  line_selection',  line_selection_path(cfg)),
         ('  M0 parquets',     m00_parquets(run_dir(cfg))),
+        ('  M0 line_selection', line_selection_path(cfg)),
         ('  M0 qgis',         step_dir(cfg, 'm00', M0_QGIS)),
         ('  M0 inspect',      step_dir(cfg, 'm00', M0_INSPECT)),
         ('  M0 export',       step_dir(cfg, 'm00', M0_EXPORT)),

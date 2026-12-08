@@ -10,7 +10,7 @@ re-runs: re-running the script after adding new flights will not overwrite edits
 already made to existing rows.
 
 Output:
-    runs/<campaign>/<run_name>/line_selection.csv
+    runs/<campaign>/<run_name>/m00_preparation/step_4_line_selection/line_selection.csv
 
     Columns:
         line_id         — survey line number (integer)
@@ -127,7 +127,7 @@ def build_line_selection(
 ) -> None:
     cfg = load_config()
     parquet_root = paths.m00_parquets(paths.run_dir(cfg))   # where the prepared parquets are
-    output_path = paths.line_selection_path(cfg)     # at the root of the run folder
+    output_path = paths.line_selection_path(cfg)     # m00_preparation/step_4_line_selection/
 
     print(f"Campaign : {cfg['campaign']['name']}")
     print(f"Run      : {cfg['campaign']['run_name']}")
@@ -140,6 +140,7 @@ def build_line_selection(
         print("Existing line_selection.csv found — preserving manual edits...")
         summary = merge_with_existing(summary, output_path)
 
+    output_path.parent.mkdir(parents=True, exist_ok=True)
     summary.to_csv(output_path, index=False)
 
     n_lines = summary['line_id'].nunique()

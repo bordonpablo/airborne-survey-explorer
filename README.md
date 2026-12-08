@@ -38,12 +38,12 @@ airborne-survey-explorer/
 │   └── <campaign>/
 │       └── <run_name>/                 ← everything of that run (paths: src/utils/paths.py)
 │           ├── config.yaml             ← config snapshot for reproducibility
-│           ├── line_selection.csv      ← which lines enter M1/M2/M3 (edit manually)
 │           ├── m00_preparation/
 │           │   ├── step_1_prepare/     ← prepared parquets, one per flight
 │           │   ├── step_2_qgis/        ← GeoPackages to verify in QGIS
 │           │   ├── step_3_inspect/     ← one figure per line
-│           │   └── step_5_export/      ← selected lines (.gpkg, .csv, .xyz)
+│           │   ├── step_4_line_selection/ ← line_selection.csv: which lines enter M1/M2/M3 (edit manually)
+│           │   └── step_5_export/      ← <all|production|tielines>/ selected lines (.gpkg + .qgs, .csv, Geosoft .xyz)
 │           ├── m01_qc/
 │           │   ├── step_1_scan/        ← qc_report.csv
 │           │   └── step_2_detail/      ← detail per line (figure + short README)

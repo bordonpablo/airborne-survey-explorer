@@ -1,5 +1,5 @@
 campaign:
-  name: "001 - Daten_Nisleg_2022"
+  name: "002 - Daten_Nisleg_2022 - CORRECTED"
   run_name: "test_001 - todos los vuelo - turn filter 200"            # identifies the processing variant; used for interim/ and outputs/ subfolders
   raw_data_path: "data/raw/Mongolia_2022/Daten_Nisleg_2022"
   survey_nav_path: "data/raw/Mongolia_2022/Daten_Nisleg_2022/TestSurveyNav.csv"
@@ -32,5 +32,8 @@ line_editing:                        # manual, independent of TestSurveyNav's Cr
                                       # point to stay 'line_valid'; only meant to catch gross
                                       # outliers (e.g. Wayp armed near the airport), not to
                                       # enforce flight-quality tolerance
+  line_id_overrides:                 # fix a wrong Wayp label BEFORE the turn filter
+    "04.05.2022/00456": {10690: 10670}   # Wayp shifted -20 at the end of the flight: the pass
+                                         # labelled 10690 flies 11 m from planned 10670 (503 m from 10690)
   # turn_filter_overrides:           # optional: a different value for specific flights
   #   "04.05.2022/00456": 600        # "<day folder>/<flight>": metres (null = no filter for that flight)

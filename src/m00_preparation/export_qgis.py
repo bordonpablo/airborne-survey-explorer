@@ -57,12 +57,13 @@ _LAYERS = [
 
 # Layers of each flight in the QGIS project (survey_plan is shared, outside the day groups),
 # and which of them are ticked (drawn) when the project opens. flight_tracks (all GPS
-# points) next to line_points (valid points only) shows the effect of the turn filter.
+# points) is heavy, so it opens unticked; tick it next to line_points (valid points only)
+# to see the effect of the turn filter.
 FLIGHT_LAYERS  = ['flight_lines', 'line_points', 'flight_tracks']
 
 # Write the .qgs project (layers grouped by day and flight, ready to open in QGIS).
 WRITE_QGS = True
-CHECKED_LAYERS = {'survey_plan', 'flight_lines', 'flight_tracks'}
+CHECKED_LAYERS = {'survey_plan', 'flight_lines'}   # flight_tracks starts unticked: tick it to compare
 
 
 def load_config() -> dict:
@@ -208,28 +209,7 @@ def generate_qgis_project(
     bounds_wgs84 : (lon_min, lat_min, lon_max, lat_max) of the data; the map opens zoomed there.
     """
     gpkg_rel = f'./{gpkg_path.name}'
-    root = Element('qgis', version='3.0.0')
-    SubElement(root, 'projectCrs').append(_crs_element(utm_crs))
-    # Without ProjectionsEnabled=1 QGIS ignores projectCrs and opens with "no CRS"
-    # (wrong place). Paths/Absolute=false keeps the datasources relative to the .qgs.
-    props = SubElement(root, 'properties')
-    SubElement(SubElement(props, 'SpatialRefSys'), 'ProjectionsEnabled', type='int').text = '1'
-    SubElement(SubElement(props, 'Paths'), 'Absolute', type='bool').text = 'false'
-    if bounds_wgs84 is not None:
-        from pyproj import Transformer
-        lon0, lat0, lon1, lat1 = bounds_wgs84
-        tr = Transformer.from_crs(CRS_WGS84, utm_crs, always_xy=True)
-        x0, y0 = tr.transform(lon0, lat0)
-        x1, y1 = tr.transform(lon1, lat1)
-        mx, my = 0.05 * (x1 - x0), 0.05 * (y1 - y0)
-        canvas = SubElement(root, 'mapcanvas', name='theMapCanvas')
-        SubElement(canvas, 'units').text = 'meters'
-        ext = SubElement(canvas, 'extent')
-        for tag, val in (('xmin', x0 - mx), ('ymin', y0 - my), ('xmax', x1 + mx), ('ymax', y1 + my)):
-            SubElement(ext, tag).text = f'{val:.1f}'
-        SubElement(canvas, 'rotation').text = '0'
-        dest = SubElement(canvas, 'destinationsrs')
-        dest.append(_crs_element(utm_crs))
+    root = new_project_root(utm_crs, bounds_wgs84)
 
     tree_root = SubElement(root, 'layer-tree-group')
     SubElement(tree_root, 'custom-order', enabled='0')
@@ -267,7 +247,44 @@ def generate_qgis_project(
             for name in FLIGHT_LAYERS:
                 add_layer(fl_group, name, name, subset)
 
-    project_path = gpkg_path.with_suffix('.qgs')
+    return write_project(root, gpkg_path.with_suffix('.qgs'))
+
+
+def new_project_root(
+    utm_crs: str,
+    bounds_wgs84: tuple[float, float, float, float] | None = None,
+) -> Element:
+    """
+    Start a QGIS project: project CRS, relative paths, and the map canvas zoomed on bounds_wgs84
+    (lon_min, lat_min, lon_max, lat_max). The caller adds layer-tree-group and projectlayers.
+    """
+    root = Element('qgis', version='3.0.0')
+    SubElement(root, 'projectCrs').append(_crs_element(utm_crs))
+    # Without ProjectionsEnabled=1 QGIS ignores projectCrs and opens with "no CRS"
+    # (wrong place). Paths/Absolute=false keeps the datasources relative to the .qgs.
+    props = SubElement(root, 'properties')
+    SubElement(SubElement(props, 'SpatialRefSys'), 'ProjectionsEnabled', type='int').text = '1'
+    SubElement(SubElement(props, 'Paths'), 'Absolute', type='bool').text = 'false'
+    if bounds_wgs84 is not None:
+        from pyproj import Transformer
+        lon0, lat0, lon1, lat1 = bounds_wgs84
+        tr = Transformer.from_crs(CRS_WGS84, utm_crs, always_xy=True)
+        x0, y0 = tr.transform(lon0, lat0)
+        x1, y1 = tr.transform(lon1, lat1)
+        mx, my = 0.05 * (x1 - x0), 0.05 * (y1 - y0)
+        canvas = SubElement(root, 'mapcanvas', name='theMapCanvas')
+        SubElement(canvas, 'units').text = 'meters'
+        ext = SubElement(canvas, 'extent')
+        for tag, val in (('xmin', x0 - mx), ('ymin', y0 - my), ('xmax', x1 + mx), ('ymax', y1 + my)):
+            SubElement(ext, tag).text = f'{val:.1f}'
+        SubElement(canvas, 'rotation').text = '0'
+        dest = SubElement(canvas, 'destinationsrs')
+        dest.append(_crs_element(utm_crs))
+    return root
+
+
+def write_project(root: Element, project_path: Path) -> Path:
+    """Write the project tree to a .qgs file and return its path."""
     et = ElementTree(root)
     indent(et, space='  ')
     buf = io.StringIO()

@@ -87,8 +87,8 @@ airborne-survey-explorer/
 ├── runs/                           ← not in git: ONE folder per processing run
 │   └── <campaign>/<run_name>/      ← everything of that run (paths defined in src/utils/paths.py)
 │       ├── config.yaml             ← snapshot of config/project.yaml
-│       ├── line_selection.csv      ← bridge M0 → M1/M2/M3 (edit manually)
-│       ├── m00_preparation/        ← step_1_prepare (parquets), step_2_qgis, step_3_inspect, step_5_export
+│       ├── m00_preparation/        ← step_1_prepare (parquets), step_2_qgis, step_3_inspect,
+│       │                              step_4_line_selection (line_selection.csv: bridge M0 → M1/M2/M3, edit manually), step_5_export
 │       ├── m01_qc/                 ← step_1_scan (qc_report.csv), step_2_detail
 │       ├── m02_magnetics/          ← data/ (parquets) + one step_NN_<name>/ per correction
 │       └── m03_radiometry/         ← step_1_inspect_lines, inspect_flights, gamman_input/output
