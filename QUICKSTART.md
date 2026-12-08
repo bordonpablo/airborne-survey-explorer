@@ -51,8 +51,8 @@ Output: `runs/<campaign>/<run_name>/m01_qc/`
 ## 3. Reference data (once, before M2)
 
 ```powershell
-python data/reference/plot_reference.py          # maps + GeoPackage of specialist data
-python data/reference/plot_corrections_impact.py # how large was each correction?
+python data/reference/Nisleg/plot_reference.py          # maps + GeoPackage of specialist data
+python data/reference/Nisleg/plot_corrections_impact.py # how large was each correction?
 ```
 
 Output: `outputs/<campaign>/<run_name>/reference/` (not migrated yet to `runs/`)

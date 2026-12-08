@@ -113,7 +113,7 @@ def main(
     cfg      = load_config()
     campaign = cfg['campaign']['name']
     run_name = cfg['campaign']['run_name']
-    proj     = cfg['campaign']['projection']
+    proj     = paths.projection(cfg)
     nav_path = paths.survey_nav_path(cfg)
     parquet_root = paths.m00_parquets(paths.run_dir(cfg))
     out_root     = paths.step_dir(cfg, 'm01', paths.M1_DETAIL)   # step 2: detail per line

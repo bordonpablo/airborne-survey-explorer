@@ -97,5 +97,5 @@ python -m src.m03_radiometry.run_a
 
 ## Reference
 
-- Specialist report: `data/reference/Readme_Especialista_02.txt`
-- Output columns: `data/reference/Radiometrics.ddf`
+- Specialist report: `data/reference/Nisleg/Readme_Especialista_02.txt`
+- Output columns: `data/reference/Nisleg/Radiometrics.ddf`

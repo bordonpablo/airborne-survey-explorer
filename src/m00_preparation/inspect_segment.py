@@ -330,7 +330,7 @@ def inspect(
 
     cfg        = load_config()
     nav_path   = paths.survey_nav_path(cfg)
-    projection = cfg['campaign']['projection']
+    projection = paths.projection(cfg)
 
     survey_thresholds = read_survey_thresholds(nav_path)
     planned           = build_planned_index(read_survey_nav(nav_path))

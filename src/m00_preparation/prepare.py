@@ -140,7 +140,7 @@ def main(target_date: str | None = None, target_flight: str | None = None) -> No
     nav_path = paths.survey_nav_path(cfg)
     campaign = cfg['campaign']['name']
     run_name = cfg['campaign']['run_name']
-    projection = cfg['campaign']['projection']
+    projection = paths.projection(cfg)
     parquet_root = paths.m00_parquets(paths.run_dir(cfg))
 
     print(f"Campaign : {campaign}")

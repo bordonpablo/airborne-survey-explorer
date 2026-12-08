@@ -1,11 +1,11 @@
 campaign:
   name: "001 - Daten_Nisleg_2022"
-  run_name: "test_001 - prueba codigo"            # identifies the processing variant; used for interim/ and outputs/ subfolders
+  run_name: "test_001 - todos los vuelo - turn filter 200"            # identifies the processing variant; used for interim/ and outputs/ subfolders
   raw_data_path: "data/raw/Mongolia_2022/Daten_Nisleg_2022"
   survey_nav_path: "data/raw/Mongolia_2022/Daten_Nisleg_2022/TestSurveyNav.csv"
   start_date: "2019-04-21"
   center_area: [105.37, 45.77]       # lon, lat (centre of the planned lines; the airport/apron is ~106.27E)
-  projection: "EPSG:32648"           # WGS84 / UTM zone 48N
+  projection: "EPSG:32648"           # fallback only: the zone is read from TestSurveyNav.csv (UTMZone); a warning is printed if they differ
 
 survey_design:                       # parameters from the flight plan (survey geometry)
   line_spacing_m: 100                # from TestSurveyNav: 10010, 10020, ... are 100 m apart
@@ -17,7 +17,7 @@ magnetics:
   base_station_use: "raw"            # base station curve the correction uses: "raw" or "filtered"
   base_filter_window_s: 30           # moving-average window (s) of the filtered curve
   igrf_model: "IGRF-13"
-  base_station_supplement: "data/reference/base_station_supplement.csv"   # base readings for periods without a Tagesgang (see base_supplement.py)
+  base_station_supplement: "data/reference/Nisleg/base_station_supplement.csv"   # base readings for periods without a Tagesgang (see base_supplement.py)
 
 radiometry:
   max_altitude_m: 160                # informative only: the M1 detail view and the M3 inspection count
@@ -28,7 +28,7 @@ gridding:
   method: "minimum_curvature"
 
 line_editing:                        # manual, independent of TestSurveyNav's CrossTrack (M1 QC)
-  turn_filter_m: 600                 # max lateral distance (m) from the planned line for a
+  turn_filter_m: 200                 # max lateral distance (m) from the planned line for a
                                       # point to stay 'line_valid'; only meant to catch gross
                                       # outliers (e.g. Wayp armed near the airport), not to
                                       # enforce flight-quality tolerance

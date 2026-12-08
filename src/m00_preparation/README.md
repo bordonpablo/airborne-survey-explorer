@@ -36,7 +36,7 @@ campaign:
   survey_nav_path: "data/raw/My_Campaign/raw_folder/TestSurveyNav.csv"   # planned lines + QC thresholds
   start_date: "2022-04-24"
   center_area: [107.57, 47.81]        # lon, lat
-  projection: "EPSG:32648"            # UTM zone of the survey
+  projection: "EPSG:32648"            # fallback only: the zone is read from TestSurveyNav.csv (UTMZone)
 
 survey_design:                        # parameters from the flight plan (survey geometry)
   line_spacing_m: 250                 # production line spacing (used by M2)
@@ -48,7 +48,7 @@ magnetics:
   base_station_use: "raw"             # base station curve the correction uses: "raw" or "filtered"
   base_filter_window_s: 30            # moving-average window (s) of the filtered curve
   igrf_model: "IGRF-13"
-  base_station_supplement: "data/reference/base_station_supplement.csv"   # base readings for periods without a Tagesgang
+  base_station_supplement: "data/reference/Nisleg/base_station_supplement.csv"   # base readings for periods without a Tagesgang
 
 radiometry:
   max_altitude_m: 160                 # informative: M1 detail counts the points flown above this height
@@ -160,10 +160,27 @@ Output paths depend on the scope:
 - Single flight: `runs/<campaign>/<run_name>/m00_preparation/step_2_qgis/<date>/<flight_id>.gpkg`
 
 Each file contains four layers:
-- `survey_plan` — planned lines from TestSurveyNav.csv (UTM 48N)
+- `survey_plan` — planned lines from TestSurveyNav.csv (campaign UTM zone, `campaign.projection` in `project.yaml`)
 - `flight_tracks` — all GPS positions point by point, complete flight (WGS84)
 - `line_points` — valid on-line points only (`line_valid = True`), point by point (WGS84)
 - `flight_lines` — each `(flight_id, line_id)` segment as a LineString, valid rows only (WGS84)
+
+Next to each `.gpkg` (full and `_light`) the script writes a QGIS project (`.qgs`) with the
+layers already loaded: double-click the `.qgs` instead of adding layers by hand. The project
+opens in the campaign UTM zone (read from `TestSurveyNav.csv`), zoomed on the flown area, with
+the layers grouped by day and flight:
+
+```
+survey_plan                  <- once, shared by all days
+<date>                       <- one group per flight day
+    flight <flight_id>       <- one subgroup per flight
+        flight_lines, line_points, flight_tracks
+```
+
+The day/flight layers are filters over the same `.gpkg` (no copy of the data). The `.qgs` and
+the `.gpkg` must stay in the same folder. Set `WRITE_QGS = False` in `export_qgis.py` to skip the project.
+At opening `flight_lines` and `flight_tracks` are ticked; tick `line_points` to compare the
+valid points against all GPS points and see the effect of the turn filter.
 
 The point layers only carry a few data columns (`Mag1`, `Mag2`, `Ralt`, `Sk`, `Su`, `Sth`).
 The other magnetic columns the aircraft delivers (`Mag1C`, `Mag2C`, `MagL`, `MagLC`,

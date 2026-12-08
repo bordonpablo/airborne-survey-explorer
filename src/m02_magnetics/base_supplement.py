@@ -25,8 +25,8 @@ import numpy as np
 import pandas as pd
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-REFERENCE_DAT = PROJECT_ROOT / 'data' / 'reference' / 'magnetics_example.dat'
-OUTPUT_CSV    = PROJECT_ROOT / 'data' / 'reference' / 'base_station_supplement.csv'
+REFERENCE_DAT = PROJECT_ROOT / 'data' / 'reference' / 'Nisleg' / 'magnetics_example.dat'
+OUTPUT_CSV    = PROJECT_ROOT / 'data' / 'reference' / 'Nisleg' / 'base_station_supplement.csv'
 BIN_S         = 3.0            # one reading every 3 s, like the Tagesgang files
 
 # Column positions in the .dat (see the .ddf next to it)

@@ -1,16 +1,17 @@
 """
 Module 0 — QGIS export.
 
-Builds a GeoPackage with four layers for visual verification in QGIS, plus a
-.qgs project file that loads them as a named group in the Layers panel.
+Builds a GeoPackage with four layers for visual verification in QGIS. (An optional .qgs
+project grouped by day/flight exists in the code but is switched off, see WRITE_QGS.)
 
-  survey_plan   — planned survey lines from TestSurveyNav.csv (UTM 48N)
+  survey_plan   — planned survey lines from TestSurveyNav.csv (campaign UTM zone, from project.yaml)
   flight_tracks — all GPS positions point by point, complete flight (WGS84)
   line_points   — valid on-line points only (line_valid=True), point by point (WGS84)
   flight_lines  — valid on-line segments as LineStrings (WGS84)
 
 Output: runs/<campaign>/<run_name>/m00_preparation/step_2_qgis/<campaign>.gpkg (or <date>/<date>.gpkg, <date>/<flight>.gpkg)
-Re-running with the same scope overwrites the previous file.
+The .qgs is written next to each .gpkg (full and _light).
+Re-running with the same scope overwrites the previous files.
 
 Usage:
     python -m src.m00_preparation.export_qgis
@@ -36,7 +37,8 @@ from src.utils import paths
 from src.m00_preparation.read_survey_nav import read_survey_nav
 
 CRS_WGS84 = 'EPSG:4326'
-CRS_UTM48N = 'EPSG:32648'
+# The UTM CRS of the campaign is read from project.yaml (campaign.projection),
+# e.g. EPSG:32648 (zone 48N) or EPSG:32647 (zone 47N).
 
 TRACK_COLS = ['flight_id', 'line_id', 'line_valid', 'M3clk', 'time_s',
               'Xgps', 'Ygps', 'Ralt', 'Mag1', 'Mag2',
@@ -45,13 +47,22 @@ TRACK_COLS = ['flight_id', 'line_id', 'line_valid', 'M3clk', 'time_s',
 # Columns kept in the lightweight GeoPackage (fast to load in QGIS)
 SLIM_COLS = ['date', 'flight_id', 'line_id']
 
-# (layer_name, geometry_type_str, geometry_type_int, crs)
+# (layer_name, geometry_type_str, geometry_type_int, crs; None = campaign UTM CRS)
 _LAYERS = [
-    ('survey_plan',   'Line',  1, CRS_UTM48N),
+    ('survey_plan',   'Line',  1, None),
     ('flight_lines',  'Line',  1, CRS_WGS84),
     ('line_points',   'Point', 0, CRS_WGS84),
     ('flight_tracks', 'Point', 0, CRS_WGS84),
 ]
+
+# Layers of each flight in the QGIS project (survey_plan is shared, outside the day groups),
+# and which of them are ticked (drawn) when the project opens. flight_tracks (all GPS
+# points) next to line_points (valid points only) shows the effect of the turn filter.
+FLIGHT_LAYERS  = ['flight_lines', 'line_points', 'flight_tracks']
+
+# Write the .qgs project (layers grouped by day and flight, ready to open in QGIS).
+WRITE_QGS = True
+CHECKED_LAYERS = {'survey_plan', 'flight_lines', 'flight_tracks'}
 
 
 def load_config() -> dict:
@@ -59,14 +70,14 @@ def load_config() -> dict:
         return yaml.safe_load(f)
 
 
-def build_survey_plan(nav_path: Path) -> gpd.GeoDataFrame:
-    """Planned survey lines as LineStrings in UTM 48N."""
+def build_survey_plan(nav_path: Path, crs: str) -> gpd.GeoDataFrame:
+    """Planned survey lines as LineStrings in the campaign UTM CRS."""
     nav = read_survey_nav(nav_path)
     geometries = [
         LineString([(row.E_start, row.N_start), (row.E_end, row.N_end)])
         for _, row in nav.iterrows()
     ]
-    return gpd.GeoDataFrame(nav, geometry=geometries, crs=CRS_UTM48N)
+    return gpd.GeoDataFrame(nav, geometry=geometries, crs=crs)
 
 
 def load_parquets(
@@ -166,47 +177,96 @@ def build_flight_lines(df: pd.DataFrame) -> gpd.GeoDataFrame:
     return gpd.GeoDataFrame(rows, crs=CRS_WGS84)
 
 
-def generate_qgis_project(gpkg_path: Path, group_name: str) -> Path:
-    """
-    Write a minimal QGIS project (.qgs) that loads the GeoPackage layers
-    inside a named group in the Layers panel.
+def _layer_spec(name: str, utm_crs: str) -> tuple[str, int, str]:
+    """(geometry string, geometry int, crs) of a layer; the plan uses the campaign UTM CRS."""
+    for n, geom_str, geom_int, crs in _LAYERS:
+        if n == name:
+            return geom_str, geom_int, crs or utm_crs
+    raise KeyError(name)
 
-    The datasource paths are relative to the .qgs file, so the pair
+
+def generate_qgis_project(
+    gpkg_path: Path,
+    flights: list[tuple[str, str]],
+    utm_crs: str,
+    bounds_wgs84: tuple[float, float, float, float] | None = None,
+) -> Path:
+    """
+    Write a QGIS project (.qgs) that opens with every layer already loaded:
+
+        survey_plan                      <- once, shared by all days
+        <date>                           <- one group per flight day
+            <flight_id>                  <- one subgroup per flight
+                flight_lines / line_points / flight_tracks
+
+    The per-day / per-flight layers are NOT copies of the data: each one points to the same
+    GeoPackage layer with a subset filter ("date" = ... AND "flight_id" = ...), so the file
+    does not grow. The datasource path is relative to the .qgs, so the pair
     (.gpkg + .qgs) can be moved together without breaking links.
+
+    flights      : sorted list of (date, flight_id) present in the export.
+    bounds_wgs84 : (lon_min, lat_min, lon_max, lat_max) of the data; the map opens zoomed there.
     """
-    layer_ids = {name: str(uuid.uuid4()) for name, *_ in _LAYERS}
     gpkg_rel = f'./{gpkg_path.name}'
-
     root = Element('qgis', version='3.0.0')
+    SubElement(root, 'projectCrs').append(_crs_element(utm_crs))
+    # Without ProjectionsEnabled=1 QGIS ignores projectCrs and opens with "no CRS"
+    # (wrong place). Paths/Absolute=false keeps the datasources relative to the .qgs.
+    props = SubElement(root, 'properties')
+    SubElement(SubElement(props, 'SpatialRefSys'), 'ProjectionsEnabled', type='int').text = '1'
+    SubElement(SubElement(props, 'Paths'), 'Absolute', type='bool').text = 'false'
+    if bounds_wgs84 is not None:
+        from pyproj import Transformer
+        lon0, lat0, lon1, lat1 = bounds_wgs84
+        tr = Transformer.from_crs(CRS_WGS84, utm_crs, always_xy=True)
+        x0, y0 = tr.transform(lon0, lat0)
+        x1, y1 = tr.transform(lon1, lat1)
+        mx, my = 0.05 * (x1 - x0), 0.05 * (y1 - y0)
+        canvas = SubElement(root, 'mapcanvas', name='theMapCanvas')
+        SubElement(canvas, 'units').text = 'meters'
+        ext = SubElement(canvas, 'extent')
+        for tag, val in (('xmin', x0 - mx), ('ymin', y0 - my), ('xmax', x1 + mx), ('ymax', y1 + my)):
+            SubElement(ext, tag).text = f'{val:.1f}'
+        SubElement(canvas, 'rotation').text = '0'
+        dest = SubElement(canvas, 'destinationsrs')
+        dest.append(_crs_element(utm_crs))
 
-    # --- Layer tree ---------------------------------------------------------
     tree_root = SubElement(root, 'layer-tree-group')
     SubElement(tree_root, 'custom-order', enabled='0')
-
-    group = SubElement(tree_root, 'layer-tree-group',
-                       name=group_name, checked='Qt::Checked', expanded='1')
-    SubElement(group, 'custom-order', enabled='0')
-    for name, *_ in _LAYERS:
-        SubElement(group, 'layer-tree-layer',
-                   id=layer_ids[name],
-                   name=name,
-                   checked='Qt::Checked',
-                   expanded='1')
-
-    # --- Project layers -----------------------------------------------------
     projectlayers = SubElement(root, 'projectlayers')
-    for name, geom_str, geom_int, crs in _LAYERS:
+
+    def add_layer(parent, name, label, subset=None):
+        geom_str, geom_int, crs = _layer_spec(name, utm_crs)
+        layer_id = f'{name}_{uuid.uuid4().hex}'
+        source = f'{gpkg_rel}|layername={name}' + (f'|subset={subset}' if subset else '')
+        checked = 'Qt::Checked' if name in CHECKED_LAYERS else 'Qt::Unchecked'
+        SubElement(parent, 'layer-tree-layer', id=layer_id, name=label, checked=checked,
+                   expanded='0', providerKey='ogr', source=source)
         ml = SubElement(projectlayers, 'maplayer', type='vector', geometry=geom_str)
-        SubElement(ml, 'id').text = layer_ids[name]
-        SubElement(ml, 'datasource').text = f'{gpkg_rel}|layername={name}'
-        SubElement(ml, 'layername').text = name
+        SubElement(ml, 'id').text = layer_id
+        SubElement(ml, 'datasource').text = source
+        SubElement(ml, 'layername').text = label
         SubElement(ml, 'provider', encoding='UTF-8').text = 'ogr'
         srs = SubElement(ml, 'srs')
-        sr = SubElement(srs, 'spatialrefsys')
-        SubElement(sr, 'authid').text = crs
+        srs.append(_crs_element(crs))
         SubElement(ml, 'layerGeometryType').text = str(geom_int)
 
-    # --- Write --------------------------------------------------------------
+    add_layer(tree_root, 'survey_plan', 'survey_plan')
+
+    for date in sorted({d for d, _ in flights}):
+        day_group = SubElement(tree_root, 'layer-tree-group',
+                               name=date, checked='Qt::Checked', expanded='0')
+        SubElement(day_group, 'custom-order', enabled='0')
+        for d, fid in flights:
+            if d != date:
+                continue
+            fl_group = SubElement(day_group, 'layer-tree-group',
+                                  name=f'flight {fid}', checked='Qt::Checked', expanded='0')
+            SubElement(fl_group, 'custom-order', enabled='0')
+            subset = f"\"date\" = '{date}' AND \"flight_id\" = '{fid}'"
+            for name in FLIGHT_LAYERS:
+                add_layer(fl_group, name, name, subset)
+
     project_path = gpkg_path.with_suffix('.qgs')
     et = ElementTree(root)
     indent(et, space='  ')
@@ -217,6 +277,28 @@ def generate_qgis_project(gpkg_path: Path, group_name: str) -> Path:
     return project_path
 
 
+def _crs_element(authid: str) -> Element:
+    """
+    <spatialrefsys> element with the FULL definition of an EPSG CRS (proj4 + WKT + codes).
+    QGIS needs more than the authid to read the project CRS reliably; with only the authid
+    it can open the project in the wrong place.
+    """
+    from pyproj import CRS
+    crs = CRS.from_user_input(authid)
+    code = authid.split(':')[1]
+    sr = Element('spatialrefsys', nativeFormat='Wkt')
+    SubElement(sr, 'wkt').text = crs.to_wkt()
+    SubElement(sr, 'proj4').text = crs.to_proj4()
+    SubElement(sr, 'srsid').text = '0'
+    SubElement(sr, 'srid').text = code
+    SubElement(sr, 'authid').text = authid
+    SubElement(sr, 'description').text = crs.name
+    SubElement(sr, 'projectionacronym').text = 'longlat' if crs.is_geographic else 'utm'
+    SubElement(sr, 'ellipsoidacronym').text = 'EPSG:7030'
+    SubElement(sr, 'geographicflag').text = 'true' if crs.is_geographic else 'false'
+    return sr
+
+
 def export_gpkg(
     output_path: Path,
     target_date: str | None = None,
@@ -225,11 +307,12 @@ def export_gpkg(
     cfg = load_config()
     nav_path = paths.survey_nav_path(cfg)
     parquet_root = paths.m00_parquets(paths.run_dir(cfg))
+    utm_crs = paths.projection(cfg)                  # from the navfile UTMZone record
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     print("Building survey plan...")
-    survey_plan = build_survey_plan(nav_path)
+    survey_plan = build_survey_plan(nav_path, utm_crs)
     print(f"  {len(survey_plan)} planned lines")
 
     print("Loading parquet files...")
@@ -260,10 +343,16 @@ def export_gpkg(
     _slim(points).to_file(light_path, layer='line_points', driver='GPKG')
     _slim(tracks).to_file(light_path, layer='flight_tracks', driver='GPKG')
 
+    flights = sorted(df[['date', 'flight_id']].drop_duplicates().itertuples(index=False, name=None))
     print(f"\nDone.")
     print(f"  Full  : {output_path}")
     print(f"  Light : {light_path}")
-    print(f"  survey_plan   — {len(survey_plan)} planned lines  (UTM 48N)")
+    if WRITE_QGS:
+        bounds = tuple(tracks.total_bounds)
+        qgs_full  = generate_qgis_project(output_path, flights, utm_crs, bounds)
+        qgs_light = generate_qgis_project(light_path, flights, utm_crs, bounds)
+        print(f"  QGIS project: {qgs_full.name}, {qgs_light.name}")
+    print(f"  survey_plan   — {len(survey_plan)} planned lines  ({utm_crs})")
     print(f"  flight_tracks — {len(tracks):,} GPS points (complete flight)")
     print(f"  line_points   — {len(points):,} valid on-line points")
     print(f"  flight_lines  — {len(lines)} flown segments")

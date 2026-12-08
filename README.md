@@ -88,7 +88,7 @@ campaign:
   survey_nav_path: "data/raw/Mongolia_2022/Daten_Nisleg_2022/TestSurveyNav.csv"
   start_date: "2022-04-24"
   center_area: [107.57, 47.81]       # lon, lat — for IGRF and map centering
-  projection: "EPSG:32648"           # delivery CRS (WGS84 / UTM zone 48N)
+  projection: "EPSG:32648"           # fallback only: the zone is read from TestSurveyNav.csv (UTMZone)
 
 survey_design:                       # flight plan geometry
   line_spacing_m: 250
@@ -135,4 +135,4 @@ script descriptions, and usage examples.
 | M2 — Magnetics | [src/m02_magnetics/README.md](src/m02_magnetics/README.md) |
 | M3 — Radiometry | [src/m03_radiometry/README.md](src/m03_radiometry/README.md) |
 | M4 — Gridding | [src/m04_gridding/README.md](src/m04_gridding/README.md) |
-| Reference data | [data/reference/README.md](data/reference/README.md) |
+| Reference data | [data/reference/README.md](data/reference/Nisleg/README.md) |

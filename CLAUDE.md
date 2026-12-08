@@ -197,7 +197,7 @@ campaign:
   survey_nav_path: "data/raw/Mongolia_2022/Daten_Nisleg_2022/TestSurveyNav.csv"
   start_date: "2022-04-22"
   center_area: [107.57, 47.81]       # lon, lat
-  projection: "EPSG:32648"           # WGS84 / UTM zone 48N
+  projection: "EPSG:32648"           # fallback only: the zone is read from TestSurveyNav.csv (UTMZone)
 
 survey_design:                       # parameters from the flight plan (survey geometry)
   line_spacing_m: 250

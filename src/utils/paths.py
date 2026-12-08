@@ -5,7 +5,7 @@ One run = one folder. Inside it, one folder per module (long name, same as the c
 and one subfolder per step (numbered like the README of the module):
 
     data/raw/<campaign>/...                 raw flight data (shared, read-only, never moved)
-    data/reference/...                      specialist / reference material (never moved)
+    data/reference/<area>/...                   specialist / reference material (never moved)
 
     runs/<campaign>/<run_name>/
     ├── config.yaml                         snapshot of config/project.yaml
@@ -80,6 +80,29 @@ def raw_dir(cfg: dict) -> Path:
 def survey_nav_path(cfg: dict) -> Path:
     """TestSurveyNav.csv of the active campaign (campaign.survey_nav_path)."""
     return PROJECT_ROOT / cfg['campaign']['survey_nav_path']
+
+
+def projection(cfg: dict) -> str:
+    """
+    UTM CRS of the campaign (e.g. 'EPSG:32648').
+
+    The source of truth is the UTMZone record of the campaign's TestSurveyNav.csv, because the
+    plan coordinates are written in that zone. campaign.projection in project.yaml is only a
+    fallback (used if the file has no readable zone); if both exist and differ, a warning is
+    printed and the one from the file is used.
+    """
+    from src.m00_preparation.read_survey_nav import read_survey_crs
+    from_file = read_survey_crs(survey_nav_path(cfg))
+    from_yaml = cfg['campaign'].get('projection')
+    if from_file is None:
+        if from_yaml is None:
+            raise ValueError("No UTM zone: TestSurveyNav.csv has no UTMZone record and "
+                             "campaign.projection is not set in project.yaml.")
+        return from_yaml
+    if from_yaml and from_yaml != from_file:
+        print(f"Warning: project.yaml says {from_yaml} but TestSurveyNav.csv says {from_file}; "
+              f"using {from_file} (from the navfile).")
+    return from_file
 
 
 def reference_dir() -> Path:
