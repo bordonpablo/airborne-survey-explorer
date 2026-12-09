@@ -58,55 +58,31 @@ Prerequisite: `line_selection.csv` (Module 0, step 4).
 
 ## Pass/fail
 
-| Flag | Data used | Counts a point as "out" when... | Limits (`TestSurveyNav.csv`) |
-|---|---|---|---|
-| `pass_altitude` | `Ralt` (in feet in the raw data, converted to m) | outside `[RadarMin, RadarMax]` | 82.3 – 100.6 m |
-| `pass_cross_track` | `Xgps`, `Ygps` | farther than `CrossTrack` from the planned line | 25 m |
-| `pass_speed` | `Xgps`, `Ygps`, `M3clk` | outside `[GroundSpeedMin, GroundSpeedMax]` | 110 – 130 km/h |
-| `pass_all` | | | all three pass |
+The limits come only from `TestSurveyNav.csv` (they change from survey to survey).
+For each line and each metric, the percentage of points outside the limits is computed:
 
-A flag passes when the share of "out" points is **at most** `qc.max_outside_pct`
-(`project.yaml`, default 20 %).
-
-The limits come only from `TestSurveyNav.csv`, never from `project.yaml`. What
-`project.yaml` holds is only the **tolerated share of points** outside them.
-
-### How the verdict is decided
-
-The criterion is the **percentage of the line's points that fall outside the limits**
-(only `line_valid = True` points):
-
-    pct_outside = 100 * (points outside the limits) / (points with a valid value)
-    pass        = pct_outside <= qc.max_outside_pct
-
-It is evaluated separately for altitude, cross-track and speed. It is deliberately
-permissive: a few bad points (a GPS spike, a short climb, the start of the line) do
-not reject a line; it fails a metric only when **more than `max_outside_pct` % of its
-points** are out. Example with the default 20 %, line of 6000 points:
-
-| Line | Points out | `pass_...` |
+| Flag | Data used | A point is "out" when... |
 |---|---|---|
-| Altitude, 100 points at 200 m, the rest inside the band | 1.7 % | `True` |
-| Altitude, half the points at 70 m, half at 120 m (mean 95 m) | 100 % | `False` |
-| Cross-track, one 10-point excursion to 60 m | 0.2 % | `True` |
-| Cross-track, 25 % of the points at 60 m | 25 % | `False` |
+| `pass_altitude` | `Ralt` (feet in the raw data, converted to m) | outside `[RadarMin, RadarMax]` |
+| `pass_cross_track` | `Xgps`, `Ygps` | farther than `CrossTrack` from the planned line |
+| `pass_speed` | `Xgps`, `Ygps`, `M3clk` | outside `[GroundSpeedMin, GroundSpeedMax]` |
+| `pass_all` | | all three flags pass |
 
-Notes:
+A flag passes when **at most `qc.max_outside_pct` % of the points are out**
+(`project.yaml`, default 20 %). It is permissive on purpose: a few bad points (a GPS
+spike, the start of the line) do not reject a line. Example: with 20 %, a line with 1 %
+of points too high passes altitude; one with 25 % of points off the line fails cross-track.
 
-- Change the tolerance in `project.yaml` (`qc.max_outside_pct`). `0` means no point may
-  be out; `100` never fails a line.
-- The same share applies to the three metrics. If a metric cannot be computed (`Ralt`
-  missing, speed not computable) its flags are empty and `pass_all` is decided with
-  the remaining ones.
-- `qc_report.csv` keeps `ralt_mean_m`, `cross_track_max_m` and `speed_mean_kmh` as
-  information, and adds `pct_outside_altitude`, `pct_outside_cross_track` and
-  `pct_outside_speed`. Only the `pct_outside_*` columns decide the flags.
-- `pass_all = True` does not mean every point is inside: it means no metric exceeded
-  the tolerated share. Use the detail figure (step 2) to look inside a line before
-  deciding `selected`.
+- `qc_report.csv` has `pct_outside_altitude`, `pct_outside_cross_track` and
+  `pct_outside_speed` (these decide the flags), plus `ralt_mean_m`, `cross_track_max_m`
+  and `speed_mean_kmh` as information only.
+- If a metric cannot be computed (e.g. `Ralt` missing) its flag is empty and `pass_all`
+  uses the other two.
+- `pass_all = True` does not mean every point is inside: check the detail figure
+  (step 2) before deciding `selected`.
 
 M0's `turn_filter_m` is a different, looser check: it only decides whether a point
-belongs to the line. The QC limits above are the real flight-quality tolerance.
+belongs to the line.
 
 ## Outputs
 

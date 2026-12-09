@@ -18,7 +18,7 @@ in three formats for use outside this pipeline:
      binary .gdb needs the proprietary GX API (geosoft.gxpy) and an Oasis
      Montaj license, so it is not written here; this is the portable equivalent.
   4. QGIS project (.qgs) next to the GeoPackage, so QGIS opens it with the
-     layers loaded (selected_lines ticked, selected_points unticked).
+     layers loaded (selected_points ticked, selected_lines unticked).
 
 Usage:
     python -m src.m00_preparation.export_selected              # everything
@@ -216,14 +216,17 @@ def write_qgis_project(gpkg_path: Path, points: gpd.GeoDataFrame, utm_crs: str) 
 
         survey_plan                 the planned lines, once, ticked, as the base to compare with
         <date>                      one group per flight day (tick/untick the whole day)
-            selected_lines          ticked
-            selected_points         unticked (the heavy one; tick it to see every sample)
+            selected_lines          unticked (tick it to see the line geometry)
+            selected_points         ticked, one colour per flight, transparent stroke
 
     The layers of a day are not copies: each points to the same GeoPackage layer with a
     subset filter on flight_date, so the file does not grow. Paths are relative to the .qgs.
     """
     from xml.etree.ElementTree import SubElement
-    from src.m00_preparation.export_qgis import _crs_element, new_project_root, write_project
+    from src.m00_preparation.export_qgis import (
+        _crs_element, new_project_root, write_project, add_point_renderer, POINT_STYLED_LAYERS,
+        add_basemap, flight_color,
+    )
 
     root = new_project_root(utm_crs, tuple(points.total_bounds))
     tree_root = SubElement(root, 'layer-tree-group')
@@ -243,14 +246,18 @@ def write_qgis_project(gpkg_path: Path, points: gpd.GeoDataFrame, utm_crs: str) 
     SubElement(pl, 'layerGeometryType').text = '1'
 
     days = sorted(points['flight_date'].unique(), key=lambda d: (parse_flight_date(d), d))
+    # One colour per flight, by order over the whole campaign (consecutive flights differ)
+    flights_sorted = sorted({(d, f) for d, f in zip(points['flight_date'], points['flight_id'])},
+                            key=lambda df: (parse_flight_date(df[0]), df[0], df[1]))
+    flight_rank = {fl: k for k, fl in enumerate(flights_sorted)}
     for day in days:
         day_group = SubElement(tree_root, 'layer-tree-group',
                                name=day, checked='Qt::Checked', expanded='0')
         SubElement(day_group, 'custom-order', enabled='0')
         subset = f"\"flight_date\" = '{day}'"
         for name, geom_str, geom_int, checked in (
-            ('selected_lines',  'Line',  1, 'Qt::Checked'),
-            ('selected_points', 'Point', 0, 'Qt::Unchecked'),
+            ('selected_lines',  'Line',  1, 'Qt::Unchecked'),
+            ('selected_points', 'Point', 0, 'Qt::Checked'),
         ):
             layer_id = f'{name}_{uuid.uuid4().hex}'
             source = f'./{gpkg_path.name}|layername={name}|subset={subset}'
@@ -263,7 +270,12 @@ def write_qgis_project(gpkg_path: Path, points: gpd.GeoDataFrame, utm_crs: str) 
             SubElement(ml, 'provider', encoding='UTF-8').text = 'ogr'
             SubElement(ml, 'srs').append(_crs_element(CRS_WGS84))
             SubElement(ml, 'layerGeometryType').text = str(geom_int)
+            if name in POINT_STYLED_LAYERS:
+                cats = [(str(f), flight_color(flight_rank[(d, f)]))
+                        for d, f in flights_sorted if d == day]
+                add_point_renderer(ml, categories=cats, attr='flight_id')
 
+    add_basemap(tree_root, projectlayers)      # last = drawn at the bottom
     return write_project(root, gpkg_path.with_suffix('.qgs'))
 
 

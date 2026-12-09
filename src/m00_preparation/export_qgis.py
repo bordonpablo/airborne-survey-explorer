@@ -63,7 +63,8 @@ FLIGHT_LAYERS  = ['flight_lines', 'line_points', 'flight_tracks']
 
 # Write the .qgs project (layers grouped by day and flight, ready to open in QGIS).
 WRITE_QGS = True
-CHECKED_LAYERS = {'survey_plan', 'flight_lines'}   # flight_tracks starts unticked: tick it to compare
+CHECKED_LAYERS = {'survey_plan', 'line_points'}   # the valid points are drawn on opening; flight_lines
+                                                    # and flight_tracks start unticked: tick them to compare
 
 
 def load_config() -> dict:
@@ -215,7 +216,7 @@ def generate_qgis_project(
     SubElement(tree_root, 'custom-order', enabled='0')
     projectlayers = SubElement(root, 'projectlayers')
 
-    def add_layer(parent, name, label, subset=None):
+    def add_layer(parent, name, label, subset=None, rgb=None):
         geom_str, geom_int, crs = _layer_spec(name, utm_crs)
         layer_id = f'{name}_{uuid.uuid4().hex}'
         source = f'{gpkg_rel}|layername={name}' + (f'|subset={subset}' if subset else '')
@@ -230,8 +231,11 @@ def generate_qgis_project(
         srs = SubElement(ml, 'srs')
         srs.append(_crs_element(crs))
         SubElement(ml, 'layerGeometryType').text = str(geom_int)
+        if name in POINT_STYLED_LAYERS:
+            add_point_renderer(ml, rgb) if rgb else add_point_renderer(ml)
 
     add_layer(tree_root, 'survey_plan', 'survey_plan')
+    color_of = {fl: flight_color(k) for k, fl in enumerate(flights)}
 
     for date in sorted({d for d, _ in flights}):
         day_group = SubElement(tree_root, 'layer-tree-group',
@@ -245,8 +249,9 @@ def generate_qgis_project(
             SubElement(fl_group, 'custom-order', enabled='0')
             subset = f"\"date\" = '{date}' AND \"flight_id\" = '{fid}'"
             for name in FLIGHT_LAYERS:
-                add_layer(fl_group, name, name, subset)
+                add_layer(fl_group, name, name, subset, rgb=color_of[(d, fid)])
 
+    add_basemap(tree_root, projectlayers)      # last = drawn at the bottom
     return write_project(root, gpkg_path.with_suffix('.qgs'))
 
 
@@ -281,6 +286,88 @@ def new_project_root(
         dest = SubElement(canvas, 'destinationsrs')
         dest.append(_crs_element(utm_crs))
     return root
+
+
+POINT_STYLED_LAYERS = {'line_points', 'selected_points'}   # point layers drawn with the marker below
+POINT_SIZE_MM = '1.6'
+
+# One colour per flight, assigned by the position of the flight in the sorted list of flights:
+# two consecutive flights never share a colour, so you can see where one ends and the next starts.
+# Bright colours, chosen to read over satellite imagery.
+FLIGHT_COLORS = ['255,0,0', '255,255,0', '0,255,255', '255,0,255', '0,255,0',
+                 '255,127,0', '60,120,255', '255,255,255', '255,105,180', '170,90,255']
+
+
+def flight_color(index: int) -> str:
+    """RGB string of the index-th flight (cycles through FLIGHT_COLORS)."""
+    return FLIGHT_COLORS[index % len(FLIGHT_COLORS)]
+
+
+# Base map shown under the data in every project. Change URL/name to use another XYZ service,
+# e.g. Esri World Imagery: https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}
+BASEMAP_NAME = 'Google Hybrid'
+BASEMAP_URL = 'https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}'
+
+
+def add_basemap(tree_root: Element, projectlayers: Element) -> None:
+    """
+    Add an XYZ-tiles raster layer (BASEMAP_URL) as the LAST child of the layer tree, so it is
+    drawn under everything else, ticked. QGIS reprojects it on the fly to the project CRS.
+    """
+    from urllib.parse import quote
+    layer_id = f'basemap_{uuid.uuid4().hex}'
+    source = f'type=xyz&url={quote(BASEMAP_URL, safe=":/")}&zmax=19&zmin=0'
+    SubElement(tree_root, 'layer-tree-layer', id=layer_id, name=BASEMAP_NAME, checked='Qt::Checked',
+               expanded='0', providerKey='wms', source=source)
+    ml = SubElement(projectlayers, 'maplayer', type='raster')
+    SubElement(ml, 'id').text = layer_id
+    SubElement(ml, 'datasource').text = source
+    SubElement(ml, 'layername').text = BASEMAP_NAME
+    SubElement(ml, 'srs').append(_crs_element('EPSG:3857'))
+    SubElement(ml, 'provider').text = 'wms'
+
+
+def _marker_symbol(parent: Element, name: str, rgb: str) -> None:
+    """<symbol> with a simple circle marker: fill rgb, TRANSPARENT stroke (stroke color alpha 0)."""
+    sym = SubElement(parent, 'symbol', type='marker', name=name, alpha='1',
+                     clip_to_extent='1', force_rhr='0')
+    layer = SubElement(sym, 'layer', {'class': 'SimpleMarker', 'enabled': '1', 'locked': '0',
+                                      'pass': '0', 'id': '{' + uuid.uuid4().hex + '}'})
+    opts = SubElement(layer, 'Option', type='Map')
+    for k, v in (('angle', '0'), ('cap_style', 'square'), ('color', f'{rgb},255'),
+                 ('horizontal_anchor_point', '1'), ('joinstyle', 'bevel'), ('name', 'circle'),
+                 ('offset', '0,0'), ('offset_unit', 'MM'),
+                 ('outline_color', '0,0,0,0'),            # transparent stroke
+                 ('outline_style', 'solid'), ('outline_width', '0'), ('outline_width_unit', 'MM'),
+                 ('scale_method', 'diameter'), ('size', POINT_SIZE_MM), ('size_unit', 'MM'),
+                 ('vertical_anchor_point', '1')):
+        SubElement(opts, 'Option', name=k, type='QString', value=v)
+
+
+def add_point_renderer(maplayer: Element, rgb: str = '31,120,180',
+                       categories: list[tuple[str, str]] | None = None,
+                       attr: str = 'flight_id') -> None:
+    """
+    Give a point layer a renderer made of simple circle markers with a TRANSPARENT stroke
+    (Symbology > Simple marker > Stroke color = Transparent). Without it QGIS draws the layer
+    with a random colour and a dark outline that hides the points when there are many.
+
+    categories None   -> one symbol of colour rgb.
+    categories given  -> categorized by the field attr: list of (value, 'r,g,b'), one symbol each.
+    """
+    if categories is None:
+        rend = SubElement(maplayer, 'renderer-v2', type='singleSymbol', symbollevels='0',
+                          enableorderby='0', forceraster='0')
+        _marker_symbol(SubElement(rend, 'symbols'), '0', rgb)
+        return
+    rend = SubElement(maplayer, 'renderer-v2', type='categorizedSymbol', attr=attr,
+                      symbollevels='0', enableorderby='0', forceraster='0')
+    cats = SubElement(rend, 'categories')
+    symbols = SubElement(rend, 'symbols')
+    for k, (value, color) in enumerate(categories):
+        SubElement(cats, 'category', value=value, label=value, symbol=str(k), render='true',
+                   uuid='{' + uuid.uuid4().hex + '}')
+        _marker_symbol(symbols, str(k), color)
 
 
 def write_project(root: Element, project_path: Path) -> Path:

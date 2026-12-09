@@ -1,6 +1,6 @@
 campaign:
   name: "Mandalgobi_2019"
-  run_name: "test_001 - turn filter 200"   # identifies the processing variant; the run folder is runs/<name>/<run_name>/
+  run_name: "test_001 - campana completa"   # identifies the processing variant; the run folder is runs/<name>/<run_name>/
   raw_data_path: "data/raw/Mongolia Mandalgobi"
   survey_nav_path: "data/raw/Mongolia Mandalgobi/TestSurveyNav.csv"
   start_date: "2019-04-21"
@@ -24,6 +24,11 @@ magnetics:
 radiometry:
   max_altitude_m: 160                # informative only: the M1 detail view and the M3 inspection count
                                       # the points flown above this height (not a pass/fail threshold)
+
+qc:
+  max_outside_pct: 20               # M1: a line fails a metric (altitude, cross-track, speed) when more
+                                      # than this % of its points are outside the TestSurveyNav limits.
+                                      # Only the tolerated share lives here; the limits come from TestSurveyNav.csv
 
 gridding:
   cell_size_m: 60
