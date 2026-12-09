@@ -1,5 +1,5 @@
 campaign:
-  name: "002 - Daten_Nisleg_2022 - CORRECTED"
+  name: "003 - Daten_Nisleg_2022 - CORRECTED"
   run_name: "test_001 - todos los vuelo - turn filter 200"            # identifies the processing variant; used for interim/ and outputs/ subfolders
   raw_data_path: "data/raw/Mongolia_2022/Daten_Nisleg_2022"
   survey_nav_path: "data/raw/Mongolia_2022/Daten_Nisleg_2022/TestSurveyNav.csv"
@@ -8,8 +8,8 @@ campaign:
   projection: "EPSG:32648"           # fallback only: the zone is read from TestSurveyNav.csv (UTMZone); a warning is printed if they differ
 
 survey_design:                       # parameters from the flight plan (survey geometry)
-  line_spacing_m: 100                # from TestSurveyNav: 10010, 10020, ... are 100 m apart
-  tieline_spacing_m: 1500            # 30010..30110: 1500-2000 m apart (irregular)
+  line_spacing_m: 250                # measured on TestSurveyNav.csv: production lines 10010, 10020, ... are 250 m apart
+  tieline_spacing_m: 1500            # measured on TestSurveyNav.csv: tie lines 30010.. are 1500 m apart
   line_direction_deg: 90             # E-W
 
 magnetics:
@@ -22,6 +22,11 @@ magnetics:
 radiometry:
   max_altitude_m: 160                # informative only: the M1 detail view and the M3 inspection count
                                       # the points flown above this height (not a pass/fail threshold)
+
+qc:
+  max_outside_pct: 20               # M1: a line fails a metric (altitude, cross-track, speed) when more
+                                      # than this % of its points are outside the TestSurveyNav limits.
+                                      # Only the tolerated share lives here; the limits come from TestSurveyNav.csv
 
 gridding:
   cell_size_m: 60

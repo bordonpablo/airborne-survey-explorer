@@ -5,15 +5,20 @@ Only the 3 metrics that TestSurveyNav.csv actually defines a threshold for are
 computed: altitude, cross-track deviation, and ground speed. No thresholds are
 ever read from project.yaml.
 
-Computed values:
+Computed values (informative):
     ralt_mean_m         mean radar altitude
     cross_track_max_m   max perpendicular distance from planned line
     speed_mean_kmh      mean ground speed
 
-Pass/fail flags (threshold source: TestSurveyNav only):
-    pass_altitude       mean Ralt within [RadarMin, RadarMax]
-    pass_cross_track    cross_track_max_m <= CrossTrack
-    pass_speed          mean speed within [GroundSpeedMin, GroundSpeedMax]
+Share of points outside the limits (decides pass/fail):
+    pct_outside_altitude     % of points with Ralt outside [RadarMin, RadarMax]
+    pct_outside_cross_track  % of points farther than CrossTrack from the planned line
+    pct_outside_speed        % of points outside [GroundSpeedMin, GroundSpeedMax]
+
+Pass/fail flags (limits from TestSurveyNav; tolerated share from project.yaml):
+    pass_altitude       pct_outside_altitude    <= qc.max_outside_pct
+    pass_cross_track    pct_outside_cross_track <= qc.max_outside_pct
+    pass_speed          pct_outside_speed       <= qc.max_outside_pct
     pass_all            all three above
 """
 
@@ -91,20 +96,33 @@ def _ground_speed_kmh(df: pd.DataFrame) -> np.ndarray:
     return speed
 
 
+DEFAULT_MAX_OUTSIDE_PCT = 20.0   # used only if project.yaml has no qc.max_outside_pct
+
+
+def _pct(outside_mask: np.ndarray) -> float:
+    """Percentage (0-100, 1 decimal) of True values in a boolean mask."""
+    return round(float(np.mean(outside_mask)) * 100.0, 1)
+
+
 def compute_segment_metrics(
     seg: pd.DataFrame,
     A: np.ndarray,
     unit: np.ndarray,
     survey_thresholds: dict,
     transformer: Transformer,
+    max_outside_pct: float = DEFAULT_MAX_OUTSIDE_PCT,
 ) -> dict:
     """
     Compute the 3 TestSurveyNav-thresholded QC metrics for one
     (flight_id, line_id) segment.
 
-        pass_altitude    : mean Ralt within [RadarMin, RadarMax]
-        pass_cross_track : cross_track_max_m <= CrossTrack
-        pass_speed       : mean speed within [GroundSpeedMin, GroundSpeedMax]
+    For each metric the share of points outside its limits is computed; the flag
+    passes when that share is at most max_outside_pct (permissive: a line is not
+    rejected for a few bad points, only when too many of them are out).
+
+        pass_altitude    : % of points with Ralt outside [RadarMin, RadarMax]
+        pass_cross_track : % of points farther than CrossTrack from the planned line
+        pass_speed       : % of points outside [GroundSpeedMin, GroundSpeedMax]
         pass_all         : all three above
 
     Parameters
@@ -113,6 +131,7 @@ def compute_segment_metrics(
     A, unit           : planned line origin and unit direction vector (UTM)
     survey_thresholds : output of read_survey_thresholds() from TestSurveyNav
     transformer        : pyproj Transformer WGS84→UTM
+    max_outside_pct   : tolerated % of points outside the limits (project.yaml, qc.max_outside_pct)
     """
     seg = seg.dropna(subset=['Xgps', 'Ygps']).sort_values('M3clk')
     if len(seg) < 2:
@@ -126,27 +145,30 @@ def compute_segment_metrics(
 
     m = {}
 
-    # ---- Altitude (pass/fail: mean within TestSurveyNav band) --------------
-    if 'Ralt' in seg.columns:
+    # ---- Altitude (pass/fail: % of points outside the TestSurveyNav band) --
+    if 'Ralt' in seg.columns and seg['Ralt'].notna().any():
         ralt = seg['Ralt'].dropna().values * RALT_TO_M   # Ralt is in feet
-        m['ralt_mean_m']    = round(float(np.mean(ralt)), 1)
-        m['pass_altitude']  = ralt_min <= m['ralt_mean_m'] <= ralt_max
+        m['ralt_mean_m']          = round(float(np.mean(ralt)), 1)
+        m['pct_outside_altitude'] = _pct((ralt < ralt_min) | (ralt > ralt_max))
+        m['pass_altitude']        = m['pct_outside_altitude'] <= max_outside_pct
     else:
-        m.update(ralt_mean_m=np.nan, pass_altitude=None)
+        m.update(ralt_mean_m=np.nan, pct_outside_altitude=np.nan, pass_altitude=None)
 
-    # ---- Cross-track (pass/fail: max <= CrossTrack from TestSurveyNav) -----
+    # ---- Cross-track (pass/fail: % of points farther than CrossTrack) ------
     ct = _cross_track_m(seg, A, unit, transformer)
-    m['cross_track_max_m']  = round(float(ct.max()),  1)
-    m['pass_cross_track']   = m['cross_track_max_m'] <= ct_limit
+    m['cross_track_max_m']        = round(float(ct.max()), 1)
+    m['pct_outside_cross_track']  = _pct(ct > ct_limit)
+    m['pass_cross_track']         = m['pct_outside_cross_track'] <= max_outside_pct
 
-    # ---- Ground speed (pass/fail: mean within TestSurveyNav band) ----------
+    # ---- Ground speed (pass/fail: % of points outside the TestSurveyNav band)
     speed       = _ground_speed_kmh(seg)
     valid_speed = speed[~np.isnan(speed)]
     if len(valid_speed) > 0:
-        m['speed_mean_kmh'] = round(float(np.nanmean(valid_speed)), 1)
-        m['pass_speed']     = spd_min <= m['speed_mean_kmh'] <= spd_max
+        m['speed_mean_kmh']     = round(float(np.mean(valid_speed)), 1)
+        m['pct_outside_speed']  = _pct((valid_speed < spd_min) | (valid_speed > spd_max))
+        m['pass_speed']         = m['pct_outside_speed'] <= max_outside_pct
     else:
-        m.update(speed_mean_kmh=np.nan, pass_speed=None)
+        m.update(speed_mean_kmh=np.nan, pct_outside_speed=np.nan, pass_speed=None)
 
     # ---- Overall pass (TestSurveyNav criteria only) ------------------------
     flags   = [m.get('pass_altitude'), m.get('pass_cross_track'), m.get('pass_speed')]
@@ -162,11 +184,13 @@ def run_qc(
     survey_nav: pd.DataFrame,
     survey_thresholds: dict,
     projection: str,
+    max_outside_pct: float = DEFAULT_MAX_OUTSIDE_PCT,
 ) -> pd.DataFrame:
     """
     Compute QC metrics for all selected (flight_id, line_id) segments.
 
-    Pass/fail thresholds come exclusively from survey_thresholds (TestSurveyNav).
+    The limits come exclusively from survey_thresholds (TestSurveyNav); the tolerated
+    share of points outside them is max_outside_pct (project.yaml, qc.max_outside_pct).
 
     Parameters
     ----------
@@ -175,6 +199,7 @@ def run_qc(
     survey_nav        : DataFrame from read_survey_nav
     survey_thresholds : dict from read_survey_thresholds (TestSurveyNav)
     projection        : UTM CRS string
+    max_outside_pct   : tolerated % of points outside the limits, per metric
 
     Returns
     -------
@@ -216,7 +241,7 @@ def run_qc(
 
         print(f"  QC {date}  flight {flight_id}  line {line_id} ...", end='  ')
         metrics = compute_segment_metrics(
-            seg, A, unit, survey_thresholds, transformer,
+            seg, A, unit, survey_thresholds, transformer, max_outside_pct,
         )
         if metrics:
             row = {'date': date, 'flight_id': flight_id, 'line_id': line_id}

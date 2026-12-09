@@ -38,7 +38,7 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.utils import paths
 from src.m00_preparation.read_survey_nav import read_survey_nav, read_survey_thresholds
-from src.m01_qc.metrics import run_qc
+from src.m01_qc.metrics import run_qc, DEFAULT_MAX_OUTSIDE_PCT
 from src.m01_qc.viz import detail_figure, _channel_status
 from src.m01_qc.detail_notes import write_detail_readme
 
@@ -122,6 +122,7 @@ def main(
     survey_nav        = read_survey_nav(nav_path)
     survey_thresholds = read_survey_thresholds(nav_path)
     alt_limit_m       = cfg.get('radiometry', {}).get('max_altitude_m')   # informative, project.yaml
+    max_outside_pct   = cfg.get('qc', {}).get('max_outside_pct', DEFAULT_MAX_OUTSIDE_PCT)   # project.yaml
 
     print(f"Campaign : {campaign}")
     print(f"Run      : {run_name}")
@@ -182,7 +183,7 @@ def main(
     print("Computing QC metrics...")
     qc_df = run_qc(
         selected, parquet_root,
-        survey_nav, survey_thresholds, proj,
+        survey_nav, survey_thresholds, proj, max_outside_pct,
     )
 
     if qc_df.empty:

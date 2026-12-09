@@ -27,9 +27,9 @@ HEATMAP_COLS = [
 ]
 
 VALUE_COLS = {
-    'pass_altitude':    ('ralt_mean_m',        '{:.0f}m'),
-    'pass_cross_track': ('cross_track_max_m',  '{:.0f}m'),
-    'pass_speed':       ('speed_mean_kmh',     '{:.0f}km/h'),
+    'pass_altitude':    ('pct_outside_altitude',    '{:.0f}% out'),
+    'pass_cross_track': ('pct_outside_cross_track', '{:.0f}% out'),
+    'pass_speed':       ('pct_outside_speed',       '{:.0f}% out'),
 }
 
 _CMAP = mcolors.ListedColormap(['#2ecc71', '#e74c3c', '#bdc3c7'])

@@ -36,6 +36,8 @@ import numpy as np
 import pandas as pd
 import ppigrf
 
+from src.utils.dates import parse_flight_date
+
 
 def coefficient_file(model: str) -> str:
     """
@@ -54,13 +56,13 @@ def coefficient_file(model: str) -> str:
 
 def date_from_folder(date_str: str) -> datetime:
     """
-    Parse a flight date folder name (DD.MM.YYYY) to a datetime object.
+    Parse a flight date folder name to a datetime object.
 
     Parameters
     ----------
-    date_str : e.g. '22.04.2022'
+    date_str : e.g. '22.04.2022', '2019-04-22' or '2019-05-07-Wiederholung'
     """
-    return datetime.strptime(date_str, '%d.%m.%Y')
+    return parse_flight_date(date_str)
 
 
 def compute_igrf(

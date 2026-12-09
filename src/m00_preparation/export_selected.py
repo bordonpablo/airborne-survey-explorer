@@ -41,6 +41,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.utils import paths
+from src.utils.dates import parse_flight_date
 from src.m00_preparation.export_qgis import build_survey_plan
 
 CRS_WGS84 = 'EPSG:4326'
@@ -166,7 +167,7 @@ def _numeric_for_xyz(df: pd.DataFrame) -> pd.DataFrame:
     """
     out = df.drop(columns=['geometry'], errors='ignore').copy()
     if 'date' in out.columns:
-        out['flight_date'] = pd.to_datetime(out['date'], format='%d.%m.%Y').dt.strftime('%Y%m%d').astype(int)
+        out['flight_date'] = out['date'].map(lambda d: int(parse_flight_date(d).strftime('%Y%m%d')))
         out = out.drop(columns='date')
     for col in out.columns:
         if pd.api.types.is_bool_dtype(out[col]):
@@ -241,7 +242,7 @@ def write_qgis_project(gpkg_path: Path, points: gpd.GeoDataFrame, utm_crs: str) 
     SubElement(pl, 'srs').append(_crs_element(utm_crs))
     SubElement(pl, 'layerGeometryType').text = '1'
 
-    days = sorted(points['flight_date'].unique(), key=lambda d: pd.to_datetime(d, format='%d.%m.%Y'))
+    days = sorted(points['flight_date'].unique(), key=lambda d: (parse_flight_date(d), d))
     for day in days:
         day_group = SubElement(tree_root, 'layer-tree-group',
                                name=day, checked='Qt::Checked', expanded='0')
