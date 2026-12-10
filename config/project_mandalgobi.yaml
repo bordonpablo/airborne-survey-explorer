@@ -1,6 +1,6 @@
 campaign:
   name: "Mandalgobi_2019"
-  run_name: "test_001 - campana completa"   # identifies the processing variant; the run folder is runs/<name>/<run_name>/
+  run_name: "test_002 - matching specialist line selection"   # identifies the processing variant; the run folder is runs/<name>/<run_name>/
   raw_data_path: "data/raw/Mongolia Mandalgobi"
   survey_nav_path: "data/raw/Mongolia Mandalgobi/TestSurveyNav.csv"
   start_date: "2019-04-21"

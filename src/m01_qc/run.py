@@ -33,6 +33,12 @@ from pathlib import Path
 import pandas as pd
 import yaml
 
+# Windows consoles default to cp1252, which cannot print the box-drawing characters used below.
+# Switch stdout/stderr to UTF-8 and replace anything unprintable instead of crashing.
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, 'reconfigure'):
+        _stream.reconfigure(encoding='utf-8', errors='replace')
+
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
 

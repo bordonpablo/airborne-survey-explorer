@@ -206,9 +206,10 @@ survey_plan                  <- once, shared by all days
 
 The day/flight layers are filters over the same `.gpkg` (no copy of the data). The `.qgs` and
 the `.gpkg` must stay in the same folder. Set `WRITE_QGS = False` in `export_qgis.py` to skip the project.
-At opening `survey_plan` and `flight_lines` are ticked. `flight_tracks` (all GPS points, heavy)
-and `line_points` start unticked: tick both to compare the valid points against all GPS points
-and see the effect of the turn filter.
+At opening `survey_plan` and `line_points` (the valid points) are ticked, each flight in its own
+colour (consecutive flights never share one), over a Google Hybrid base map (`BASEMAP_URL` in
+`export_qgis.py`). `flight_lines` and `flight_tracks` (all GPS points, heavy) start unticked: tick
+`flight_tracks` to compare the valid points against all GPS points and see the effect of the turn filter.
 
 The point layers only carry a few data columns (`Mag1`, `Mag2`, `Ralt`, `Sk`, `Su`, `Sth`).
 The other magnetic columns the aircraft delivers (`Mag1C`, `Mag2C`, `MagL`, `MagLC`,
@@ -278,7 +279,7 @@ preserves existing manual edits.
 
 Exports the `selected=True` rows to `runs/<campaign>/<run_name>/m00_preparation/step_5_export/`:
 a GeoPackage with its QGIS project (`.qgs`, open this one: one group per flight day, each with
-`selected_lines` ticked and `selected_points` unticked; the day layers are filters over the same
+`selected_points` ticked (one colour per flight) and `selected_lines` unticked, over the same base map; the day layers are filters over the same
 `.gpkg`, not copies, so you can tick or untick whole days to review them), a CSV, and a native Geosoft `.xyz` for Oasis Montaj
 (`Data > Import > XYZ`, no wizard: `/` channel header, `LINE <id>` tags, `*` for missing).
 In the `.xyz` the date becomes the number `flight_date` (YYYYMMDD) and text columns are

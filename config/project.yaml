@@ -1,10 +1,10 @@
 campaign:
-  name: "003 - Daten_Nisleg_2022 - CORRECTED"
-  run_name: "test_001 - todos los vuelo - turn filter 200"            # identifies the processing variant; used for interim/ and outputs/ subfolders
+  name: "Nisleg_2022"
+  run_name: "test_001 - default line selection"   # identifies the processing variant; the run folder is runs/<name>/<run_name>/
   raw_data_path: "data/raw/Mongolia_2022/Daten_Nisleg_2022"
   survey_nav_path: "data/raw/Mongolia_2022/Daten_Nisleg_2022/TestSurveyNav.csv"
-  start_date: "2019-04-21"
-  center_area: [105.37, 45.77]       # lon, lat (centre of the planned lines; the airport/apron is ~106.27E)
+  start_date: "2022-04-22"
+  center_area: [107.57, 47.81]       # lon, lat
   projection: "EPSG:32648"           # fallback only: the zone is read from TestSurveyNav.csv (UTMZone); a warning is printed if they differ
 
 survey_design:                       # parameters from the flight plan (survey geometry)
