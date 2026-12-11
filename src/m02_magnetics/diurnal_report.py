@@ -17,6 +17,7 @@ flight (BaseMag, Diurnal, Mag1_Diurnal, Mag2_Diurnal, utc_s).
 from pathlib import Path
 
 from src.utils import paths
+from src.utils.colormaps import SURVEY_CMAP
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -224,7 +225,7 @@ def _plot_field_maps(corrected, path: Path) -> None:
                                      (f"{name_before} (before)", f"{name_after} (after)")):
             order = np.argsort(np.abs(values.values - np.nanmedian(values.values)))   # extremes on top
             sc = ax.scatter(c['Xgps'].values[order], c['Ygps'].values[order], c=values.values[order],
-                            s=0.5, cmap='RdYlBu_r', vmin=lo, vmax=hi, rasterized=True)
+                            s=0.5, cmap=SURVEY_CMAP, vmin=lo, vmax=hi, rasterized=True)
             plt.colorbar(sc, ax=ax, shrink=0.8).set_label('nT', fontsize=8)
             ax.set_aspect(aspect)
             ax.set_title(title, fontsize=10)
@@ -253,7 +254,7 @@ def _plot_correction_map(corrected, path: Path) -> None:
     order = np.argsort(np.abs(corr.values))                                   # largest on top
     fig, ax = plt.subplots(figsize=(9, 8))
     sc = ax.scatter(corrected['Xgps'].values[order], corrected['Ygps'].values[order],
-                    c=corr.values[order], s=0.5, cmap='RdBu_r', vmin=-vmax, vmax=vmax, rasterized=True)
+                    c=corr.values[order], s=0.5, cmap=SURVEY_CMAP, vmin=-vmax, vmax=vmax, rasterized=True)
     plt.colorbar(sc, ax=ax, shrink=0.8).set_label('nT (blue: subtracted, red: added)', fontsize=8)
     ax.set_aspect(aspect)
     ax.set_title(f"Diurnal correction added at each point (nT)\n"

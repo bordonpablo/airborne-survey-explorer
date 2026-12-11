@@ -45,6 +45,7 @@ Usage
     python -m src.m02_magnetics.inspect_raw maps
 """
 
+import os
 import sys
 from pathlib import Path
 
@@ -59,11 +60,13 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.utils import paths
+from src.utils.colormaps import SURVEY_CMAP
 from src.m00_preparation.read_survey_nav import read_survey_thresholds, RALT_TO_M
 
 
 def load_config() -> dict:
-    with open(PROJECT_ROOT / 'config' / 'project.yaml') as f:
+    """config/project.yaml, or the file named in the PROJECT_CONFIG environment variable (e.g. config/project_mandalgobi.yaml)."""
+    with open(PROJECT_ROOT / os.environ.get('PROJECT_CONFIG', 'config/project.yaml'), encoding='utf-8') as f:
         return yaml.safe_load(f)
 
 
@@ -292,7 +295,7 @@ def print_summary(on_line: pd.DataFrame, flight_id: str, date: str) -> None:
     print()
 
 
-# Columns to map spatially. (sym=True → RdBu_r centred at 0; False → plasma)
+# Columns to map spatially. (sym=True → limits symmetric around 0; False → percentile limits)
 _MAP_COLS = [
     ('Mag1',  'Mag1: Raw total field (nT)',                False),
     ('Mag1C', 'Mag1C: Compensated total field (nT)',       False),
@@ -324,15 +327,15 @@ def _available_groups(on_line: pd.DataFrame) -> list[list[str]]:
     return groups
 
 
-def _group_scale(on_line: pd.DataFrame, cols: list[str]) -> tuple[float, float, str]:
+def _group_scale(on_line: pd.DataFrame, cols: list[str]) -> tuple[float, float, object]:
     """Colour limits and colormap shared by the columns of one group."""
     symmetric = {col: sym for col, _, sym in _MAP_COLS}
     pooled  = np.concatenate([on_line[c].dropna().values for c in cols])
     p2, p98 = np.nanpercentile(pooled, [2, 98])
     if symmetric[cols[0]]:
         vabs = max(abs(p2), abs(p98))
-        return -vabs, vabs, 'RdBu_r'
-    return p2, p98, 'RdYlBu_r'
+        return -vabs, vabs, SURVEY_CMAP
+    return p2, p98, SURVEY_CMAP
 
 
 def _draw_map(ax, on_line: pd.DataFrame, col: str, group: list[str],

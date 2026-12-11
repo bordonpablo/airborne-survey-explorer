@@ -41,7 +41,7 @@ import pandas as pd
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.colors import LinearSegmentedColormap   # only for the type hint
 from mpl_toolkits.axes_grid1 import make_axes_locatable
 import geopandas as gpd
 
@@ -49,6 +49,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.m00_preparation import export_qgis as eq    # reuse the .qgs helpers of M0
+from src.utils.colormaps import SURVEY_CMAP          # the colour scale of the whole project
 
 REF_ROOT = PROJECT_ROOT / 'data' / 'reference'
 RUNS_ROOT = PROJECT_ROOT / 'runs'
@@ -155,9 +156,6 @@ def present(chain: list[str], df: pd.DataFrame) -> list[str]:
 # Maps
 # ---------------------------------------------------------------------------
 
-# One colour scale for every map and every QGIS style: blue (low) -> green -> yellow -> orange -> red -> magenta (high)
-SURVEY_CMAP = LinearSegmentedColormap.from_list(
-    'survey', ['#2f3fc4', '#1e90d8', '#21b36b', '#a6d93a', '#f7e51c', '#f7a21b', '#e8341c', '#d11f6b', '#b0179e'])
 FILL_CELL_M = 60            # grid cell of the filled maps (same as gridding.cell_size_m)
 FILL_MAX_GAP_M = 300        # cells farther than this from any data point stay empty
 

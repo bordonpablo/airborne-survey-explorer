@@ -52,6 +52,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.utils import paths
+from src.utils.colormaps import SURVEY_CMAP
 from src.m02_magnetics.lag import estimate_lag, apply_lag, plot_lag_diagnosis, lag_effect
 from src.m02_magnetics.diurnal_report import run_diurnal_step
 from src.m02_magnetics.igrf import apply_igrf
@@ -124,7 +125,7 @@ def plot_campaign_map(
         p2, p98 = np.nanpercentile(valid[col], [2, 98])
         sc = ax.scatter(
             valid['Xgps'], valid['Ygps'], c=valid[col],
-            s=0.4, cmap='plasma', vmin=p2, vmax=p98, rasterized=True,
+            s=0.4, cmap=SURVEY_CMAP, vmin=p2, vmax=p98, rasterized=True,
         )
         cb = plt.colorbar(sc, ax=ax, shrink=0.8)
         cb.set_label('nT', fontsize=8)
@@ -259,7 +260,7 @@ def plot_lag_effect(
         valid = eff[['Xgps', 'Ygps', f'd_{c}']].dropna()
         valid = valid.iloc[np.argsort(valid[f'd_{c}'].abs().values)]   # largest changes on top
         sc = ax.scatter(valid['Xgps'], valid['Ygps'], c=valid[f'd_{c}'], s=0.5,
-                        cmap='RdBu_r', vmin=-vmax, vmax=vmax, rasterized=True)
+                        cmap=SURVEY_CMAP, vmin=-vmax, vmax=vmax, rasterized=True)
         cb = plt.colorbar(sc, ax=ax, shrink=0.8)
         cb.set_label('nT (after − before)', fontsize=8)
         ax.set_aspect(aspect)
@@ -411,9 +412,9 @@ def export_step_output(
         p2, p98 = np.nanpercentile(valid[col], [2, 98])
         if col in sym_cols:
             vabs = max(abs(p2), abs(p98))
-            vmin, vmax, cmap = -vabs, vabs, 'RdBu_r'
+            vmin, vmax, cmap = -vabs, vabs, SURVEY_CMAP
         else:
-            vmin, vmax, cmap = p2, p98, 'plasma'
+            vmin, vmax, cmap = p2, p98, SURVEY_CMAP
         sc = ax.scatter(valid['Xgps'], valid['Ygps'], c=valid[col],
                         s=0.4, cmap=cmap, vmin=vmin, vmax=vmax, rasterized=True)
         cb = plt.colorbar(sc, ax=ax, shrink=0.8)
