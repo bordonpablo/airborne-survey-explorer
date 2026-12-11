@@ -7,10 +7,8 @@ gridded products, implemented in modular, reusable code.
 The pipeline is fully parametrised via `config/project.yaml` and designed for reuse across
 future campaigns.
 
-**Tested on real campaigns.** The tool has been run on several survey campaigns; the
-reference one is **Mongolia 2022 (Nisleg)**, with ~2263 km of production lines flown.
-Its results were **validated against the output of commercial software (Oasis Montaj)**.
-See the results: **[examples/Mongolia_2022_Nisleg](examples/Mongolia_2022_Nisleg/README.md)**.
+The pipeline has been tested on several real survey campaigns (e.g. Mongolia 2022) and
+validated using Oasis Montaj. See [results](#example-results) (bottom of page).
 
 ---
 
