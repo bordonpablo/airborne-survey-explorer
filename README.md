@@ -137,7 +137,6 @@ script descriptions, and usage examples.
 | M2: Magnetics | [src/m02_magnetics/README.md](src/m02_magnetics/README.md) |
 | M3: Radiometry | [src/m03_radiometry/README.md](src/m03_radiometry/README.md) |
 | M4: Gridding | [src/m04_gridding/README.md](src/m04_gridding/README.md) |
-| Reference data | [data/reference/README.md](data/reference/Nisleg/README.md) |
 
 ### Example results
 
