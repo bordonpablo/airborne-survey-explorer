@@ -1,23 +1,27 @@
 campaign:
-  name: "Nisleg_2022"
-  run_name: "test_001 - default line selection"   # identifies the processing variant; the run folder is runs/<name>/<run_name>/
-  raw_data_path: "data/raw/Mongolia_2022/Daten_Nisleg_2022"
-  survey_nav_path: "data/raw/Mongolia_2022/Daten_Nisleg_2022/TestSurveyNav.csv"
-  start_date: "2022-04-22"
-  center_area: [107.57, 47.81]       # lon, lat
-  projection: "EPSG:32648"           # fallback only: the zone is read from TestSurveyNav.csv (UTMZone); a warning is printed if they differ
+  name: "Mandalgobi_2019"
+  run_name: "test_001 - matching specialist line selection"   # identifies the processing variant; the run folder is runs/<name>/<run_name>/
+  raw_data_path: "data/raw/Mongolia Mandalgobi"
+  survey_nav_path: "data/raw/Mongolia Mandalgobi/TestSurveyNav.csv"
+  start_date: "2019-04-21"
+  center_area: [105.37, 45.77]       # lon, lat (specialist data: lon 105.25-105.50, lat 45.74-45.80)
+  projection: "EPSG:32648"           # fallback only: the zone is read from TestSurveyNav.csv (UTMZone,48N)
 
 survey_design:                       # parameters from the flight plan (survey geometry)
-  line_spacing_m: 250                # measured on TestSurveyNav.csv: production lines 10010, 10020, ... are 250 m apart
-  tieline_spacing_m: 1500            # measured on TestSurveyNav.csv: tie lines 30010.. are 1500 m apart
-  line_direction_deg: 90             # E-W
+  line_spacing_m: 100                # measured on TestSurveyNav.csv (100 m); same as the specialist readme
+  tieline_spacing_m: 2000            # irregular in TestSurveyNav.csv (1500 to 2500 m, mostly 2000); not read by the code
+  line_direction_deg: 90             # E-W production lines, N-S ties
 
 magnetics:
-  diurnal_reference_nT: 59150        # fixed base value of the diurnal correction (nT)
+  diurnal_reference_nT: 58694        # mean of the Mandalgobi base station readings (58693.7 nT), same criterion as Nisleg (59150 = its base mean 59149 nT)
+  base_station_dir: "Bodenstation"   # optional, relative to raw_data_path: folder with ALL the Tagesgang files of the campaign (any name, any day).
+                                      # If it is empty or the folder does not exist, they are searched in the whole raw data folder
   base_station_use: "raw"            # base station curve the correction uses: "raw" or "filtered"
   base_filter_window_s: 30           # moving-average window (s) of the filtered curve
   igrf_model: "IGRF-13"
-  base_station_supplement: "data/reference/Nisleg/base_station_supplement.csv"   # base readings for periods without a Tagesgang (see base_supplement.py)
+  # M2 only. This is the NISLEG supplement table: it does not belong to this campaign.
+  # M0 and M1 do not read it; before M2, build a Mandalgobi one or point to an empty table.
+  base_station_supplement: "data/reference/Nisleg/base_station_supplement.csv"
 
 radiometry:
   max_altitude_m: 160                # informative only: the M1 detail view and the M3 inspection count
@@ -33,12 +37,11 @@ gridding:
   method: "minimum_curvature"
 
 line_editing:                        # manual, independent of TestSurveyNav's CrossTrack (M1 QC)
-  turn_filter_m: 200                 # max lateral distance (m) from the planned line for a
-                                      # point to stay 'line_valid'; only meant to catch gross
-                                      # outliers (e.g. Wayp armed near the airport), not to
-                                      # enforce flight-quality tolerance
-  line_id_overrides:                 # fix a wrong Wayp label BEFORE the turn filter
-    "04.05.2022/00456": {10690: 10670}   # Wayp shifted -20 at the end of the flight: the pass
-                                         # labelled 10690 flies 11 m from planned 10670 (503 m from 10690)
-  # turn_filter_overrides:           # optional: a different value for specific flights
-  #   "04.05.2022/00456": 600        # "<day folder>/<flight>": metres (null = no filter for that flight)
+  turn_filter_m: 200                 # max lateral distance (m) from the planned line for a point
+                                      # to stay 'line_valid'. Starting value: with 100 m line spacing
+                                      # check its effect in QGIS (flight_tracks vs line_points) before trusting it
+  # line_id_overrides:               # none known for this campaign
+  #   "<day folder>/<flight>": {<label in the data>: <real line>}
+  # turn_filter_overrides:           # none known for this campaign
+  #   "<day folder>/<flight>": 600
+

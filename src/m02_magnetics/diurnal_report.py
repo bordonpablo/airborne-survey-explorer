@@ -49,9 +49,12 @@ def run_diurnal_step(
     supplement: Path | None = None,
     base_use: str = 'raw',
     filter_window_s: float = 30.0,
+    base_dir: Path | None = None,
 ) -> None:
     """
     Apply the diurnal correction to every selected flight and write the outputs.
+
+    base_dir        : folder with the base station files (base_station_dir in project.yaml, optional)
 
     reference_nT    : diurnal_reference_nT in project.yaml
     supplement      : table of base readings for periods without a recording (base_station_supplement)
@@ -60,7 +63,7 @@ def run_diurnal_step(
     """
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    base = read_base_station(raw_root, supplement, filter_window_s)
+    base = read_base_station(raw_root, supplement, filter_window_s, base_dir)
     print(f"  Base station: {len(base):,} readings from {base['source'].nunique()} files "
           f"(correction uses the {base_use} curve)")
     for note in base.attrs['notes']:

@@ -37,6 +37,11 @@ Results and problems found in the campaign: [docs/findings_m02.md](../../docs/fi
 - `Diurnal`: correction to add (nT) = `diurnal_reference_nT − BaseMag`. It is the daily variation with the sign changed.
 - `Mag1_Diurnal`, `Mag2_Diurnal`: `Mag1C` / `Mag2C` + `Diurnal`.
 
+The base station files (`Tagesgang*`) can be anywhere: the correction matches them to each flight by
+absolute UTC time, never by day folder. `base_station_dir` in `project.yaml` (optional, relative to
+`raw_data_path`) points to a folder that holds all of them; if it is empty or does not exist, the files
+are searched in the whole raw data folder. A file without a date in its header takes the date of its name.
+
 `diurnal_reference_nT` in `project.yaml` is the fixed reference level of the correction. The base station has a raw
 curve and a filtered one (moving average, `base_filter_window_s`); `base_station_use` (`raw` or `filtered`) chooses
 which one is subtracted, and `diurnal_base_station.png` draws both. Where a flight has no recording of its own, a

@@ -625,6 +625,9 @@ def main(target_date: str | None = None, steps: set[int] | None = None) -> None:
             PROJECT_ROOT / cfg['magnetics']['base_station_supplement'],
             cfg['magnetics']['base_station_use'],
             cfg['magnetics']['base_filter_window_s'],
+            # optional, relative to campaign.raw_data_path; without it the files are searched everywhere
+            (paths.raw_dir(cfg) / cfg['magnetics']['base_station_dir'])
+            if cfg['magnetics'].get('base_station_dir') else None,
         )
         write_readme(out_root / 'step_03_diurnal', '03_diurnal')
 

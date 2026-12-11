@@ -67,12 +67,55 @@ def _header_date(path: Path) -> date | None:
     return None
 
 
-def read_base_station(raw_root: Path, supplement: Path | None = None,
-                      filter_window_s: float = 30.0) -> pd.DataFrame:
-    """
-    Read every Tagesgang file of every day folder into one table with absolute UTC time.
+def _filename_date(path: Path) -> date | None:
+    """Date written in a file name as YYYY-MM-DD (e.g. '2019-05-06-Tagesgang-Clover Leaf.txt')."""
+    m = re.search(r'(\d{4})-(\d{2})-(\d{2})', path.name)
+    if not m:
+        return None
+    try:
+        return date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    except ValueError:
+        return None
 
-    The time of a reading is the header date of its file plus the time of day, plus one day
+
+def find_base_station_files(raw_root: Path, base_dir: Path | None = None) -> tuple[list[Path], list[str]]:
+    """
+    Locate the base station (Tagesgang) files of a campaign.
+
+    The base station records the whole day, whatever the folder it was delivered in, and the
+    correction matches it to each flight by absolute UTC time. So the files can live anywhere:
+
+    1. If base_dir is given and exists, only the files of that folder are used (put every
+       Tagesgang file of the campaign there; the name and the day folder do not matter).
+    2. Otherwise every file whose name contains 'tagesgang' (any case) under raw_root is used,
+       in any sub-folder. This is what makes the step work on a machine where nobody built
+       the folder.
+
+    Returns the sorted file list and a list of notes for the user.
+    """
+    notes = []
+    if base_dir is not None and Path(base_dir).is_dir():
+        search, where = Path(base_dir), f"folder {Path(base_dir).name}/"
+    else:
+        search, where = raw_root, "the whole raw data folder"
+        if base_dir is not None:
+            notes.append(f"base_station_dir '{Path(base_dir).name}' does not exist here: "
+                         f"searched {where} instead.")
+    files = sorted(p for p in search.rglob('*') if p.is_file() and 'tagesgang' in p.name.lower())
+    notes.append(f"{len(files)} base station files found in {where}.")
+    return files, notes
+
+
+def read_base_station(raw_root: Path, supplement: Path | None = None,
+                      filter_window_s: float = 30.0, base_dir: Path | None = None) -> pd.DataFrame:
+    """
+    Read every Tagesgang file of the campaign into one table with absolute UTC time.
+
+    The files come from base_dir if it exists, otherwise from anywhere under raw_root
+    (see find_base_station_files).
+
+    The time of a reading is the header date of its file (or, if the header has none, the
+    date in the file name) plus the time of day, plus one day
     for each midnight crossed inside the file. Readings with quality below MIN_QUALITY,
     zero values and spikes are discarded, and readings that appear twice (the same
     recording copied into two folders) are kept once.
@@ -84,13 +127,17 @@ def read_base_station(raw_root: Path, supplement: Path | None = None,
     those are already filtered, so nT_filt = nT). The list of things worth telling the user is
     in df.attrs['notes'].
     """
-    parts, notes = [], []
-    for path in sorted(raw_root.glob('*/Tagesgang*')):
+    parts = []
+    files, notes = find_base_station_files(raw_root, base_dir)
+    for path in files:
         source = f"{path.parent.name}/{path.name}"
         start  = _header_date(path)
         if start is None:
-            notes.append(f"{source}: no date in the header, file ignored.")
-            continue
+            start = _filename_date(path)
+            if start is None:
+                notes.append(f"{source}: no date in the header or in the file name, file ignored.")
+                continue
+            notes.append(f"{source}: no date in the header, the date of the file name ({start}) is used.")
 
         df = read_tagesgang(path)
         t  = df['time_s'].values
@@ -105,7 +152,8 @@ def read_base_station(raw_root: Path, supplement: Path | None = None,
         parts.append(df[['utc_s', 'nT', 'source']])
 
     if not parts:
-        raise FileNotFoundError(f"No Tagesgang files found under {raw_root}")
+        raise FileNotFoundError(f"No Tagesgang files found under {raw_root} "
+                                f"(base_station_dir: {base_dir})")
 
     base = pd.concat(parts, ignore_index=True).sort_values('utc_s', kind='stable')
     dup  = base.duplicated('utc_s', keep='first')
