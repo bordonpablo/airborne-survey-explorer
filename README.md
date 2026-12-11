@@ -7,6 +7,11 @@ gridded products, implemented in modular, reusable code.
 The pipeline is fully parametrised via `config/project.yaml` and designed for reuse across
 future campaigns.
 
+**Tested on real campaigns.** The tool has been run on several survey campaigns; the
+reference one is **Mongolia 2022 (Nisleg)**, with ~2263 km of production lines flown.
+Its results were **validated against the output of commercial software (Oasis Montaj)**.
+See the results: **[examples/Mongolia_2022_Nisleg](examples/Mongolia_2022_Nisleg/README.md)**.
+
 ---
 
 ## Pipeline
@@ -136,3 +141,12 @@ script descriptions, and usage examples.
 | M3: Radiometry | [src/m03_radiometry/README.md](src/m03_radiometry/README.md) |
 | M4: Gridding | [src/m04_gridding/README.md](src/m04_gridding/README.md) |
 | Reference data | [data/reference/README.md](data/reference/Nisleg/README.md) |
+
+### Example results
+
+Processed results of real campaigns, with figures and the comparison against Oasis Montaj.
+Each campaign has its own folder.
+
+| Campaign | Results |
+|---|---|
+| Mongolia 2022 (Nisleg) | [examples/Mongolia_2022_Nisleg](examples/Mongolia_2022_Nisleg/README.md) |
