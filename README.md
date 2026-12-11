@@ -4,8 +4,8 @@ Python pipeline for processing airborne geophysical data (magnetics and radiomet
 by light aircraft. Covers the full processing chain from raw sensor files to corrected,
 gridded products — implemented in modular, reusable code.
 
-The reference campaign is **Mongolia 2022**. The pipeline is fully parametrised via
-`config/project.yaml` and designed for reuse across future campaigns.
+The pipeline is fully parametrised via `config/project.yaml` and designed for reuse across
+future campaigns.
 
 ---
 
