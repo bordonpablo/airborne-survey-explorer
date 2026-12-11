@@ -1,14 +1,13 @@
 # Airborne Survey Explorer
 
-Python pipeline for processing airborne geophysical data (magnetics and radiometry) acquired
-by light aircraft. Covers the full processing chain from raw sensor files to corrected,
-gridded products, implemented in modular, reusable code.
+Python pipeline for processing airborne geophysical data (magnetics and radiometry) from
+light aircraft, from raw sensor files to corrected, gridded products. Modular, reusable
+and fully parametrised via `config/project.yaml`.
 
-The pipeline is fully parametrised via `config/project.yaml` and designed for reuse across
-future campaigns.
-
-The pipeline has been tested on several real survey campaigns (e.g. Mongolia 2022) and
-validated using Oasis Montaj. See [results](#example-results) (bottom of page).
+Data come from the multi-sensor aircraft D-MTUC (two GEM K-GSMP 35 magnetometers, MEDUSA
+4 l CsI spectrometer, VLF-EM, Septentrio GNSS, radar/laser altimeters). Tested on several
+real campaigns (e.g. Mongolia 2022) and validated using Oasis Montaj. See
+[results](#example-results) (bottom of page).
 
 ---
 
