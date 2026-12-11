@@ -61,6 +61,7 @@ from src.m02_magnetics.average_sensors import apply_sensor_average
 from src.m02_magnetics.levelling import compute_crossover_offsets, apply_levelling
 from src.m02_magnetics.microlevelling import apply_microlevelling
 from src.m02_magnetics.output_notes import write_readme
+from src.m02_magnetics.impact import write_impact
 
 
 def load_config() -> dict:
@@ -832,6 +833,14 @@ def main(target_date: str | None = None, steps: set[int] | None = None) -> None:
         print(f"  GeoPackage  : {out_root / 'campaign_m02.gpkg'}")
         print(f"  Campaign map: {out_root / 'campaign_m02_map.png'}")
         print(f"{sep}")
+
+    # ── Size of each correction: how much every step changed the data (nT) ────
+    if steps & {3, 4, 5, 6, 7, 8}:
+        print("\n── Size of each correction ─────────────────────────────────────────")
+        try:
+            write_impact(selected, run_root, out_root, campaign)
+        except Exception as exc:     # a documentation side product must not break the run
+            print(f"  [IMPACT] could not be written: {exc}")
 
 
 if __name__ == '__main__':
