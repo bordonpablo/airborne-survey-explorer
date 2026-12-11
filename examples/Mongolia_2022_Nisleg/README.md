@@ -10,17 +10,33 @@ Reference campaign of the pipeline.
 
 ## Results
 
-Add the figures to `figures/` and reference them here, for example:
+The same line is followed through the modules: line 10320 of flight 00443.
 
-```
-![Residual magnetic anomaly](figures/mag_final.png)
-```
+### M0: Data preparation
 
-| Product | Figure |
-|---|---|
-| Residual magnetic anomaly (`Mag_Final`) | _to add_ |
-| K / eU / eTh | _to add_ |
-| Ternary map K-eTh-eU | _to add_ |
+Line 10320 before and after trimming. Points that are too far from the planned line (turns,
+Wayp armed early or late) or outside the planned start and end are flagged
+`line_valid = False` (grey); the data are never deleted. Radar altitude and the compensated
+magnetic field are shown as examples of the variables carried along.
+
+![Untrimmed and trimmed line](figures/m0_line_trim.png)
+
+### M1: Quality control
+
+Share of each selected line outside the `TestSurveyNav.csv` limits for altitude, cross-track
+and ground speed. A line fails a metric when more than 20 % of its points are outside.
+
+![QC summary](figures/m1_qc_summary.png)
+
+### M2: Magnetic corrections
+
+Correction chain on line 10320: compensated field, diurnal correction, IGRF-13 field and the
+result after diurnal, IGRF, heading and sensor average.
+
+![Correction chain](figures/m2_correction_chain.png)
+
+More products (levelled and micro-levelled anomaly, K / eU / eTh, ternary map) are added as
+the modules are run.
 
 ## Validation against Oasis Montaj
 
