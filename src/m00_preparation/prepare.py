@@ -1,5 +1,5 @@
 """
-Module 0 — Data preparation entry point.
+Module 0: Data preparation entry point.
 
 Usage:
     python -m src.m00_preparation.prepare

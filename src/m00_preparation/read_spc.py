@@ -9,7 +9,7 @@ The low sampling rate (1 Hz vs. 10 Hz for MAG/GGA) means that during synchronisa
 each SPC row is forward-filled to ~10 adjacent MAG/GGA rows.
 
 Dropped column:
-  Sbin — binary spectral data block (raw pulse-height spectrum), not used in processing
+  Sbin: binary spectral data block (raw pulse-height spectrum), not used in processing
 """
 
 import re

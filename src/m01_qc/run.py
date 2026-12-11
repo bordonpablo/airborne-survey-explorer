@@ -1,5 +1,5 @@
 """
-Module 1 — QC entry point.
+Module 1: QC entry point.
 
 Reads line_selection.csv, loads the prepared parquets for all selected
 (flight_id, line_id) segments, and computes the 3 TestSurveyNav-thresholded
@@ -9,7 +9,7 @@ Modes
 -----
 No line_id   → summary: pass/fail table printed to console + full CSV report.
 With line_id → detail: 7-panel profile snapshot (altitude, roll/pitch, yaw, Mag1/Mag2,
-               Mag1D/Mag2D, radiometry, VLF) for that one segment — saved as PNG and shown
+               Mag1D/Mag2D, radiometry, VLF) for that one segment, saved as PNG and shown
                on screen, plus a README (.md) explaining the magnetic readouts and whether
                this line's values look acceptable.
 
@@ -98,9 +98,9 @@ def save_line_detail(
     rad_ok, rad_msg = _channel_status(seg, ['Sk', 'Su', 'Sth'])
     vlf_ok, vlf_msg = _channel_status(seg, ['Vlf1', 'Vlf2', 'Vlf3', 'Vlf4'])
     if not rad_ok:
-        print(f"  Warning: radiometric (SPC) channel — {rad_msg}")
+        print(f"  Warning: radiometric (SPC) channel, {rad_msg}")
     if not vlf_ok:
-        print(f"  Warning: VLF channel — {vlf_msg}")
+        print(f"  Warning: VLF channel: {vlf_msg}")
 
     line_dir = out_root / date / f"flight_{flight_id}_line_{line_id}"
     notes = write_detail_readme(seg, flight_id, line_id, line_dir / 'README.md', alt_limit_m)
@@ -193,7 +193,7 @@ def main(
     )
 
     if qc_df.empty:
-        print("No metrics computed — check that parquets exist.")
+        print("No metrics computed: check that parquets exist.")
         return
 
     # Print summary table

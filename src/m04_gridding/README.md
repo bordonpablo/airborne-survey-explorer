@@ -1,4 +1,4 @@
-# Module 4 — Gridding and magnetic derivative products
+# Module 4: Gridding and magnetic derivative products
 
 Interpolates the Residual Magnetic Anomaly (`Mag_Final`) from scattered flight-line
 points onto a regular UTM grid, then computes standard magnetic derivative products.
@@ -17,11 +17,11 @@ points onto a regular UTM grid, then computes standard magnetic derivative produ
 
 ```yaml
 campaign:
-  projection: "EPSG:32648"    # output CRS — gridding in metres
+  projection: "EPSG:32648"    # output CRS: gridding in metres
 
 gridding:
   cell_size_m: 60             # grid cell size
-  method: "minimum_curvature" # mapped to scipy 'cubic' — closest equivalent
+  method: "minimum_curvature" # mapped to scipy 'cubic', closest equivalent
 ```
 
 ---

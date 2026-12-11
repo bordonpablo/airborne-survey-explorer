@@ -1,5 +1,5 @@
 """
-Module 2 — Estimación y corrección del lag GPS-magnetómetro.
+Module 2: Estimación y corrección del lag GPS-magnetómetro.
 
 El magnetómetro de precesión de Larmor necesita completar un ciclo antes de
 emitir cada valor (~0.3-0.5 s de latencia). El GPS no tiene esta latencia.
@@ -438,9 +438,9 @@ def plot_lag_diagnosis(
     """
     PNG de diagnóstico de lag para un par de líneas E/O.
 
-    Panel 1 — Antes de corrección: ambos perfiles W→E superpuestos.
+    Panel 1: Antes de corrección: ambos perfiles W→E superpuestos.
               El desplazamiento entre anomalías es el efecto del lag.
-    Panel 2 — Después de corrección: perfil O alineado al E por el offset
+    Panel 2: Después de corrección: perfil O alineado al E por el offset
               de la cross-correlación, verificando que las anomalías coincidan.
 
     Parámetros

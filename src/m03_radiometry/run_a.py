@@ -1,11 +1,11 @@
 """
-Module 3 — Etapa A: prepare SPC files for GammAn import.
+Module 3: Etapa A: prepare SPC files for GammAn import.
 
 For each flight generates two CSV files in
   runs/<campaign>/<run_name>/m03_radiometry/gamman_input/<date>/flight_XXXXX/:
 
-  SPC_decoded.csv       — todas las columnas SPC + ch000…ch255 (valores originales)
-  SPC_gamman_ready.csv  — ídem con Sralt/Sbaro/Stemp suavizados (para GammAn)
+  SPC_decoded.csv      : todas las columnas SPC + ch000…ch255 (valores originales)
+  SPC_gamman_ready.csv : ídem con Sralt/Sbaro/Stemp suavizados (para GammAn)
 
 Usage
 -----
@@ -92,7 +92,7 @@ def main(
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description='M3 Etapa A — prepare SPC for GammAn')
+    parser = argparse.ArgumentParser(description='M3 Etapa A, prepare SPC for GammAn')
     parser.add_argument('date',   nargs='?', default=None,
                         help='One day only  (DD.MM.YYYY)')
     parser.add_argument('flight', nargs='?', default=None,

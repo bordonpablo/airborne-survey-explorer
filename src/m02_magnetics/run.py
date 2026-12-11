@@ -1,5 +1,5 @@
 """
-Module 2 — Magnetic corrections: main entry point.
+Module 2: Magnetic corrections: main entry point.
 
 Reads line_selection.csv and applies the magnetic correction chain to all
 segments selected in M1.
@@ -129,7 +129,7 @@ def plot_campaign_map(
         cb = plt.colorbar(sc, ax=ax, shrink=0.8)
         cb.set_label('nT', fontsize=8)
         ax.set_aspect(aspect)
-        ax.set_title(f'{label} — compensated total field', fontsize=9)
+        ax.set_title(f'{label}: compensated total field', fontsize=9)
         ax.set_xlabel('Longitude (°)', fontsize=8)
         ax.set_ylabel('Latitude (°)', fontsize=8)
         ax.grid(alpha=0.3)
@@ -138,7 +138,7 @@ def plot_campaign_map(
     n_points = len(df_all)
     fig.suptitle(
         f'Campaign overview after lag correction  |  {n_lines} lines  |  {n_points:,} points\n'
-        f'Lag: {lag_s:+.3f} s  —  {decision}',
+        f'Lag: {lag_s:+.3f} s :  {decision}',
         fontsize=10,
     )
     plt.tight_layout()
@@ -425,7 +425,7 @@ def export_step_output(
         ax.set_ylabel('Latitude (°)', fontsize=7)
         ax.grid(alpha=0.3)
 
-    fig.suptitle(f'Step {step_name} — {" → ".join(available)}', fontsize=10)
+    fig.suptitle(f'Step {step_name}: {" → ".join(available)}', fontsize=10)
     plt.tight_layout()
     map_path = step_dir / f'step_{step_name}_map.png'
     fig.savefig(map_path, dpi=150, bbox_inches='tight')
@@ -455,7 +455,7 @@ def export_geopackage(
     Export all selected lines from the m02 parquets as a consolidated
     GeoPackage (EPSG:4326). One layer per magnetic column.
     """
-    # All magnetic columns in processing order — export whichever exist in the parquet
+    # All magnetic columns in processing order, export whichever exist in the parquet
     mag_cols = [
         'Mag1',               'Mag2',               # raw
         'Mag1C',              'Mag2C',               # compensated (aircraft removed)
@@ -480,7 +480,7 @@ def export_geopackage(
             parts.append(seg)
 
     if not parts:
-        print("  [GeoPackage] No segments found — skipping.")
+        print("  [GeoPackage] No segments found, skipping.")
         return
 
     df_all   = pd.concat(parts, ignore_index=True)
@@ -558,7 +558,7 @@ def main(target_date: str | None = None, steps: set[int] | None = None) -> None:
                 parts.append(seg)
 
         if not parts:
-            print("No segments loaded — cannot estimate lag.")
+            print("No segments loaded: cannot estimate lag.")
             return
 
         df_all     = pd.concat(parts, ignore_index=True)
@@ -637,13 +637,13 @@ def main(target_date: str | None = None, steps: set[int] | None = None) -> None:
             pq   = paths.m02_parquets(run_root) / date / f"flight_{fid}_m02.parquet"
 
             if not pq.exists():
-                print(f"  Skipping {date}/flight_{fid}: m02 parquet not found — run steps 1,2,3 first")
+                print(f"  Skipping {date}/flight_{fid}: m02 parquet not found, run steps 1,2,3 first")
                 continue
 
             df_full = pd.read_parquet(pq)
 
             if 'Mag1_Diurnal' not in df_full.columns:
-                print(f"  Skipping {date}/flight_{fid}: Mag1_Diurnal not found — run step 3 first")
+                print(f"  Skipping {date}/flight_{fid}: Mag1_Diurnal not found, run step 3 first")
                 continue
 
             df_out = apply_igrf(df_full, date, cfg['magnetics']['igrf_model'])
@@ -669,12 +669,12 @@ def main(target_date: str | None = None, steps: set[int] | None = None) -> None:
                 parts_h.append(seg)
 
         if not parts_h:
-            print("  No segments loaded — skipping heading correction.")
+            print("  No segments loaded: skipping heading correction.")
         else:
             df_all_h = pd.concat(parts_h, ignore_index=True)
 
             if 'Mag1_IGRF' not in df_all_h.columns:
-                print("  Mag1_IGRF not found — run step 4 first.")
+                print("  Mag1_IGRF not found: run step 4 first.")
             else:
                 biases = {}
                 for col in ('Mag1_IGRF', 'Mag2_IGRF'):
@@ -712,13 +712,13 @@ def main(target_date: str | None = None, steps: set[int] | None = None) -> None:
             pq   = paths.m02_parquets(run_root) / date / f"flight_{fid}_m02.parquet"
 
             if not pq.exists():
-                print(f"  Skipping {date}/flight_{fid}: m02 parquet not found — run steps 1-5 first")
+                print(f"  Skipping {date}/flight_{fid}: m02 parquet not found, run steps 1-5 first")
                 continue
 
             df_full = pd.read_parquet(pq)
 
             if 'Mag1_IGRF_head' not in df_full.columns:
-                print(f"  Skipping {date}/flight_{fid}: Mag1_IGRF_head not found — run step 5 first")
+                print(f"  Skipping {date}/flight_{fid}: Mag1_IGRF_head not found, run step 5 first")
                 continue
 
             df_out = apply_sensor_average(df_full)
@@ -744,12 +744,12 @@ def main(target_date: str | None = None, steps: set[int] | None = None) -> None:
                 parts_lev.append(on)
 
         if not parts_lev:
-            print("  No data loaded — skipping levelling.")
+            print("  No data loaded: skipping levelling.")
         else:
             df_all_lev = pd.concat(parts_lev, ignore_index=True)
 
             if 'Mag_IGRF_head' not in df_all_lev.columns:
-                print("  Mag_IGRF_head not found — run step 6 first.")
+                print("  Mag_IGRF_head not found: run step 6 first.")
             else:
                 offsets = compute_crossover_offsets(df_all_lev, col='Mag_IGRF_head')
 
@@ -782,12 +782,12 @@ def main(target_date: str | None = None, steps: set[int] | None = None) -> None:
                 parts_ml.append(seg)
 
         if not parts_ml:
-            print("  No data loaded — skipping micro-levelling.")
+            print("  No data loaded: skipping micro-levelling.")
         else:
             df_all_ml = pd.concat(parts_ml, ignore_index=True)
 
             if 'Mag_IGRF_head_level' not in df_all_ml.columns:
-                print("  Mag_IGRF_head_level not found — run step 7 first.")
+                print("  Mag_IGRF_head_level not found: run step 7 first.")
             else:
                 line_spacing_m = cfg['survey_design']['line_spacing_m']
                 df_corrected   = apply_microlevelling(df_all_ml, line_spacing_m)

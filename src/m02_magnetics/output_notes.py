@@ -1,9 +1,10 @@
 """
-Module 2 — README.md written into every output folder.
+Module 2: README.md written into every output folder.
 
 Each folder of runs/<campaign>/<run_name>/m02_magnetics/ gets a short README.md that says what each
 file or plot is and lists the notes worth knowing before reading it. The texts are general (no
-campaign results): campaign-specific findings go in docs/findings_m02.md.
+campaign results): findings about our own processing go in docs/findings_m02.md, and comparisons with
+the specialist's delivery in runs/<campaign>/reference_specialist/README.md.
 
 The README is rewritten every time the step runs, so editing it by hand is pointless: edit the
 text below instead.
@@ -23,7 +24,7 @@ _GPKG_NOTE = (
 )
 
 NOTES = {
-    '01_02_lag': """# Steps 1-2 — GPS lag
+    '01_02_lag': """# Steps 1-2: GPS lag
 
 The magnetometer reports each value slightly late, so anomalies end up shifted along the line.
 Step 1 measures the shift on lines flown in both directions; step 2 applies it only if it is
@@ -42,7 +43,7 @@ Notes
 - No magnetic column changes in these steps; only `lag_applied` marks whether the shift was used.
 """,
 
-    '03_diurnal': """# Step 3 — Diurnal correction
+    '03_diurnal': """# Step 3: Diurnal correction
 
 The Earth's field varies during the day. A base station on the ground records that variation and
 it is subtracted from the airborne data: `Mag_Diurnal = Mag - (base(t) - reference)`, with the
@@ -64,7 +65,7 @@ Notes
 - `base_station_use` in `project.yaml` chooses the raw or the filtered base curve.
 """,
 
-    '04_igrf': """# Step 4 — IGRF removal
+    '04_igrf': """# Step 4: IGRF removal
 
 Removes the Earth's main field (IGRF model, `igrf_model` in `project.yaml`) evaluated at each
 sample's position, height and date: `Mag_IGRF = Mag_Diurnal - IGRF`.
@@ -82,11 +83,12 @@ Notes
 - The model must be the one in `project.yaml`: without a coefficient file `ppigrf` evaluates its
   newest model, which differs by tens of nT. The code selects it explicitly.
 - A small constant difference to the specialist remains after that (see
-  `docs/findings_m02.md`); it is not confirmed whether it is a height reference.
+  `runs/<campaign>/reference_specialist/README.md`); it is not confirmed whether it is a height
+  reference.
 
 """ + _MAP_NOTE + "\n" + _GPKG_NOTE + "\n",
 
-    '05_heading': """# Step 5 — Heading correction
+    '05_heading': """# Step 5: Heading correction
 
 The aircraft leaves a small magnetic signature that depends on its heading. It shows as an
 offset between lines flown in opposite directions. Per sensor:
@@ -107,7 +109,7 @@ Notes
 
 """ + _MAP_NOTE + "\n" + _GPKG_NOTE + "\n",
 
-    '06_average': """# Step 6 — Average of the two magnetometers
+    '06_average': """# Step 6: Average of the two magnetometers
 
 Combines the two sensors into `Mag_IGRF_head`. If one sensor is clearly noisier than the other
 in a flight, only the quieter one is used; otherwise the mean of the two.
@@ -124,7 +126,7 @@ Notes
 
 """ + _MAP_NOTE + "\n" + _GPKG_NOTE + "\n",
 
-    '07_levelling': """# Step 7 — Tie-line levelling
+    '07_levelling': """# Step 7: Tie-line levelling
 
 Production lines and tie lines cross each other and should read the same value at each crossing.
 The differences at the crossings are used to adjust each line by a constant:
@@ -142,7 +144,7 @@ Notes
 
 """ + _MAP_NOTE + "\n" + _GPKG_NOTE + "\n",
 
-    '08_microlevelling': """# Step 8 — Micro-levelling (decorrugation)
+    '08_microlevelling': """# Step 8: Micro-levelling (decorrugation)
 
 Removes the narrow stripes parallel to the lines that remain after the levelling: the along-line
 smooth of each line is compared with its two neighbouring lines and the difference is subtracted.
@@ -162,7 +164,7 @@ Notes
 
 """ + _MAP_NOTE + "\n" + _GPKG_NOTE + "\n",
 
-    'campaign': """# Module 2 — Campaign products
+    'campaign': """# Module 2: Campaign products
 
 Consolidated outputs, written only when step 8 runs. Each step has its own subfolder with its own README.
 

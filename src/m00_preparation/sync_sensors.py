@@ -12,15 +12,15 @@ Synchronisation strategy:
   - SPC is merged onto the result using tolerance=1500 ms.
     SPC runs at ~1 Hz, so each SPC reading covers ~10 MAG/GGA rows.
 
-Line editing adds a boolean column 'line_valid' — data is never deleted:
+Line editing adds a boolean column 'line_valid', data is never deleted:
   - line_id = NaN  → off-line row (transit or turn with blank Wayp): line_valid = False
   - line_id = int, line_valid = True  → on-line, passed all editing steps
   - line_id = int, line_valid = False → on-line but flagged (outside planned extent or corridor)
 
 Editing steps applied in order:
-  1. clip_to_line_extent — flags points that fall outside the planned start/end of the line.
+  1. clip_to_line_extent: flags points that fall outside the planned start/end of the line.
      Uses along-track projection onto the planned line axis (geometric, not time-based).
-  2. filter_by_cross_track — flags points farther than turn_filter_m from the planned line.
+  2. filter_by_cross_track: flags points farther than turn_filter_m from the planned line.
      Removes turns where the navigation system did not blank Wayp.
 """
 

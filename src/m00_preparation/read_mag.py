@@ -10,9 +10,9 @@ identifies which survey line the aircraft is currently flying. When blank, the
 aircraft is in transit or turning (not on a survey line).
 
 Dropped columns:
-  Xpr, M1st  — acquisition status bytes, not useful for processing
-  Xst        — long hex status word
-  Bin        — binary data block
+  Xpr, M1st : acquisition status bytes, not useful for processing
+  Xst       : long hex status word
+  Bin       : binary data block
 """
 
 import re

@@ -1,5 +1,5 @@
 """
-Module 2 — Step 7: Tie-line levelling.
+Module 2: Step 7: Tie-line levelling.
 
 After all sensor and field corrections, small DC offsets remain between adjacent
 production lines, caused by residual heading errors, micro-variations in aircraft
@@ -24,7 +24,7 @@ Algorithm (standard crossover levelling)
        δᵢ = mean(diff) over all tie lines crossing line i
 6. Apply: Mag_IGRF_head_level = Mag_IGRF_head − δᵢ
 
-Limitation — missing tie lines
+Limitation: missing tie lines
 -------------------------------
 If a survey lacks tie lines in part of the area (for example because they could not
 be flown), production lines that only have crossovers with the available tie lines
@@ -126,7 +126,7 @@ def compute_crossover_offsets(
     print(f"  [LEVEL] Tie lines (NS)       : {len(ns_lines)}")
 
     if ns_lines.empty:
-        print("  [LEVEL] No tie lines found — levelling cannot proceed.")
+        print("  [LEVEL] No tie lines found, levelling cannot proceed.")
         return pd.DataFrame()
 
     # Compute crossover differences

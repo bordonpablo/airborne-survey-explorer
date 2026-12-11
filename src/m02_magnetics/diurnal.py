@@ -1,9 +1,9 @@
 """
-Module 2 — Step 3: Diurnal correction.
+Module 2: Step 3: Diurnal correction.
 
 The Earth's magnetic field varies continuously due to external sources
 (ionospheric currents, magnetospheric fluctuations, solar wind). This
-variation — called the diurnal variation — can reach 10–100 nT on a quiet day
+variation: called the diurnal variation, can reach 10–100 nT on a quiet day
 and several hundred nT during a magnetic storm. It must be removed from the
 airborne data so that only the crustal/geological signal remains.
 

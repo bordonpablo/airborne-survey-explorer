@@ -1,5 +1,5 @@
 """
-Module 4 — Gridding.
+Module 4: Gridding.
 
 Interpolates scattered flight-line data onto a regular grid using
 scipy.interpolate.griddata (cubic method).

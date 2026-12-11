@@ -1,5 +1,5 @@
 """
-Module 2 — Step 5: Heading correction.
+Module 2: Step 5: Heading correction.
 
 After the onboard compensation system removes the bulk of the aircraft's magnetic
 interference, a small residual remains that depends on the aircraft's heading relative
@@ -108,7 +108,7 @@ def estimate_heading_bias(
             means_w.append(line_mean)
 
     if not means_e or not means_w:
-        print(f"  [HEADING] Not enough E/W lines to estimate bias — correction skipped.")
+        print(f"  [HEADING] Not enough E/W lines to estimate bias, correction skipped.")
         return 0.0
 
     mu_e = float(np.mean(means_e))

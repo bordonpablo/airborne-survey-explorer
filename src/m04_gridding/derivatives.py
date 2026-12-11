@@ -1,5 +1,5 @@
 """
-Module 4 — Magnetic derivative products.
+Module 4: Magnetic derivative products.
 
 All transforms are computed in the wavenumber (FFT) domain, which is exact for
 band-limited data and avoids edge artefacts better than spatial finite differences.

@@ -1,5 +1,5 @@
 """
-Module 0 — Build line selection table.
+Module 0: Build line selection table.
 
 Scans all prepared parquet files and generates line_selection.csv, which records
 which (flight_id, line_id) combination to use for each survey line in M1 and beyond.
@@ -13,11 +13,11 @@ Output:
     runs/<campaign>/<run_name>/m00_preparation/step_4_line_selection/line_selection.csv
 
     Columns:
-        line_id         — survey line number (integer)
-        flight_id       — which flight to use for this line
-        date            — flight date folder (DD.MM.YYYY)
-        n_valid_points  — valid on-line points in this segment (for comparison)
-        selected        — True = this (flight_id, line_id) enters M1; False = skip
+        line_id        : survey line number (integer)
+        flight_id      : which flight to use for this line
+        date           : flight date folder (DD.MM.YYYY)
+        n_valid_points : valid on-line points in this segment (for comparison)
+        selected       : True = this (flight_id, line_id) enters M1; False = skip
 
 Usage:
     python -m src.m00_preparation.build_line_selection
@@ -137,7 +137,7 @@ def build_line_selection(
     summary = auto_select(summary)
 
     if output_path.exists():
-        print("Existing line_selection.csv found — preserving manual edits...")
+        print("Existing line_selection.csv found: preserving manual edits...")
         summary = merge_with_existing(summary, output_path)
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -153,7 +153,7 @@ def build_line_selection(
     print(f"  Survey lines : {n_lines}")
     print(f"  Selected     : {n_selected}")
     if not multi.empty:
-        print(f"  Lines with multiple flight options ({len(multi)}) — auto-selected by n_valid_points:")
+        print(f"  Lines with multiple flight options ({len(multi)}), auto-selected by n_valid_points:")
         contested = summary[summary['line_id'].isin(multi.index)]
         print(contested[['line_id', 'flight_id', 'date', 'n_valid_points', 'selected']].to_string(index=False))
     print(f"\n  Review {output_path.name} and edit 'selected' as needed before running M1.")

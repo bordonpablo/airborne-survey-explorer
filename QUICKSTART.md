@@ -1,4 +1,4 @@
-# Quick start — run a full campaign from scratch
+# Quick start: run a full campaign from scratch
 
 ## 0. Setup (once per machine)
 
@@ -12,7 +12,7 @@ Edit `config/project.yaml`: set `campaign.name`, `run_name`, `raw_data_path`.
 
 ---
 
-## 1. M0 — Prepare flights
+## 1. M0: Prepare flights
 
 ```powershell
 python -m src.m00_preparation.prepare            # all flights
@@ -35,7 +35,7 @@ Open `runs/<campaign>/<run_name>/m00_preparation/step_4_line_selection/line_sele
 
 ---
 
-## 2. M1 — Quality control
+## 2. M1: Quality control
 
 ```powershell
 python -m src.m01_qc.run                         # compute metrics for all selected lines
@@ -59,7 +59,7 @@ Output: `outputs/<campaign>/<run_name>/reference/` (not migrated yet to `runs/`)
 
 ---
 
-## 4. M2 — Magnetic corrections
+## 4. M2: Magnetic corrections
 
 ```powershell
 # Inspect raw signal before any correction
@@ -84,7 +84,7 @@ Final column: `Mag_Final` in each `_m02.parquet`.
 
 ---
 
-## 5. M4 — Gridding
+## 5. M4: Gridding
 
 ```powershell
 python -m src.m04_gridding.run
@@ -94,7 +94,7 @@ Output: `outputs/<campaign>/<run_name>/m04/` (M4 not migrated yet to `runs/`)
 
 | File | Contents |
 |---|---|
-| `Mag_Final.tif` | Residual Magnetic Anomaly — 60 m grid, EPSG:32648 |
+| `Mag_Final.tif` | Residual Magnetic Anomaly, 60 m grid, EPSG:32648 |
 | `rtp.tif` | Reduction to Pole |
 | `analytic_signal.tif` | Analytic signal amplitude |
 | `horizontal_gradient.tif` | Horizontal gradient magnitude |
@@ -135,8 +135,8 @@ M4 (`m04/`) and the specialist `reference/` still write to `outputs/<campaign>/<
 
 | File | Purpose |
 |---|---|
-| `config/project.yaml` | All campaign parameters — edit before running anything |
-| `runs/<campaign>/<run_name>/m00_preparation/step_4_line_selection/line_selection.csv` | Which segments enter M2 — the only file you edit manually |
+| `config/project.yaml` | All campaign parameters, edit before running anything |
+| `runs/<campaign>/<run_name>/m00_preparation/step_4_line_selection/line_selection.csv` | Which segments enter M2, the only file you edit manually |
 | `docs/m02_correction_chain.md` | What each M2 correction does and in what order |
 | `src/m04_gridding/README.md` | Gridding method, parameters, outputs |
 | `NOTES.md` | Detailed workflow notes and decisions |

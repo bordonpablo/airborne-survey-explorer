@@ -1,16 +1,16 @@
 """
-Module 0 — Static segment inspection.
+Module 0: Static segment inspection.
 
 Loads a prepared parquet and prints a summary table plus one figure per survey
 line with six panels: radar altitude, cross-track deviation, ground speed,
-cross-angle deviation, Roll/Pitch, and Yaw. Figures are saved as PNG — no
+cross-angle deviation, Roll/Pitch, and Yaw. Figures are saved as PNG, no
 interactive window opens.
 
 This module answers one question only: was the line flown the way it was
 planned? All six panels plot the actual flown values against the thresholds
 TestSurveyNav.csv defines for that line (RadarHeight/Min/Max, CrossTrack,
 GroundSpeedMin/Max, CrossAngle) or are flight-attitude context (Roll/Pitch/Yaw).
-There is no magnetometer panel here on purpose — whether the *signal* that was
+There is no magnetometer panel here on purpose, whether the *signal* that was
 recorded is any good is a different question, answered per selected line in
 Module 1 (src.m01_qc.run, detail mode) once line_selection.csv has settled
 which flight covers which line.
@@ -74,7 +74,7 @@ def cross_angle_deg(yaw: np.ndarray, bearing_deg: float) -> np.ndarray:
     planned line axis, allowing for either flight direction (A→B or B→A).
 
     E.g. a line planned at bearing 90° (due east) accepts headings near both
-    90° and 270° as "on axis" — only the deviation from the nearer of the two
+    90° and 270° as "on axis", only the deviation from the nearer of the two
     counts, matching TestSurveyNav's CrossAngle tolerance.
     """
     def _wrap(a: np.ndarray) -> np.ndarray:
@@ -130,7 +130,7 @@ def print_summary(on_line: pd.DataFrame, flight_id: str, date: str) -> None:
             'ralt_mean':  round(seg['Ralt'].mean() * RALT_TO_M, 1) if 'Ralt' in seg.columns else None,
             'ralt_std':   round(seg['Ralt'].std() * RALT_TO_M,  1) if 'Ralt' in seg.columns else None,
         })
-    print(f"\nFlight {flight_id} — {date}  ({on_line['line_id'].nunique()} lines)\n")
+    print(f"\nFlight {flight_id}: {date}  ({on_line['line_id'].nunique()} lines)\n")
     print(pd.DataFrame(rows).to_string(index=False))
     print()
 
@@ -143,7 +143,7 @@ def plot_line(
     out_path: Path,
 ) -> None:
     """
-    Six-panel figure for one survey line — all navigation/flight-plan
+    Six-panel figure for one survey line, all navigation/flight-plan
     compliance, nothing about sensor signal quality:
       1. Radar altitude vs along-track distance         (RadarHeight/Min/Max)
       2. Cross-track deviation vs along-track distance   (CrossTrack), signed:
@@ -151,7 +151,7 @@ def plot_line(
       3. Ground speed vs along-track distance             (GroundSpeedMin/Max)
       4. Cross-angle deviation vs along-track distance    (CrossAngle)
       5. Roll and Pitch (lateral and longitudinal tilt of the aircraft)
-      6. Yaw (heading — rotation around the vertical axis)
+      6. Yaw (heading: rotation around the vertical axis)
 
     Panels 1-4 plot the flown value against the corresponding TestSurveyNav.csv
     threshold for this line, so a spec violation is visible directly on the
@@ -165,7 +165,7 @@ def plot_line(
 
     fig, axes = plt.subplots(6, 1, figsize=(14, 16), sharex=True)
     fig.suptitle(
-        f"Flight {seg['flight_id'].iloc[0]}  —  Line {int(seg['line_id'].iloc[0])}  "
+        f"Flight {seg['flight_id'].iloc[0]} :  Line {int(seg['line_id'].iloc[0])}  "
         f"[{arrow} flown {compass}, bearing ~{bearing:.0f}°]",
         fontsize=13,
     )
@@ -208,7 +208,7 @@ def plot_line(
                        label=f'CrossTrack limit ±{ct_limit:.0f} m')
             ax.axhline(-ct_limit, color='red', linestyle='--', linewidth=0.8)
     else:
-        ax.text(0.5, 0.5, 'Line not found in TestSurveyNav.csv — no planned axis to compare against',
+        ax.text(0.5, 0.5, 'Line not found in TestSurveyNav.csv, no planned axis to compare against',
                 transform=ax.transAxes, ha='center', va='center', fontsize=8, color='gray')
     ax.set_ylabel('Cross-track (m)\n+ right / − left of flight direction')
     ax.legend(fontsize=7, loc='upper right')
@@ -243,7 +243,7 @@ def plot_line(
             ax.axhline(-ca_limit, color='red', linestyle='--', linewidth=0.8)
         ax.axhline(0, color='gray', linewidth=0.5)
     else:
-        ax.text(0.5, 0.5, 'Line not found in TestSurveyNav.csv — no planned axis to compare against',
+        ax.text(0.5, 0.5, 'Line not found in TestSurveyNav.csv, no planned axis to compare against',
                 transform=ax.transAxes, ha='center', va='center', fontsize=8, color='gray')
     ax.set_ylabel('Cross-angle (°)')
     ax.legend(fontsize=7, loc='upper right')
@@ -264,7 +264,7 @@ def plot_line(
     if 'Yaw' in seg.columns:
         ax.plot(dist, seg['Yaw'].values, color='darkorange', linewidth=0.8, label='Yaw')
     ax.set_ylabel('Yaw / heading (°)')
-    ax.set_xlabel(f'Along-track distance (km)   —   {arrow} start → end, flying {compass}')
+    ax.set_xlabel(f'Along-track distance (km)  :   {arrow} start → end, flying {compass}')
     ax.legend(fontsize=8)
     ax.grid(True, alpha=0.3)
 
@@ -322,7 +322,7 @@ def inspect(
 ) -> None:
     """
     Inspect one line, one flight, every flight prepared for a day (flight_id omitted),
-    or the whole campaign (date omitted) — mirrors the convention of prepare.py and
+    or the whole campaign (date omitted), mirrors the convention of prepare.py and
     export_qgis.py. A flight or a line needs the date.
     """
     if date is None and (flight_id is not None or line_id is not None):

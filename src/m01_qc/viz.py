@@ -1,5 +1,5 @@
 """
-Module 1 — QC visualisations.
+Module 1: QC visualisations.
 
 summary_figure : map of all selected tracks (coloured pass/fail) + metric heatmap.
 detail_figure  : all QC variables for one segment in a single multi-panel figure.
@@ -54,7 +54,7 @@ def _spike_mask(mag: np.ndarray, threshold_nT: float = 100.0, window: int = 21) 
 
 def _channel_status(seg: pd.DataFrame, cols: list[str]) -> tuple[bool, str]:
     """
-    Whether a group of columns holds real recorded data for this segment —
+    Whether a group of columns holds real recorded data for this segment -
     not just present-but-empty, and not a flat/dead trace (constant value,
     which usually means that sensor wasn't actually registering).
     """
@@ -66,7 +66,7 @@ def _channel_status(seg: pd.DataFrame, cols: list[str]) -> tuple[bool, str]:
     stds = [seg[c].dropna().std() for c in present if seg[c].notna().sum() > 1]
     stds = [s for s in stds if pd.notna(s)]
     if not stds or max(stds) < 1e-9:
-        return False, 'flat signal — sensor may not be recording'
+        return False, 'flat signal: sensor may not be recording'
     return True, 'OK'
 
 
@@ -85,7 +85,7 @@ def summary_figure(
         1, 2, figsize=(18, fig_h),
         gridspec_kw={'width_ratios': [1, 2]},
     )
-    fig.suptitle('Module 1 — QC Summary', fontsize=13, fontweight='bold')
+    fig.suptitle('Module 1: QC Summary', fontsize=13, fontweight='bold')
 
     # ---- Map ---------------------------------------------------------------
     for _, row in qc_df.iterrows():
@@ -168,12 +168,12 @@ def detail_figure(
     Seven-panel profile figure for one selected segment: altitude, roll/pitch,
     yaw, magnetics (Mag1/Mag2), their 4th difference (Mag1D/Mag2D),
     radiometric counts, and VLF. This is the "is the
-    recorded signal any good" view — line geometry compliance is already
+    recorded signal any good" view, line geometry compliance is already
     settled by the time a line reaches M1 (see Module 0 for that).
 
     Altitude reference lines come exclusively from TestSurveyNav thresholds.
     The magnetics panels add a spike readout and the 4th-difference channels
-    recorded by the system, Mag1D/Mag2D (informative only — no
+    recorded by the system, Mag1D/Mag2D (informative only, no
     TestSurveyNav threshold exists for it). The radiometric and VLF panels
     flag with a red note when a channel looks flat or empty, since that
     usually means the sensor wasn't actually recording on this line.
@@ -185,7 +185,7 @@ def detail_figure(
 
     fig = plt.figure(figsize=(14, 18))
     fig.suptitle(
-        f"M1 QC Detail — Flight {flight}  ·  Line {lid}",
+        f"M1 QC Detail: Flight {flight}  ·  Line {lid}",
         fontsize=13, fontweight='bold',
     )
 
@@ -241,7 +241,7 @@ def detail_figure(
     ax_ralt.grid(True, alpha=0.3)
     ax_ralt.tick_params(labelsize=7)
 
-    # ---- Roll + Pitch (no threshold lines — informative only) -------------
+    # ---- Roll + Pitch (no threshold lines, informative only) -------------
     for col, color in [('Roll', 'seagreen'), ('Pitch', 'mediumpurple')]:
         if col in seg.columns:
             ax_att.plot(dist, seg[col].values, color=color,
@@ -261,7 +261,7 @@ def detail_figure(
     ax_yaw.grid(True, alpha=0.3)
     ax_yaw.tick_params(labelsize=7)
 
-    # ---- Mag1 + Mag2 (+ spike readout — informative only) ------------------
+    # ---- Mag1 + Mag2 (+ spike readout, informative only) ------------------
     for col, color in [('Mag1', 'navy'), ('Mag2', 'darkorange')]:
         if col in seg.columns:
             ax_mag.plot(dist, seg[col].values, color=color,
@@ -280,7 +280,7 @@ def detail_figure(
     ax_mag.grid(True, alpha=0.3)
     ax_mag.tick_params(labelsize=7)
 
-    # ---- Mag1D / Mag2D — 4th-difference channels as recorded by the system ---
+    # ---- Mag1D / Mag2D: 4th-difference channels as recorded by the system ---
     for col, color in [('Mag1D', 'navy'), ('Mag2D', 'darkorange')]:
         if col in seg.columns:
             ax_d4.plot(dist, seg[col].values, color=color,
@@ -296,7 +296,7 @@ def detail_figure(
     ax_d4.grid(True, alpha=0.3)
     ax_d4.tick_params(labelsize=7)
 
-    # ---- Radiometric counts (Sk/Su/Sth) — sensor-alive check --------------
+    # ---- Radiometric counts (Sk/Su/Sth): sensor-alive check --------------
     for col, color in [('Sk', 'tab:blue'), ('Su', 'tab:orange'), ('Sth', 'tab:green')]:
         if col in seg.columns:
             ax_rad.plot(dist, seg[col].values, color=color,
@@ -310,7 +310,7 @@ def detail_figure(
     ax_rad.grid(True, alpha=0.3)
     ax_rad.tick_params(labelsize=7)
 
-    # ---- VLF1-4 — sensor-alive check ---------------------------------------
+    # ---- VLF1-4: sensor-alive check ---------------------------------------
     for col in ('Vlf1', 'Vlf2', 'Vlf3', 'Vlf4'):
         if col in seg.columns:
             ax_vlf.plot(dist, seg[col].values, linewidth=0.7, label=col, alpha=0.85)

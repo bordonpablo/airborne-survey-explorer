@@ -1,5 +1,5 @@
 """
-Module 2 — Step 3 (supplement): base station readings rebuilt from a reference delivery.
+Module 2: Step 3 (supplement): base station readings rebuilt from a reference delivery.
 
 When a flight has no base station (Tagesgang) recording, the diurnal correction can be filled
 from a processed delivery that has the filtered base station value of that flight in its

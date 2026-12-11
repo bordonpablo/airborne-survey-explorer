@@ -1,17 +1,17 @@
 """
-Module 0 — Export selected lines.
+Module 0: Export selected lines.
 
 Reads line_selection.csv (rows where selected=True), pulls the corresponding
 valid (line_valid=True) rows from the prepared parquets, and writes them out
 in three formats for use outside this pipeline:
 
-  1. GeoPackage — for visual QC in QGIS. 'selected_points' (every valid
+  1. GeoPackage: for visual QC in QGIS. 'selected_points' (every valid
      sample, all columns kept as attributes) and 'selected_lines' (one
      LineString per line), both carrying a `line_id` field so they can be
      styled/filtered per line.
-  2. CSV        — every column present in the prepared parquet, one row per
+  2. CSV       : every column present in the prepared parquet, one row per
      valid sample, for all selected segments combined.
-  3. XYZ        — the same data as a native Geosoft XYZ text file ('/' channel
+  3. XYZ       : the same data as a native Geosoft XYZ text file ('/' channel
      header, 'LINE <id>' tags, space-separated, '*' for missing), which Oasis
      Montaj imports with Data > Import > XYZ, no wizard. Text columns are
      converted to numbers (date -> flight_date YYYYMMDD) or dropped. Geosoft's
@@ -62,7 +62,7 @@ def load_selected_data(
     line_selection.csv (sel_path), from the prepared parquets under parquet_root.
 
     line_type : None (everything), 'production' (line_id 1xxxx) or
-                'tielines' (line_id 3xxxx) — matches TestSurveyNav.csv's own
+                'tielines' (line_id 3xxxx): matches TestSurveyNav.csv's own
                 numbering convention (production lines E-W spaced 250 m,
                 tie lines N-S spaced 1500 m).
     """
@@ -97,7 +97,7 @@ def load_selected_data(
         print(f"  Loaded {row['date']}/{row['flight_id']} line {row['line_id']}  ({len(seg):,} rows)")
 
     if not parts:
-        raise ValueError("No data loaded for any selected line — nothing to export.")
+        raise ValueError("No data loaded for any selected line, nothing to export.")
     return pd.concat(parts, ignore_index=True)
 
 
@@ -281,7 +281,7 @@ def write_qgis_project(gpkg_path: Path, points: gpd.GeoDataFrame, utm_crs: str) 
 
 def export_selected(line_type: str | None = None) -> None:
     """
-    line_type : None (default, everything), 'production' or 'tielines' — see
+    line_type : None (default, everything), 'production' or 'tielines', see
                 load_selected_data(). Filtered runs get a filename suffix so
                 they never overwrite the full export.
     """

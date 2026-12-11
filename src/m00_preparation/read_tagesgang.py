@@ -30,9 +30,9 @@ def read_tagesgang(path: Path | str) -> pd.DataFrame:
     Returns
     -------
     DataFrame with columns:
-        time_s  — UTC seconds from midnight
-        nT      — total magnetic field at base station
-        quality — quality flag (95-96 = good)
+        time_s : UTC seconds from midnight
+        nT     : total magnetic field at base station
+        quality: quality flag (95-96 = good)
     """
     path = Path(path)
 

@@ -1,5 +1,5 @@
 """
-Module 4 — Gridding and derived magnetic products.
+Module 4: Gridding and derived magnetic products.
 
 Reads Mag_Final from all selected m02 parquets, reprojects to UTM,
 interpolates to a regular grid, exports GeoTIFFs, and computes
@@ -10,16 +10,16 @@ Input:
     data/interim/<campaign>/<run_name>/m02/<date>/flight_XXXXX_m02.parquet
 
 Output (all in outputs/<campaign>/<run_name>/m04/):
-    Mag_Final.tif               — Residual Magnetic Anomaly grid
-    analytic_signal.tif         — Analytic signal amplitude
-    vertical_derivative.tif     — First vertical derivative
-    tilt_derivative.tif         — Tilt derivative (degrees)
-    Mag_Final_map.png           — Quick-look map of all products
+    Mag_Final.tif              : Residual Magnetic Anomaly grid
+    analytic_signal.tif        : Analytic signal amplitude
+    vertical_derivative.tif    : First vertical derivative
+    tilt_derivative.tif        : Tilt derivative (degrees)
+    Mag_Final_map.png          : Quick-look map of all products
 
 Parameters from project.yaml:
-    campaign.projection         — output CRS (e.g. EPSG:32648)
-    gridding.cell_size_m        — grid cell size in metres
-    gridding.method             — 'cubic', 'linear', or 'nearest'
+    campaign.projection        : output CRS (e.g. EPSG:32648)
+    gridding.cell_size_m       : grid cell size in metres
+    gridding.method            : 'cubic', 'linear', or 'nearest'
 
 Usage:
     python -m src.m04_gridding.run
@@ -140,7 +140,7 @@ def plot_quicklook(
         ax.set_aspect('equal')
         ax.tick_params(labelsize=7)
 
-    fig.suptitle('Module 4 — Magnetic gridded products', fontsize=12)
+    fig.suptitle('Module 4: Magnetic gridded products', fontsize=12)
     plt.tight_layout()
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=150, bbox_inches='tight')

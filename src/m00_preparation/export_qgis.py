@@ -1,13 +1,13 @@
 """
-Module 0 — QGIS export.
+Module 0: QGIS export.
 
 Builds a GeoPackage with four layers for visual verification in QGIS. (An optional .qgs
 project grouped by day/flight exists in the code but is switched off, see WRITE_QGS.)
 
-  survey_plan   — planned survey lines from TestSurveyNav.csv (campaign UTM zone, from project.yaml)
-  flight_tracks — all GPS positions point by point, complete flight (WGS84)
-  line_points   — valid on-line points only (line_valid=True), point by point (WGS84)
-  flight_lines  — valid on-line segments as LineStrings (WGS84)
+  survey_plan  : planned survey lines from TestSurveyNav.csv (campaign UTM zone, from project.yaml)
+  flight_tracks: all GPS positions point by point, complete flight (WGS84)
+  line_points  : valid on-line points only (line_valid=True), point by point (WGS84)
+  flight_lines : valid on-line segments as LineStrings (WGS84)
 
 Output: runs/<campaign>/<run_name>/m00_preparation/step_2_qgis/<campaign>.gpkg (or <date>/<date>.gpkg, <date>/<flight>.gpkg)
 The .qgs is written next to each .gpkg (full and _light).
@@ -135,7 +135,7 @@ def _sanitise_for_gpkg(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def build_flight_tracks(df: pd.DataFrame) -> gpd.GeoDataFrame:
-    """All GPS points as a Point GeoDataFrame in WGS84 — complete flight."""
+    """All GPS points as a Point GeoDataFrame in WGS84, complete flight."""
     valid = _sanitise_for_gpkg(df.dropna(subset=['Xgps', 'Ygps']))
     geometry = gpd.points_from_xy(valid['Xgps'], valid['Ygps'])
     return gpd.GeoDataFrame(valid.reset_index(drop=True), geometry=geometry, crs=CRS_WGS84)
@@ -152,7 +152,7 @@ def build_line_points(df: pd.DataFrame) -> gpd.GeoDataFrame:
 
 
 def build_flight_lines(df: pd.DataFrame) -> gpd.GeoDataFrame:
-    """Each (flight_id, line_id) segment as a LineString in WGS84 — valid rows only."""
+    """Each (flight_id, line_id) segment as a LineString in WGS84, valid rows only."""
     valid = df['line_valid'] if 'line_valid' in df.columns else True
     on_line = df[df['line_id'].notna() & valid].copy()
     rows = []
@@ -456,10 +456,10 @@ def export_gpkg(
         qgs_full  = generate_qgis_project(output_path, flights, utm_crs, bounds)
         qgs_light = generate_qgis_project(light_path, flights, utm_crs, bounds)
         print(f"  QGIS project: {qgs_full.name}, {qgs_light.name}")
-    print(f"  survey_plan   — {len(survey_plan)} planned lines  ({utm_crs})")
-    print(f"  flight_tracks — {len(tracks):,} GPS points (complete flight)")
-    print(f"  line_points   — {len(points):,} valid on-line points")
-    print(f"  flight_lines  — {len(lines)} flown segments")
+    print(f"  survey_plan  : {len(survey_plan)} planned lines  ({utm_crs})")
+    print(f"  flight_tracks: {len(tracks):,} GPS points (complete flight)")
+    print(f"  line_points  : {len(points):,} valid on-line points")
+    print(f"  flight_lines : {len(lines)} flown segments")
 
 
 if __name__ == '__main__':

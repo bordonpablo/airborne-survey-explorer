@@ -1,5 +1,5 @@
 """
-Module 1 — short README written next to every detail figure.
+Module 1: short README written next to every detail figure.
 
 It lists this line's values (Mag1 spikes, Mag1D/Mag2D rms and max, points above the
 radiometric height limit) with a reading (normal / review) and a one-line overall result.

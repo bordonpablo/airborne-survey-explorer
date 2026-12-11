@@ -1,4 +1,4 @@
-# Module 2 — Magnetic corrections
+# Module 2: Magnetic corrections
 
 Applies the chain of magnetic corrections to the selected survey lines. Starts from the
 compensated field (`Mag1C` / `Mag2C`) delivered by M0 and ends in `Mag_Final`
@@ -13,8 +13,8 @@ Results and problems found in the campaign: [docs/findings_m02.md](../../docs/fi
 
 | Step | Script | What it does | Output column(s) | What each output column is |
 |---|---|---|---|---|
-| 0 | `inspect_raw.py` | Visual inspection of the raw columns (no correction) | — | — |
-| 1 | `lag.py` | Estimate GPS–magnetometer lag | — (report only) | — |
+| 0 | `inspect_raw.py` | Visual inspection of the raw columns (no correction) | - | - |
+| 1 | `lag.py` | Estimate GPS–magnetometer lag | none (report only) | - |
 | 2 | `lag.py` | Apply the lag correction if it is significant | `lag_applied` | Whether the GPS shift was applied (True/False) |
 | 3 | `diurnal.py`, `diurnal_report.py` | Subtract the base-station diurnal variation | `BaseMag`, `Diurnal`, `Mag1_Diurnal`, `Mag2_Diurnal`, `utc_s` | `BaseMag`: field measured by the base station at that instant (nT). `Diurnal`: correction to add = reference − `BaseMag`. `Mag1_Diurnal` / `Mag2_Diurnal`: `Mag1C` / `Mag2C` + `Diurnal`. `utc_s`: UTC time of the sample (s since 1970-01-01) |
 | 4 | `igrf.py` | Remove the IGRF-13 reference field | `IGRF`, `Mag1_IGRF`, `Mag2_IGRF` | `IGRF`: main field of the model at the sample (nT). `Mag1_IGRF` / `Mag2_IGRF`: `Mag1_Diurnal` / `Mag2_Diurnal` − `IGRF`, the residual anomaly |

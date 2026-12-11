@@ -1,5 +1,5 @@
 """
-Module 2 — Step 3: run the diurnal correction on the selected flights and write its outputs.
+Module 2: Step 3: run the diurnal correction on the selected flights and write its outputs.
 
 Outputs (all in one folder):
     diurnal_summary.txt        plain-language summary: what was done, what was not, what changed
@@ -70,7 +70,7 @@ def run_diurnal_step(
         date, fid = fr['date'], fr['flight_id']
         pq = paths.m02_parquets(run_root) / date / f"flight_{fid}_m02.parquet"
         if not pq.exists():
-            print(f"  Skipping {date}/flight_{fid}: m02 parquet not found — run steps 1,2 first")
+            print(f"  Skipping {date}/flight_{fid}: m02 parquet not found, run steps 1,2 first")
             continue
 
         df = apply_diurnal(pd.read_parquet(pq), base, reference_nT, base_use)

@@ -1,16 +1,16 @@
-# Module 3 — Radiometric Processing
+# Module 3: Radiometric Processing
 
 Processes gamma-ray spectrometry data (Medusa 4.3 L CsI) through three stages:
 **A** (Python pre-processing) → **B** (GammAn FSA, manual) → **C** (Python post-processing, pending).
 
 ---
 
-## Scripts — Stage A
+## Scripts: Stage A
 
 | Script | Status | Role |
 |--------|--------|-----|
-| `inspect_lines.py` | ✅ | **Step 1** — per-line inspection of the selected lines + K/U/Th and height-limit maps |
-| `inspect_spc.py` | ✅ | Visual QC of raw SPC — per-flight figures + campaign map |
+| `inspect_lines.py` | ✅ | **Step 1**, per-line inspection of the selected lines + K/U/Th and height-limit maps |
+| `inspect_spc.py` | ✅ | Visual QC of raw SPC, per-flight figures + campaign map |
 | `read_spc.py` | ✅ | Reads and parses `SPC*.txt` files |
 | `smooth_env.py` | ✅ | Smooths `Sralt`, `Sbaro`, `Stemp` (rolling median) |
 | `export_gamman.py` | ✅ | Generates the two CSVs with decoded spectrum |
@@ -19,7 +19,7 @@ Processes gamma-ray spectrometry data (Medusa 4.3 L CsI) through three stages:
 
 ---
 
-## Step 1 — Inspect the selected lines
+## Step 1: Inspect the selected lines
 
 Prerequisite: `line_selection.csv` (Module 0, step 4). Works on the lines with `selected = True`,
 using their valid points (`line_valid = True`), one per second.
@@ -87,7 +87,7 @@ python -m src.m03_radiometry.run_a
 
 ---
 
-## Stage B — GammAn (manual)
+## Stage B: GammAn (manual)
 
 1. Import `SPC_gamman_ready.csv` into GammAn
 2. Energy calibration + FSA + radon correction (**9-sample** window)

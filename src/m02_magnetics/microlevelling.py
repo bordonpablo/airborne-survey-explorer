@@ -1,5 +1,5 @@
 """
-Module 2 — Step 8: Micro-levelling (decorrugation).
+Module 2: Step 8: Micro-levelling (decorrugation).
 
 After tie-line levelling, short-wavelength line-parallel stripes often remain.
 These are caused by small heading-dependent effects that vary rapidly along the
@@ -86,7 +86,7 @@ def apply_microlevelling(
     Apply micro-levelling to all production lines and return a DataFrame
     with the new column Mag_Final added.
 
-    Must be called with ALL production lines concatenated — the across-line
+    Must be called with ALL production lines concatenated, the across-line
     trend requires neighboring lines to be present.
 
     Parameters
@@ -103,7 +103,7 @@ def apply_microlevelling(
     df_all['Mag_Final'] = np.nan
 
     if col not in df_all.columns:
-        print(f"  [MICROLEV] Column '{col}' not found — skipping.")
+        print(f"  [MICROLEV] Column '{col}' not found, skipping.")
         return df_all
 
     # ── Step 1: along-line smooth for each production line ────────────────────
@@ -126,7 +126,7 @@ def apply_microlevelling(
         }
 
     if not line_smooths:
-        print("  [MICROLEV] No valid lines — skipping.")
+        print("  [MICROLEV] No valid lines, skipping.")
         return df_all
 
     # Sort lines by latitude (N→S)

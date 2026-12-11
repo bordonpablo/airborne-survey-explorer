@@ -53,13 +53,13 @@ def read_survey_thresholds(path: Path | str) -> dict:
     is in km/h.
 
     Returns a dict with keys:
-        radar_height_m  — nominal flight altitude
-        radar_min_m     — lower altitude limit
-        radar_max_m     — upper altitude limit
-        cross_track_m   — maximum lateral deviation from the planned line
-        cross_angle_deg — maximum heading deviation from the planned line axis
-        speed_min_kmh   — minimum ground speed
-        speed_max_kmh   — maximum ground speed
+        radar_height_m : nominal flight altitude
+        radar_min_m    : lower altitude limit
+        radar_max_m    : upper altitude limit
+        cross_track_m  : maximum lateral deviation from the planned line
+        cross_angle_deg: maximum heading deviation from the planned line axis
+        speed_min_kmh  : minimum ground speed
+        speed_max_kmh  : maximum ground speed
     """
     raw = {}
     keys = ('RadarHeight', 'RadarMin', 'RadarMax',
@@ -97,7 +97,7 @@ def read_survey_nav(path: Path | str) -> pd.DataFrame:
     -------
     DataFrame with columns:
         line_id (Int64), flown (int),
-        E_start, N_start, E_end, N_end  — UTM coordinates in metres (zone: read_survey_crs)
+        E_start, N_start, E_end, N_end : UTM coordinates in metres (zone: read_survey_crs)
 
     Special points (Apron, BeforePoint) are excluded.
     """

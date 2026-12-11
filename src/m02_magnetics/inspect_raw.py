@@ -1,28 +1,28 @@
 """
-Module 2 — Raw signal inspection (before any correction).
+Module 2: Raw signal inspection (before any correction).
 
 Generates a 5-panel PNG per survey line, x-axis = cumulative distance along the line (m):
-    Panel 1 — Total field: Mag1 / Mag1C and Mag2 / Mag2C (raw vs compensated)
-    Panel 2 — Gradient: MagL / MagLC (raw vs compensated)
-    Panel 3 — 4th difference as recorded: Mag1D / Mag2D (noise of each sensor)
-    Panel 4 — Aircraft attitude: Roll, Pitch (left axis) and Yaw (right axis)
-    Panel 5 — Altimetry: Ralt (radar), Lalt (laser, if valid), nominal drape altitude
+    Panel 1: Total field: Mag1 / Mag1C and Mag2 / Mag2C (raw vs compensated)
+    Panel 2: Gradient: MagL / MagLC (raw vs compensated)
+    Panel 3: 4th difference as recorded: Mag1D / Mag2D (noise of each sensor)
+    Panel 4: Aircraft attitude: Roll, Pitch (left axis) and Yaw (right axis)
+    Panel 5: Altimetry: Ralt (radar), Lalt (laser, if valid), nominal drape altitude
 
 Also generates one summary PNG per flight (Panel 1 thumbnails for every line).
 
 Column reference
 ----------------
 Mag1, Mag2   : raw total-field readings from the two scalar magnetometers (nT)
-Mag1C, Mag2C : compensated field — aircraft interference removed by the onboard
+Mag1C, Mag2C : compensated field, aircraft interference removed by the onboard
                FOM/compensation system during flight (nT)
 MagL         : raw gradient between the two wingtip sensors (nT/m): (Mag1 − Mag2) / 10.56
                exactly (checked on two flights); 10.56 m = distance between the sensors
 MagLC        : compensated gradient (nT/m)
 Mag1D, Mag2D : 4th difference of Mag1 / Mag2 as recorded by the system (noise of
                each sensor); plotted as recorded, not recomputed
-Ralt         : radar altimeter — height above ground, in FEET in the raw data
+Ralt         : radar altimeter: height above ground, in FEET in the raw data
                (converted to m with RALT_TO_M for plotting)
-Lalt         : laser altimeter — height above ground (m), if fitted
+Lalt         : laser altimeter: height above ground (m), if fitted
 
 Note: there is no pre-averaged magnetometer output from the aircraft.
 The sensor average (step 6) is computed during M2 processing.
@@ -236,7 +236,7 @@ def plot_summary(on_line: pd.DataFrame, flight_id: str, out_path: Path) -> None:
     nrows = (n + ncols - 1) // ncols
 
     fig, axes = plt.subplots(nrows, ncols, figsize=(6 * ncols, 3 * nrows), squeeze=False)
-    fig.suptitle(f"Flight {flight_id} — Total field summary (all lines)", fontsize=12, y=0.995)
+    fig.suptitle(f"Flight {flight_id}: Total field summary (all lines)", fontsize=12, y=0.995)
 
     for idx, lid in enumerate(line_ids):
         r, c = divmod(idx, ncols)
@@ -287,21 +287,21 @@ def print_summary(on_line: pd.DataFrame, flight_id: str, date: str) -> None:
         if _has_data(seg, 'MagLC'):
             row['maglc_std_nT'] = round(seg['MagLC'].std(), 2)
         rows.append(row)
-    print(f"\n[M2] Flight {flight_id} — {date}  ({on_line['line_id'].nunique()} lines)\n")
+    print(f"\n[M2] Flight {flight_id}: {date}  ({on_line['line_id'].nunique()} lines)\n")
     print(pd.DataFrame(rows).to_string(index=False))
     print()
 
 
 # Columns to map spatially. (sym=True → RdBu_r centred at 0; False → plasma)
 _MAP_COLS = [
-    ('Mag1',  'Mag1 — Raw total field (nT)',                False),
-    ('Mag1C', 'Mag1C — Compensated total field (nT)',       False),
-    ('Mag2',  'Mag2 — Raw total field (nT)',                False),
-    ('Mag2C', 'Mag2C — Compensated total field (nT)',       False),
-    ('MagL',  'MagL — Raw gradient (nT/m)',          True),
-    ('MagLC', 'MagLC — Compensated gradient (nT/m)', True),
-    ('Mag1D', 'Mag1D — 4th difference of Mag1 (as recorded)', True),
-    ('Mag2D', 'Mag2D — 4th difference of Mag2 (as recorded)', True),
+    ('Mag1',  'Mag1: Raw total field (nT)',                False),
+    ('Mag1C', 'Mag1C: Compensated total field (nT)',       False),
+    ('Mag2',  'Mag2: Raw total field (nT)',                False),
+    ('Mag2C', 'Mag2C: Compensated total field (nT)',       False),
+    ('MagL',  'MagL: Raw gradient (nT/m)',          True),
+    ('MagLC', 'MagLC: Compensated gradient (nT/m)', True),
+    ('Mag1D', 'Mag1D: 4th difference of Mag1 (as recorded)', True),
+    ('Mag2D', 'Mag2D: 4th difference of Mag2 (as recorded)', True),
 ]
 
 
@@ -379,7 +379,7 @@ def graficar_mapas_campo(on_line: pd.DataFrame, flight_id: str, out_path: Path) 
         for j in range(len(cols), ncols):
             axes[r, j].set_visible(False)
 
-    fig.suptitle(f'{flight_id} — magnetic columns from the aircraft '
+    fig.suptitle(f'{flight_id}: magnetic columns from the aircraft '
                  f'(one colour scale per row)', fontsize=11)
     plt.tight_layout()
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -479,7 +479,7 @@ def inspect_all(per_line: bool = True) -> None:
     PNGs (skipped when per_line=False), and produce ONE consolidated field-map
     PNG and GeoPackage for the entire campaign.
 
-    The consolidated outputs are what matters at M2 stage — line selection was
+    The consolidated outputs are what matters at M2 stage, line selection was
     already decided in M0/M1.
     """
     cfg          = load_config()
@@ -516,7 +516,7 @@ def inspect_all(per_line: bool = True) -> None:
             all_segments.append(seg)
 
     if not all_segments:
-        print("No segments loaded — nothing to consolidate.")
+        print("No segments loaded: nothing to consolidate.")
         return
 
     df_all = pd.concat(all_segments, ignore_index=True)

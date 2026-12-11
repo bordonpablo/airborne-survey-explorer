@@ -10,7 +10,7 @@ remaining hex encodes the binary spectrum ending with the five-byte
 terminator ffffffffff and the line marker ##.
 
 Sbin structure (verified against SPC00447.txt):
-  - Preamble: 69 bytes (138 hex chars) — includes Sa2 decimal string +
+  - Preamble: 69 bytes (138 hex chars), includes Sa2 decimal string +
     binary metadata. Skipped automatically by the rfind approach.
   - Channel data: 256 × uint16 LE = 512 bytes = 1024 hex chars
   - Terminator: ffffffffff (5 bytes = 10 hex chars)
@@ -37,7 +37,7 @@ def _decode_sbin(token: str) -> tuple[float, list[int] | None]:
     the ffffffffff terminator. The preamble (Sa2 decimal string +
     69 bytes of binary metadata) is skipped automatically.
 
-    Returns (sa2, channels) — channels is a list of 256 ints, or None.
+    Returns (sa2, channels): channels is a list of 256 ints, or None.
     """
     sa2 = float('nan')
     m = re.match(r'^(-?\d+\.\d+)', token)
@@ -112,7 +112,7 @@ def read_spc(
                     'Sygps': float(p[5]),
                     'Szgps': float(p[6]),
                     'Sralt': float(p[7]),
-                    # p[8]=BaroV, p[9]=TempV, p[10]=HumdV — raw ADC voltages, skipped
+                    # p[8]=BaroV, p[9]=TempV, p[10]=HumdV: raw ADC voltages, skipped
                     'Sbaro': float(p[11]),
                     'Stemp': float(p[12]),
                     'Shumd': float(p[13]),

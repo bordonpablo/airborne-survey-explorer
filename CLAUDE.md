@@ -1,4 +1,4 @@
-# CLAUDE.md — Project: airborne-survey-explorer
+# CLAUDE.md: Project: airborne-survey-explorer
 
 This file gives Claude Code the context, structure, and conventions of this project.
 Read it in full before generating any code or modifying any file.
@@ -8,8 +8,8 @@ Read it in full before generating any code or modifying any file.
 ## What this project does
 
 Python tool for processing airborne geophysical data (magnetics and radiometry) acquired
-by light aircraft. Implements the full geophysical processing chain — from raw sensor files
-to corrected grids and maps — in custom, modular, and reusable code.
+by light aircraft. Implements the full geophysical processing chain, from raw sensor files
+to corrected grids and maps, in custom, modular, and reusable code.
 
 The reference campaign is **Mongolia 2022**. The design is reusable for future campaigns
 by parameterising everything through `config/project.yaml`.
@@ -18,7 +18,7 @@ by parameterising everything through `config/project.yaml`.
 
 ## Data structure
 
-### Raw data — inside the repository but ignored by git
+### Raw data: inside the repository but ignored by git
 
 Raw flight data lives in `data/raw/Mongolia_2022/Daten_Nisleg_2022/` organised by flight day.
 These folders are listed in `.gitignore` and **are never committed to git**.
@@ -56,11 +56,11 @@ One flight may contain multiple survey lines.
 | MAG        | M1clk (ms)     | ~10 Hz  | Xgps, Ygps, Ralt, Lalt, Mag1, Mag2, Roll, Pitch, Yaw |
 | SPC        | M2clk (ms)     | ~1 Hz   | Sxgps, Sygps, Sralt, Sk, Su, Sth, Sa0, Sa1, Sa2, Srate |
 | Tagesgang  | time (HHMMSS)  | ~0.3 Hz | nT |
-| SurveyNav  | —              | —       | line_id, x_start, y_start, x_end, y_end |
+| SurveyNav  | -              | -       | line_id, x_start, y_start, x_end, y_end |
 
 **Synchronisation**: M1clk / M2clk / M3clk are milliseconds since acquisition system start-up.
 They are the synchronisation axis between sensors.
-**Never synchronise sensors by GPS coordinates — always by timestamp.**
+**Never synchronise sensors by GPS coordinates, always by timestamp.**
 
 ---
 
@@ -112,7 +112,7 @@ The order is strict. Each module receives the output of the previous one.
 QC (M1) always comes after line editing (M0) because its metrics only make sense
 over valid line segments, not over the full flight.
 
-### Module 0 — Data preparation
+### Module 0: Data preparation
 **Input**: raw files for one flight (GGA, MAG, SPC, Tagesgang).
 **Steps**:
 - 0.1 Read and parse each file type with type-specific functions
@@ -130,14 +130,14 @@ over valid line segments, not over the full flight.
 DataFrame where every valid row has `flight_id` and `line_id` assigned and all sensors synchronised.
 Rows with blank `Wayp` (transits, turns) are retained but flagged with `line_id = NaN`.
 
-### Module 1 — Quality control (QC)
+### Module 1: Quality control (QC)
 **Input**: selected `(flight_id, line_id)` segments from `line_selection.csv` (M0, step 4).
 **Steps**:
 - Pass/fail against the 3 metrics `TestSurveyNav.csv` defines a threshold for:
   altitude (`RadarHeight`/`RadarMin`/`RadarMax`), cross-track deviation (`CrossTrack`),
   ground speed (`GroundSpeedMin`/`GroundSpeedMax`). No thresholds are ever read from
   `config/project.yaml`.
-- On-demand per-line detail view (informational only, no threshold — not part of
+- On-demand per-line detail view (informational only, no threshold, not part of
   pass/fail): magnetic noise/spike readout (Mag1/Mag2), and a radiometric (SPC)
   and VLF presence check that flags a channel that looks flat or missing.
 
@@ -148,7 +148,7 @@ figures. M1 adds no columns to any DataFrame and does not modify `line_selection
 parquets: it is a consultation step. The decision stays with the user (`selected` in
 `line_selection.csv`), and Module 2 reads that file, not `qc_report.csv`.
 
-### Module 2 — Magnetic processing
+### Module 2: Magnetic processing
 **Input**: DataFrame with `line_id` and QC flags.
 **Sequence**:
 1. GNSS lag correction
@@ -161,7 +161,7 @@ parquets: it is a consultation step. The decision stays with the user (`selected
 
 **Output**: column `Mag_Final` (Residual Magnetic Anomaly) added to the DataFrame.
 
-### Module 3 — Radiometric processing
+### Module 3: Radiometric processing
 **Input**: same DataFrame.
 **Sequence** (Medusa spectrometer FSA):
 1. Dead-time correction
@@ -173,7 +173,7 @@ parquets: it is a consultation step. The decision stays with the user (`selected
 
 **Output**: columns `K_corr`, `eU_corr`, `eTh_corr` added to the DataFrame.
 
-### Module 4 — Gridding and derived products
+### Module 4: Gridding and derived products
 **Input**: processed DataFrame from M2 and M3.
 **Steps**:
 - Interpolation to a regular grid (minimum curvature or kriging), cell ~50-60 m
@@ -182,7 +182,7 @@ parquets: it is a consultation step. The decision stays with the user (`selected
 
 **Output**: GeoTIFF grids (target: `runs/<campaign>/<run_name>/m04/`; the code still writes to `outputs/`, not migrated yet).
 
-### Module 5 — Visualisation and export
+### Module 5: Visualisation and export
 **Output**: maps, profiles, GeoTIFF, Shapefile, processed CSV, final report.
 
 ---

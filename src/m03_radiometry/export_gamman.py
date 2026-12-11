@@ -3,12 +3,12 @@ Generate GammAn-ready CSV files from SPC data (Etapa A).
 
 Creates two CSV files per flight:
 
-  SPC_decoded.csv       — referencia:
+  SPC_decoded.csv      : referencia:
       Todas las columnas escalares del SPC + Sa2 + espectro decodificado
       (ch000…ch255). Sralt, Sbaro y Stemp con sus valores originales.
       Timestamp en formato OLE2 (columna DateTime).
 
-  SPC_gamman_ready.csv  — para importar en GammAn:
+  SPC_gamman_ready.csv : para importar en GammAn:
       Idéntico al anterior pero con Sralt, Sbaro y Stemp reemplazados
       por sus versiones suavizadas (rolling median).
 
@@ -109,11 +109,11 @@ def export_gamman(
             out['Swayp'] = out['Swayp'].fillna('0').replace('', '0')
         return out
 
-    # ── SPC_decoded.csv — valores originales ─────────────────────────
+    # ── SPC_decoded.csv: valores originales ─────────────────────────
     decoded_path = out_dir / 'SPC_decoded.csv'
     _clean(df[cols]).to_csv(decoded_path, index=False)
 
-    # ── SPC_gamman_ready.csv — Sralt/Sbaro/Stemp suavizados ──────────
+    # ── SPC_gamman_ready.csv: Sralt/Sbaro/Stemp suavizados ──────────
     df_out = df[cols].copy()
     df_out['Sralt'] = df_smooth['Sralt_smooth'].values
     df_out['Sbaro'] = df_smooth['Sbaro_smooth'].values

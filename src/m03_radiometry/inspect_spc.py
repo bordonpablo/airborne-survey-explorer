@@ -1,27 +1,27 @@
 """
-Module 3 — SPC inspection: QC visualization before GammAn import.
+Module 3: SPC inspection: QC visualization before GammAn import.
 
 Generates one multi-panel figure per flight with five panels:
 
-  ① Altimetry (Sralt) — flight altitude profile and smoothing quality.
+  ① Altimetry (Sralt): flight altitude profile and smoothing quality.
      Marks the maximum radiometry threshold; segments above it will produce
      degraded concentrations after FSA.
 
-  ② Pressure and temperature (Sbaro, Stemp) — pre-GammAn smoothing.
+  ② Pressure and temperature (Sbaro, Stemp), pre-GammAn smoothing.
      GammAn uses these values for the altitude correction (HSTP).
      Insufficient smoothing lets noise migrate into the final concentrations.
 
-  ③ Live-time fraction (Slive / Sreal) — detector dead-time indicator.
+  ③ Live-time fraction (Slive / Sreal), detector dead-time indicator.
      Values < 0.99 mean the detector lost pulses due to a high count rate.
      GammAn cannot recover lost pulses → underestimated concentrations in
      those stretches.
 
-  ④ Gain stability (Sa0, Sa1) — spectral calibration parameters.
+  ④ Gain stability (Sa0, Sa1), spectral calibration parameters.
      A sustained drift indicates gain instability in the CsI crystal
      (typically from temperature changes). GammAn compensates for this
      during spectral stabilisation, but a large drift makes the process harder.
 
-  ⑤ Raw counts per IAEA window (Sk, Su, Sth) — first geological look.
+  ⑤ Raw counts per IAEA window (Sk, Su, Sth), first geological look.
      These are not FSA concentrations: they're simple window counts applied
      in real time, noisy and without altitude or radon correction. Useful to
      verify the detector registered signal and for a visual inspection of
@@ -113,7 +113,7 @@ def plot_flight(
     out_path    : output PNG path
     window_sralt: smoothing window for Sralt (samples)
     window_env  : smoothing window for Sbaro / Stemp
-    max_alt_m   : maximum usable altitude for radiometry — drawn as reference line
+    max_alt_m   : maximum usable altitude for radiometry, drawn as reference line
     """
     df  = smooth_env(df, window_sralt, window_env)
     t   = _minutes(df['M2clk'])
@@ -151,7 +151,7 @@ def plot_flight(
     ax_alt.set_xlabel('Time from start (min)', fontsize=8)
     ax_alt.set_ylabel('Height AGL  (m)', fontsize=8)
     ax_alt.set_title(
-        '① Altimetry — Sralt raw vs. smoothed\n'
+        '① Altimetry: Sralt raw vs. smoothed\n'
         'Red = segments above threshold → FSA less reliable there.',
         fontsize=8, loc='left',
     )
@@ -176,7 +176,7 @@ def plot_flight(
     ax2b.tick_params(axis='y', labelcolor='tab:orange', labelsize=7)
     ax_env.tick_params(axis='x', labelsize=7)
     ax_env.set_title(
-        '② Pressure (Sbaro) and temperature (Stemp) — pre-GammAn smoothing\n'
+        '② Pressure (Sbaro) and temperature (Stemp), pre-GammAn smoothing\n'
         'GammAn uses these for the altitude correction and HSTP.',
         fontsize=8, loc='left',
     )
@@ -239,7 +239,7 @@ def plot_flight(
     ax_win.set_xlabel('Time from start (min)', fontsize=8)
     ax_win.set_ylabel('Counts per IAEA window  (cps)', fontsize=8)
     ax_win.set_title(
-        '⑤ Raw counts — Sk (K), Su (U), Sth (Th)\n'
+        '⑤ Raw counts: Sk (K), Su (U), Sth (Th)\n'
         'NOT FSA concentrations. First look at the geological signal, without altitude or radon correction.\n'
         'Green shading = production-line segments.',
         fontsize=8, loc='left',
@@ -252,7 +252,7 @@ def plot_flight(
     pct_above = (df['Sralt_smooth'] * RALT_TO_M > max_alt_m).mean() * 100
     lt_min    = lt.min()
     fig.suptitle(
-        f'SPC — Flight {flight_id}  |  {date}\n'
+        f'SPC: Flight {flight_id}  |  {date}\n'
         f'{len(df):,} samples  ·  {t_max:.1f} min  ·  '
         f'Mean Srate: {df["Srate"].mean():.0f} cps  ·  '
         f'{pct_above:.1f}% above altimetry threshold ({max_alt_m:.0f} m)  ·  '
@@ -300,7 +300,7 @@ def plot_campaign_map(
     ax.set_xlabel('Longitude  (°)', fontsize=9)
     ax.set_ylabel('Latitude  (°)', fontsize=9)
     ax.set_title(
-        f'Campaign map — Total count rate  Srate  (cps)\n'
+        f'Campaign map: Total count rate  Srate  (cps)\n'
         f'{len(all_data)} flights  ·  {len(valid):,} samples  ·  '
         f'P2–P98 range: {p2:.0f}–{p98:.0f} cps\n'
         'First spatial look: coverage and detector activity before FSA.',
@@ -331,7 +331,7 @@ def plot_smoothing_qc(
     Y-axis uses P2–P98 limits to prevent outliers from compressing the signal.
 
     This is the figure to use for deciding whether the smoothing window is
-    appropriate — not too short (leaves noise) and not too long (distorts trends).
+    appropriate: not too short (leaves noise) and not too long (distorts trends).
     """
     df  = smooth_env(df, window_sralt, window_env)
     t   = _minutes(df['M2clk'])
@@ -351,7 +351,7 @@ def plot_smoothing_qc(
 
     VARS = [
         ('Sralt', 'Sralt_smooth', 'Radar altimeter  (Sralt)',
-         'ft  — height above ground (as recorded)', 'tab:blue',   window_sralt),
+         'ft : height above ground (as recorded)', 'tab:blue',   window_sralt),
         ('Sbaro', 'Sbaro_smooth', 'Barometric pressure  (Sbaro)',
          'mBar', 'tab:cyan',    window_env),
         ('Stemp', 'Stemp_smooth', 'Air temperature  (Stemp)',
@@ -390,7 +390,7 @@ def plot_smoothing_qc(
     axes[-1].set_xlim(x_lo, x_hi)
 
     fig.suptitle(
-        f'Pre-GammAn smoothing QC — Flight {flight_id}  |  {date}\n'
+        f'Pre-GammAn smoothing QC: Flight {flight_id}  |  {date}\n'
         f'Windows: Sralt={window_sralt} s  ·  Sbaro/Stemp={window_env} s  ·  '
         f'Region: {x_lo:.0f}–{x_hi:.0f} min  ·  '
         f'Green = production-line segments',
@@ -421,7 +421,7 @@ def save_spc_csvs(
     Let you visually compare what goes into GammAn before and after
     smoothing, and check that the chosen window is appropriate.
     Note: these are not GammAn's input files (that also needs the
-    Sbin spectrum — handled by export_gamman.py).
+    Sbin spectrum: handled by export_gamman.py).
     """
     out_dir = gamman_input_root / date
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -483,7 +483,7 @@ def main(
 
             df = read_spc(spc_path)
             if df.empty:
-                print('[empty — skipping]')
+                print('[empty: skipping]')
                 continue
 
             t_min = (df['M2clk'].max() - df['M2clk'].min()) / 60_000
@@ -493,17 +493,17 @@ def main(
                 f'Srate: {df["Srate"].mean():.0f} cps'
             )
 
-            # Figura 1 — overview completo del vuelo (5 paneles)
+            # Figura 1: overview completo del vuelo (5 paneles)
             out_path = out_root / date / f'flight_{flight_id}_spc.png'
             plot_flight(df, flight_id, date, out_path,
                         window_sralt, window_env, max_alt_m)
 
-            # Figure 2 — smoothing QC (Sralt, Sbaro, Stemp)
+            # Figure 2: smoothing QC (Sralt, Sbaro, Stemp)
             smooth_path = out_root / date / f'flight_{flight_id}_smooth_qc.png'
             plot_smoothing_qc(df, flight_id, date, smooth_path,
                               window_sralt, window_env)
 
-            # CSVs — raw and smoothed for comparison
+            # CSVs: raw and smoothed for comparison
             save_spc_csvs(df, flight_id, date, gamman_input_root,
                           window_sralt, window_env)
 

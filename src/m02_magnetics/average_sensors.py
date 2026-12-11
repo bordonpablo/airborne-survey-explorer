@@ -1,5 +1,5 @@
 """
-Module 2 — Step 6: Sensor average.
+Module 2: Step 6: Sensor average.
 
 At this point in the chain both magnetometers have been independently corrected
 for aircraft interference (compensation), diurnal variation, IGRF, and heading.
@@ -24,7 +24,7 @@ even over magnetically active geology.
 Adds columns
 ------------
     Mag_IGRF_head   : combined field after averaging / sensor selection (nT)
-    sensor_used     : 'avg', 'Mag1', or 'Mag2' — which sensors contributed
+    sensor_used     : 'avg', 'Mag1', or 'Mag2', which sensors contributed
 """
 
 import numpy as np
@@ -74,7 +74,7 @@ def apply_sensor_average(
     has2 = col2 in df.columns and df[col2].notna().any()
 
     if not has1 and not has2:
-        print("  [AVG] Neither Mag1_IGRF_head nor Mag2_IGRF_head found — skipping.")
+        print("  [AVG] Neither Mag1_IGRF_head nor Mag2_IGRF_head found, skipping.")
         return df
 
     if has1 and has2:
@@ -88,25 +88,25 @@ def apply_sensor_average(
             if noise2 > noise_ratio_threshold * noise1:
                 df['Mag_IGRF_head'] = df[col1]
                 df['sensor_used']   = 'Mag1'
-                print(f"  [AVG] Mag2 noise {noise2/noise1:.1f}× Mag1 — using Mag1 only")
+                print(f"  [AVG] Mag2 noise {noise2/noise1:.1f}× Mag1, using Mag1 only")
             elif noise1 > noise_ratio_threshold * noise2:
                 df['Mag_IGRF_head'] = df[col2]
                 df['sensor_used']   = 'Mag2'
-                print(f"  [AVG] Mag1 noise {noise1/noise2:.1f}× Mag2 — using Mag2 only")
+                print(f"  [AVG] Mag1 noise {noise1/noise2:.1f}× Mag2, using Mag2 only")
             else:
                 df['Mag_IGRF_head'] = (df[col1] + df[col2]) / 2.0
                 df['sensor_used']   = 'avg'
-                print(f"  [AVG] Noise ratio within threshold — averaging both sensors")
+                print(f"  [AVG] Noise ratio within threshold, averaging both sensors")
         else:
             df['Mag_IGRF_head'] = (df[col1] + df[col2]) / 2.0
             df['sensor_used']   = 'avg'
     elif has1:
         df['Mag_IGRF_head'] = df[col1]
         df['sensor_used']   = 'Mag1'
-        print("  [AVG] Only Mag1_IGRF_head available — using Mag1")
+        print("  [AVG] Only Mag1_IGRF_head available, using Mag1")
     else:
         df['Mag_IGRF_head'] = df[col2]
         df['sensor_used']   = 'Mag2'
-        print("  [AVG] Only Mag2_IGRF_head available — using Mag2")
+        print("  [AVG] Only Mag2_IGRF_head available, using Mag2")
 
     return df

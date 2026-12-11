@@ -1,12 +1,12 @@
 """
-Module 2 — Validación contra datos procesados por el especialista.
+Module 2: Validación contra datos procesados por el especialista.
 
 Permite comparar columnas propias con los datos de referencia entregados
 por el geofísico responsable de la campaña (formato Geosoft / Oasis Montaj).
 
 Formato esperado:
-    .ddf — definición de columnas (nombre, tipo, byte_start, byte_end)
-    .dat — datos en ASCII de ancho fijo
+    .ddf: definición de columnas (nombre, tipo, byte_start, byte_end)
+    .dat: datos en ASCII de ancho fijo
 
 Uso desde run.py o independientemente:
     from src.m02_magnetics.validate import read_specialist_data, compare_columns

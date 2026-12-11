@@ -1,4 +1,4 @@
-# Module 1 — Quality Control
+# Module 1: Quality Control
 
 Checks **how the aircraft flew** each selected line against the thresholds in
 `TestSurveyNav.csv` (altitude, distance off line, speed). Pass/fail uses only

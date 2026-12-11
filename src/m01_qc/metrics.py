@@ -1,5 +1,5 @@
 """
-Module 1 — QC metric computations.
+Module 1: QC metric computations.
 
 Only the 3 metrics that TestSurveyNav.csv actually defines a threshold for are
 computed: altitude, cross-track deviation, and ground speed. No thresholds are
@@ -64,7 +64,7 @@ def _ground_speed_kmh(df: pd.DataFrame) -> np.ndarray:
 
     Uses the differential GPS position (Xdgps/Ydgps, from GGA) when available,
     falling back to the standard GPS carried in MAG (Xgps/Ygps). Differencing
-    position over a ~0.1 s step amplifies any position noise into speed —
+    position over a ~0.1 s step amplifies any position noise into speed -
     differential GPS has far less noise (dm-level vs metre-level), so it
     produces far fewer spurious spikes to begin with.
 

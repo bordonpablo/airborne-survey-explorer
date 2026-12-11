@@ -1,5 +1,5 @@
 """
-Module 3, step 1 — per-line inspection of the spectrometer (SPC) data.
+Module 3, step 1: per-line inspection of the spectrometer (SPC) data.
 
 Looks at what the spectrometer recorded on each SELECTED line (line_selection.csv,
 selected = True) before anything is processed in GammAn:
@@ -113,7 +113,7 @@ def plot_line(seg: pd.DataFrame, flight: str, line_id: int, max_alt_m: float,
     ax_sp = fig.add_subplot(gs[5, 0])
     for a in axes[:-1]:
         plt.setp(a.get_xticklabels(), visible=False)
-    fig.suptitle(f"M3 inspection — flight {flight}  ·  line {line_id}", fontsize=13, fontweight='bold')
+    fig.suptitle(f"M3 inspection: flight {flight}  ·  line {line_id}", fontsize=13, fontweight='bold')
 
     ax = axes[0]                                              # 1. altitude
     ax.plot(x, seg['Sralt'] * RALT_TO_M, color='0.6', lw=0.7, label='Sralt raw')
