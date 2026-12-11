@@ -12,12 +12,11 @@ Geophysical idea: the specialist delivers every intermediate column of the magne
 Plotting each column, and the DIFFERENCE between consecutive columns, shows what each step
 changes and where. Those are the figures to compare with our own M2 steps.
 
-Output (not in git: runs/ is ignored) in runs/<campaign>/reference_specialist/:
+Output (not in git: runs/ is ignored) in runs/<campaign>/reference_specialist/magnetics/:
     maps_points/[<variant>/]   one map per column, numbered in processing order, drawn as points
     maps_filled/[<variant>/]   the same maps interpolated to a 60 m grid (fills the space between lines)
     impact/[<variant>/]        what each step changes: difference maps, magnitudes, profile
     gis/                       <campaign>_specialist.qgs, all_columns[_<variant>].gpkg, per_column[_<variant>]/
-    docs/                      notes about the delivery (line lists, line selection) - kept by hand
 (<variant> sub-folders exist only when a campaign has more than one delivery, e.g. RT and PMC.)
 
 All maps and the QGIS styles use the same colour scale: SURVEY_CMAP (blue = low values, then green,
@@ -50,6 +49,7 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.m00_preparation import export_qgis as eq    # reuse the .qgs helpers of M0
 from src.utils.colormaps import SURVEY_CMAP          # the colour scale of the whole project
+from src.utils.grid_fill import fill_grid            # interpolation between lines (filled maps)
 
 REF_ROOT = PROJECT_ROOT / 'data' / 'reference'
 RUNS_ROOT = PROJECT_ROOT / 'runs'
@@ -156,10 +156,6 @@ def present(chain: list[str], df: pd.DataFrame) -> list[str]:
 # Maps
 # ---------------------------------------------------------------------------
 
-FILL_CELL_M = 60            # grid cell of the filled maps (same as gridding.cell_size_m)
-FILL_MAX_GAP_M = 300        # cells farther than this from any data point stay empty
-
-
 def color_limits(values: pd.Series, symmetric: bool | None = None) -> tuple[float, float, LinearSegmentedColormap]:
     """
     2nd-98th percentile limits (outliers do not wash out the scale) and the colormap (always SURVEY_CMAP).
@@ -178,32 +174,6 @@ def color_limits(values: pd.Series, symmetric: bool | None = None) -> tuple[floa
         v = max(abs(p2), abs(p98))
         return -v, v, SURVEY_CMAP
     return p2, p98, SURVEY_CMAP
-
-
-def fill_grid(east: np.ndarray, north: np.ndarray, values: np.ndarray,
-              cell: float = FILL_CELL_M, max_gap: float = FILL_MAX_GAP_M):
-    """
-    Interpolate the along-line samples onto a regular grid to fill the space between lines.
-
-    Geophysical idea: the aircraft samples the field only along the flight lines (250 m apart);
-    gridding estimates the field between them. Here: samples are averaged per cell, then
-    linearly interpolated (Delaunay triangulation). Cells farther than max_gap from any sample
-    are masked, so nothing is invented outside the surveyed area.
-    """
-    from scipy.interpolate import griddata
-    from scipy.spatial import cKDTree
-    ix = np.floor((east - east.min()) / cell).astype(int)
-    iy = np.floor((north - north.min()) / cell).astype(int)
-    cells = pd.DataFrame({'ix': ix, 'iy': iy, 'v': values}).groupby(['ix', 'iy'], as_index=False).mean()
-    cx = east.min() + (cells['ix'].to_numpy() + 0.5) * cell
-    cy = north.min() + (cells['iy'].to_numpy() + 0.5) * cell
-    gx = east.min() + (np.arange(ix.max() + 1) + 0.5) * cell
-    gy = north.min() + (np.arange(iy.max() + 1) + 0.5) * cell
-    xx, yy = np.meshgrid(gx, gy)
-    grid = griddata((cx, cy), cells['v'].to_numpy(), (xx, yy), method='linear')
-    dist, _ = cKDTree(np.c_[cx, cy]).query(np.c_[xx.ravel(), yy.ravel()])
-    grid[(dist > max_gap).reshape(grid.shape)] = np.nan
-    return gx, gy, grid
 
 
 def draw_map(ax, df: pd.DataFrame, values: pd.Series, title: str, symmetric: bool | None = None,
@@ -606,7 +576,7 @@ def sub(base: Path, variant: str, multi: bool) -> Path:
 def process_campaign(campaign: str, maps_only: bool = False) -> None:
     """Maps (points and filled) for every delivery of the campaign; then impact figures and GIS files."""
     cfg = CAMPAIGNS[campaign]
-    out_dir = RUNS_ROOT / campaign / 'reference_specialist'
+    out_dir = RUNS_ROOT / campaign / 'reference_specialist' / 'magnetics'
     gis_dir = out_dir / 'gis'
     multi = len(cfg['variants']) > 1
     gis_dir.mkdir(parents=True, exist_ok=True)

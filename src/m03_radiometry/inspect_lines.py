@@ -49,6 +49,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.utils import paths
+from src.utils.colormaps import SURVEY_CMAP
 from src.m00_preparation.read_survey_nav import RALT_TO_M
 from src.m03_radiometry.read_spc import read_spc
 from src.m03_radiometry.smooth_env import smooth_env
@@ -192,7 +193,7 @@ def plot_maps(points: pd.DataFrame, max_alt_m: float, out_dir: Path, prefix: str
         v = points.dropna(subset=[col])
         lo, hi = np.nanpercentile(v[col], [2, 98])
         fig, ax = plt.subplots(figsize=(10, 8))
-        sc = ax.scatter(v['Sxgps'], v['Sygps'], c=v[col], s=1, cmap='viridis', vmin=lo, vmax=hi, rasterized=True)
+        sc = ax.scatter(v['Sxgps'], v['Sygps'], c=v[col], s=1, cmap=SURVEY_CMAP, vmin=lo, vmax=hi, rasterized=True)
         plt.colorbar(sc, ax=ax, shrink=0.8).set_label(f'{col} window counts (cps)')
         ax.set_aspect(aspect)
         ax.set_title(f'{name}: preliminary window counts (cps), NOT concentrations\n'

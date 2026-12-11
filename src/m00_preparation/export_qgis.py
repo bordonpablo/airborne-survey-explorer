@@ -370,6 +370,57 @@ def add_point_renderer(maplayer: Element, rgb: str = '31,120,180',
         _marker_symbol(symbols, str(k), color)
 
 
+def add_graduated_point_renderer(maplayer: Element, attr: str, vmin: float, vmax: float,
+                                 colors: list[str]) -> None:
+    """
+    Graduated renderer on the numeric field attr: len(colors) equal classes between vmin and vmax
+    (colors are 'r,g,b' strings, low to high). The first and last class are open-ended, so values
+    beyond vmin / vmax keep the end colours.
+    """
+    n = len(colors)
+    edges = [vmin + (vmax - vmin) * k / n for k in range(n + 1)]
+    rend = SubElement(maplayer, 'renderer-v2', type='graduatedSymbol', attr=attr,
+                      graduatedMethod='GraduatedColor', symbollevels='0', enableorderby='0', forceraster='0')
+    ranges = SubElement(rend, 'ranges')
+    symbols = SubElement(rend, 'symbols')
+    for k in range(n):
+        lower = -1e12 if k == 0 else edges[k]
+        upper = 1e12 if k == n - 1 else edges[k + 1]
+        SubElement(ranges, 'range', lower=f'{lower:.6f}', upper=f'{upper:.6f}', symbol=str(k),
+                   label=f'{edges[k]:.2f} - {edges[k + 1]:.2f}', render='true',
+                   uuid='{' + uuid.uuid4().hex + '}')
+        _marker_symbol(symbols, str(k), colors[k])
+
+
+def add_raster_layer(tree_group: Element, projectlayers: Element, name: str, source: str, crs: str,
+                     vmin: float, vmax: float, colors_hex: list[str], checked: bool = False) -> None:
+    """
+    A single-band GeoTIFF as a layer of tree_group, drawn with a continuous colour ramp from vmin to vmax
+    (colors_hex: '#rrggbb', low to high; values outside the range keep the end colours).
+    source is relative to the .qgs, e.g. './filled/Mag1C.tif'. Empty cells must be the file's nodata.
+    """
+    layer_id = f'raster_{uuid.uuid4().hex}'
+    SubElement(tree_group, 'layer-tree-layer', id=layer_id, name=name, expanded='0', providerKey='gdal',
+               source=source, checked='Qt::Checked' if checked else 'Qt::Unchecked')
+    ml = SubElement(projectlayers, 'maplayer', type='raster')
+    SubElement(ml, 'id').text = layer_id
+    SubElement(ml, 'datasource').text = source
+    SubElement(ml, 'layername').text = name
+    SubElement(ml, 'srs').append(_crs_element(crs))
+    SubElement(ml, 'provider').text = 'gdal'
+    pipe = SubElement(ml, 'pipe')
+    rr = SubElement(pipe, 'rasterrenderer', type='singlebandpseudocolor', band='1', opacity='1',
+                    alphaBand='-1', classificationMin=f'{vmin:.6f}', classificationMax=f'{vmax:.6f}')
+    SubElement(rr, 'rasterTransparency')
+    shader = SubElement(rr, 'rastershader')
+    ramp = SubElement(shader, 'colorrampshader', colorRampType='INTERPOLATED', classificationMode='1',
+                      clip='0', minimumValue=f'{vmin:.6f}', maximumValue=f'{vmax:.6f}')
+    n = len(colors_hex)
+    for k, color in enumerate(colors_hex):
+        value = vmin + (vmax - vmin) * k / (n - 1)
+        SubElement(ramp, 'item', alpha='255', value=f'{value:.6f}', label=f'{value:.2f}', color=color)
+
+
 def write_project(root: Element, project_path: Path) -> Path:
     """Write the project tree to a .qgs file and return its path."""
     et = ElementTree(root)

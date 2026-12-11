@@ -61,6 +61,8 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.utils import paths
 from src.utils.colormaps import SURVEY_CMAP
+from src.utils.grid_fill import fill_lonlat
+from src.m00_preparation import export_qgis as eq
 from src.m00_preparation.read_survey_nav import read_survey_thresholds, RALT_TO_M
 
 
@@ -440,6 +442,128 @@ def exportar_geopackage(on_line: pd.DataFrame, flight_id: str, out_path: Path) -
     print(f'  [M2] GeoPackage:  {out_path}')
 
 
+def _fill_columns(on_line: pd.DataFrame) -> dict:
+    """
+    Interpolate every mapped column onto a regular lon/lat grid (60 m cells, see src/utils/grid_fill.py).
+    Returns {column: (lon_centres, lat_centres, grid, cell_lon_deg, cell_lat_deg)}.
+    """
+    grids = {}
+    for col, _, _ in _MAP_COLS:
+        if col not in on_line.columns:
+            continue
+        valid = on_line[['Xgps', 'Ygps', col]].dropna()
+        if valid.empty:
+            continue
+        print(f'  [M2] Filling {col} ...')
+        grids[col] = fill_lonlat(valid['Xgps'], valid['Ygps'], valid[col])
+    return grids
+
+
+def graficar_mapas_rellenos(on_line: pd.DataFrame, grids: dict, out_dir: Path) -> None:
+    """
+    One PNG per column like the point maps, but interpolated between the flight lines.
+    Same colour scale and limits as the point maps; values between lines are interpolated, not measured.
+    """
+    aspect = 1.0 / np.cos(np.radians(on_line['Ygps'].mean()))
+    titles = {c: t for c, t, _ in _MAP_COLS}
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for group in _available_groups(on_line):
+        vmin, vmax, cmap = _group_scale(on_line, group)
+        for col in group:
+            if col not in grids:
+                continue
+            lon, lat, grid, _, _ = grids[col]
+            fig, ax = plt.subplots(figsize=(11, 7))
+            sc = ax.pcolormesh(lon, lat, grid, cmap=cmap, vmin=vmin, vmax=vmax, shading='nearest',
+                               rasterized=True)
+            cb = plt.colorbar(sc, ax=ax, shrink=0.8)
+            cb.set_label({'Mag1': 'nT', 'MagL': 'nT/m'}.get(group[0], 'as recorded'), fontsize=10)
+            ax.set_aspect(aspect)
+            ax.set_title(f'{titles[col]}  (filled)', fontsize=11, pad=4)
+            ax.set_xlabel('Longitude (°)', fontsize=10)
+            ax.set_ylabel('Latitude (°)', fontsize=10)
+            ax.grid(alpha=0.3)
+            out_path = out_dir / f'campaign_map_{col}_filled.png'
+            fig.savefig(out_path, dpi=150, bbox_inches='tight')
+            plt.close(fig)
+            print(f'  [M2] Filled map: {out_path}')
+
+
+def exportar_gis(on_line: pd.DataFrame, grids: dict, gis_dir: Path, cfg: dict) -> None:
+    """
+    Everything for QGIS in gis_dir, one file per column so the layers can be switched on and off
+    and compared with other layers:
+        per_column/<col>.gpkg   points (WGS84), attributes line_id, flight_id and the column
+        filled/<col>.tif        the interpolated grid (GeoTIFF, WGS84, empty cells = nodata)
+        raw_magnetics.qgs       project with both kinds of layers, coloured with the project scale
+    The colour limits of each layer are the same as in the PNG maps.
+    """
+    import rasterio
+    from rasterio.transform import from_origin
+
+    pts_dir, ras_dir = gis_dir / 'per_column', gis_dir / 'filled'
+    for d in (pts_dir, ras_dir):
+        d.mkdir(parents=True, exist_ok=True)
+    base = on_line[['Xgps', 'Ygps', 'line_id', 'flight_id']].dropna(subset=['Xgps', 'Ygps'])
+    geometry = [Point(lon, lat) for lon, lat in zip(base['Xgps'], base['Ygps'])]
+
+    n_colors = 12
+    rgb = [SURVEY_CMAP(i / (n_colors - 1))[:3] for i in range(n_colors)]
+    colors_rgb = [','.join(str(int(round(255 * v))) for v in c) for c in rgb]
+    colors_hex = ['#' + ''.join(f'{int(round(255 * v)):02x}' for v in c) for c in rgb]
+
+    crs = paths.projection(cfg)
+    root = eq.new_project_root(crs, (base['Xgps'].min(), base['Ygps'].min(), base['Xgps'].max(), base['Ygps'].max()))
+    tree_root = eq.SubElement(root, 'layer-tree-group')
+    eq.SubElement(tree_root, 'custom-order', enabled='0')
+    projectlayers = eq.SubElement(root, 'projectlayers')
+    grp_filled = eq.SubElement(tree_root, 'layer-tree-group', name='filled (interpolated between lines)',
+                               checked='Qt::Checked', expanded='1')
+    grp_points = eq.SubElement(tree_root, 'layer-tree-group', name='points (measured)',
+                               checked='Qt::Checked', expanded='1')
+    for g in (grp_filled, grp_points):
+        eq.SubElement(g, 'custom-order', enabled='0')
+
+    for group in _available_groups(on_line):
+        vmin, vmax, _ = _group_scale(on_line, group)
+        for col in group:
+            # points
+            gdf = gpd.GeoDataFrame(base.copy(), geometry=geometry, crs='EPSG:4326')
+            gdf[col] = on_line.loc[base.index, col].values
+            gdf = gdf[gdf[col].notna()]
+            gpkg = pts_dir / f'{col}.gpkg'
+            if gpkg.exists():
+                gpkg.unlink()
+            gdf.to_file(gpkg, driver='GPKG', layer=col)
+            source = f'./per_column/{col}.gpkg|layername={col}'
+            layer_id = f'raw_points_{col}_{eq.uuid.uuid4().hex}'
+            eq.SubElement(grp_points, 'layer-tree-layer', id=layer_id, name=col, checked='Qt::Unchecked',
+                          expanded='0', providerKey='ogr', source=source)
+            ml = eq.SubElement(projectlayers, 'maplayer', type='vector', geometry='Point')
+            eq.SubElement(ml, 'id').text = layer_id
+            eq.SubElement(ml, 'datasource').text = source
+            eq.SubElement(ml, 'layername').text = f'{col} points'
+            eq.SubElement(ml, 'provider', encoding='UTF-8').text = 'ogr'
+            eq.SubElement(ml, 'srs').append(eq._crs_element('EPSG:4326'))
+            eq.SubElement(ml, 'layerGeometryType').text = '0'
+            eq.add_graduated_point_renderer(ml, col, vmin, vmax, colors_rgb)
+
+            # filled raster
+            if col in grids:
+                lon, lat, grid, dlon, dlat = grids[col]
+                tif = ras_dir / f'{col}.tif'
+                data = np.flipud(np.where(np.isnan(grid), -9999.0, grid)).astype('float32')   # row 0 = north
+                with rasterio.open(tif, 'w', driver='GTiff', height=data.shape[0], width=data.shape[1], count=1,
+                                   dtype='float32', crs='EPSG:4326', nodata=-9999.0,
+                                   transform=from_origin(lon[0] - dlon / 2, lat[-1] + dlat / 2, dlon, dlat)) as dst:
+                    dst.write(data, 1)
+                eq.add_raster_layer(grp_filled, projectlayers, f'{col} filled', f'./filled/{col}.tif', 'EPSG:4326',
+                                    vmin, vmax, colors_hex, checked=(col == 'Mag1C'))
+    eq.add_basemap(tree_root, projectlayers)
+    qgs = eq.write_project(root, gis_dir / 'raw_magnetics.qgs')
+    print(f'  [M2] QGIS project: {qgs}')
+
+
 def inspect(date: str, flight_id: str, line_id: int | None = None) -> None:
     cfg      = load_config()
     campaign = cfg['campaign']['name']
@@ -531,9 +655,14 @@ def inspect_all(per_line: bool = True) -> None:
     graficar_mapas_campo(df_all, 'campaign', out_maps)
     graficar_mapas_individuales(df_all, out_base / 'maps')
 
-    # ── Consolidated GeoPackage ───────────────────────────────────────────────
-    out_gpkg = out_base / 'campaign_raw.gpkg'
-    exportar_geopackage(df_all, 'campaign', out_gpkg)
+    # ── Filled maps (interpolated between lines) ──────────────────────────────
+    grids = _fill_columns(df_all)
+    graficar_mapas_rellenos(df_all, grids, out_base / 'maps_filled')
+
+    # ── GIS: one GeoPackage and one GeoTIFF per column, QGIS project, all-columns GeoPackage ──
+    gis_dir = out_base / 'gis'
+    exportar_geopackage(df_all, 'campaign', gis_dir / 'all_columns.gpkg')
+    exportar_gis(df_all, grids, gis_dir, cfg)
 
 
 if __name__ == '__main__':

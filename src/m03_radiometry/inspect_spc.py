@@ -52,6 +52,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.utils import paths
+from src.utils.colormaps import SURVEY_CMAP
 from src.m00_preparation.read_survey_nav import RALT_TO_M
 from src.m03_radiometry.read_spc import read_spc
 from src.m03_radiometry.smooth_env import smooth_env
@@ -288,7 +289,7 @@ def plot_campaign_map(
     sc = ax.scatter(
         valid['Sxgps'], valid['Sygps'],
         c=valid['Srate'],
-        s=0.5, cmap='plasma',
+        s=0.5, cmap=SURVEY_CMAP,
         vmin=p2, vmax=p98,
         rasterized=True,
     )

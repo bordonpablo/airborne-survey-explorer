@@ -38,6 +38,7 @@ import yaml
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
 
+from src.utils.colormaps import SURVEY_CMAP
 from src.m04_gridding.grid import load_mag_final, reproject_to_utm, make_grid
 from src.m04_gridding.derivatives import compute_derivatives, field_direction
 
@@ -97,14 +98,7 @@ def plot_quicklook(
         'vertical_derivative': 'Vertical Derivative (nT/m)',
         'tilt_derivative':     'Tilt Derivative (°)',
     }
-    cmaps = {
-        'Mag_Final':           'RdBu_r',
-        'rtp':                 'RdBu_r',
-        'analytic_signal':     'hot_r',
-        'horizontal_gradient': 'hot_r',
-        'vertical_derivative': 'RdBu_r',
-        'tilt_derivative':     'RdBu_r',
-    }
+    # every product uses the project colour scale (src/utils/colormaps.py)
 
     available = {k: v for k, v in titles.items() if k in grids}
     n    = len(available)
@@ -121,7 +115,7 @@ def plot_quicklook(
         if z is None:
             ax.set_visible(False)
             continue
-        cmap = cmaps.get(key, 'RdBu_r')
+        cmap = SURVEY_CMAP
         data = np.ma.filled(z, np.nan)
         p2, p98 = np.nanpercentile(data[~np.isnan(data)], [2, 98])
         sym_keys = {'Mag_Final', 'rtp', 'vertical_derivative', 'tilt_derivative'}
