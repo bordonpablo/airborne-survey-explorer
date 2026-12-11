@@ -1,7 +1,8 @@
 """
 Module 3: Etapa A: prepare SPC files for GammAn import.
 
-For each flight generates two CSV files in
+For each flight generates two CSV files, with ONLY the rows on the selected survey lines (no turns, no transits;
+use --whole-flight for the complete flight), in
   runs/<campaign>/<run_name>/m03_radiometry/gamman_input/<date>/flight_XXXXX/:
 
   SPC_decoded.csv      : todas las columnas SPC + ch000…ch255 (valores originales)
@@ -12,6 +13,7 @@ Usage
     python -m src.m03_radiometry.run_a                  # all flights
     python -m src.m03_radiometry.run_a 02.05.2022       # one day
     python -m src.m03_radiometry.run_a 02.05.2022 00447 # one flight
+    python -m src.m03_radiometry.run_a --whole-flight   # no clipping
 """
 
 import argparse
@@ -25,16 +27,18 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.utils import paths
 from src.m03_radiometry.export_gamman import export_gamman
+from src.m03_radiometry.line_clip import selected_clocks
+from src.m03_radiometry.read_spc import read_spc
 
 
 def load_config() -> dict:
-    with open(PROJECT_ROOT / 'config' / 'project.yaml') as f:
-        return yaml.safe_load(f)
+    return paths.load_config()      # config/project.yaml or the file in PROJECT_CONFIG
 
 
 def main(
     target_date:   str | None = None,
     target_flight: str | None = None,
+    whole_flight:  bool = False,
 ) -> None:
     cfg      = load_config()
     campaign = cfg['campaign']['name']
@@ -77,9 +81,17 @@ def main(
             out_dir   = out_root / date / f'flight_{flight_id}'
 
             print(f'  {spc_path.name}')
+            clocks = None
+            if not whole_flight:
+                clocks = selected_clocks(cfg, date, flight_id)
+                if clocks is None:
+                    print('    [skipped] no selected line in this flight (line_selection.csv)')
+                    continue
+                n_all = len(read_spc(spc_path))
+                print(f'    only the selected lines: {len(clocks):,} of {n_all:,} rows of the flight')
             try:
                 gamman_path, decoded_path = export_gamman(
-                    spc_path, out_dir, window_sralt, window_env,
+                    spc_path, out_dir, window_sralt, window_env, keep_clocks=clocks,
                 )
                 print(f'    decoded      -> {decoded_path.relative_to(PROJECT_ROOT)}')
                 print(f'    gamman_ready -> {gamman_path.relative_to(PROJECT_ROOT)}')
@@ -97,5 +109,7 @@ if __name__ == '__main__':
                         help='One day only  (DD.MM.YYYY)')
     parser.add_argument('flight', nargs='?', default=None,
                         help='One flight only  (e.g. 00447)')
+    parser.add_argument('--whole-flight', action='store_true',
+                        help='Do not clip: write every row of the flight (turns and transits included)')
     args = parser.parse_args()
-    main(target_date=args.date, target_flight=args.flight)
+    main(target_date=args.date, target_flight=args.flight, whole_flight=args.whole_flight)

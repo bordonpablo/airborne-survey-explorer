@@ -22,7 +22,8 @@ def smooth_env(
     Apply rolling-median smoothing to Sralt, Sbaro, and Stemp.
 
     Adds Sralt_smooth, Sbaro_smooth, Stemp_smooth to the DataFrame.
-    Original columns are not modified.
+    Original columns are not modified. If the smoothed columns are already there, nothing is recomputed:
+    smooth the WHOLE flight first and clip to the lines afterwards, so the edges of each line are not distorted.
 
     Parameters
     ----------
@@ -34,6 +35,8 @@ def smooth_env(
     Copy of df with three added columns.
     """
     out = df.copy()
+    if 'Sralt_smooth' in out.columns:
+        return out          # already smoothed (e.g. on the whole flight, before clipping to the lines)
 
     for col, window in [
         ('Sralt', window_sralt),

@@ -14,8 +14,9 @@ selected = True) before anything is processed in GammAn:
 
   For the whole selection:
     lines_summary.csv       one row per line
-    map_K.png / map_U.png / map_Th.png   window counts (cps)
-    map_above_threshold.png points above the height limit
+    maps_points/map_K.png, map_U.png, map_Th.png      window counts (cps), one point per sample
+    maps_filled/map_K_filled.png ...                  the same, interpolated between the lines
+    maps_points/map_above_threshold.png               points above the height limit
 
 IMPORTANT: Sk, Su, Sth are the counts per energy window recorded in real time (cps).
 They are NOT concentrations (% / ppm): there is no altitude, radon or calibration
@@ -50,6 +51,7 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.utils import paths
 from src.utils.colormaps import SURVEY_CMAP
+from src.utils.grid_fill import fill_lonlat
 from src.m00_preparation.read_survey_nav import RALT_TO_M
 from src.m03_radiometry.read_spc import read_spc
 from src.m03_radiometry.smooth_env import smooth_env
@@ -59,8 +61,7 @@ LIVETIME_MIN = 0.99          # below this the detector loses pulses (same value 
 
 
 def load_config() -> dict:
-    with open(PROJECT_ROOT / 'config' / 'project.yaml') as f:
-        return yaml.safe_load(f)
+    return paths.load_config()      # config/project.yaml or the file in PROJECT_CONFIG
 
 
 def load_selection(path: Path, date, flight, line) -> pd.DataFrame:
@@ -185,22 +186,41 @@ def plot_line(seg: pd.DataFrame, flight: str, line_id: int, max_alt_m: float,
 
 
 def plot_maps(points: pd.DataFrame, max_alt_m: float, out_dir: Path, prefix: str) -> None:
-    """Window-count maps (K, U, Th) and the map of points above the height limit."""
-    out_dir.mkdir(parents=True, exist_ok=True)
+    """
+    Window-count maps (K, U, Th) in two versions and the map of points above the height limit.
+
+        maps_points/map_K.png ...        every sample drawn as a point
+        maps_filled/map_K_filled.png ... the same, interpolated between the lines (60 m grid,
+                                         cells farther than 300 m from a sample left empty)
+        maps_points/map_above_threshold.png
+
+    Both versions use the project colour scale (src/utils/colormaps.py) and the same limits (P2-P98).
+    Values between lines in the filled version are interpolated, not measured.
+    """
+    dir_points, dir_filled = out_dir / 'maps_points', out_dir / 'maps_filled'
+    dir_points.mkdir(parents=True, exist_ok=True)
+    dir_filled.mkdir(parents=True, exist_ok=True)
     aspect = 1.0 / np.cos(np.radians(points['Sygps'].mean()))
 
     for col, name in [('Sk', 'K'), ('Su', 'U'), ('Sth', 'Th')]:
-        v = points.dropna(subset=[col])
+        v = points.dropna(subset=[col, 'Sxgps', 'Sygps'])
         lo, hi = np.nanpercentile(v[col], [2, 98])
-        fig, ax = plt.subplots(figsize=(10, 8))
-        sc = ax.scatter(v['Sxgps'], v['Sygps'], c=v[col], s=1, cmap=SURVEY_CMAP, vmin=lo, vmax=hi, rasterized=True)
-        plt.colorbar(sc, ax=ax, shrink=0.8).set_label(f'{col} window counts (cps)')
-        ax.set_aspect(aspect)
-        ax.set_title(f'{name}: preliminary window counts (cps), NOT concentrations\n'
-                     f'{len(v):,} points on selected lines, colour limits = P2-P98 ({lo:.0f}-{hi:.0f})', fontsize=9)
-        ax.set_xlabel('Longitude (°)'); ax.set_ylabel('Latitude (°)'); ax.grid(alpha=0.3)
-        fig.savefig(out_dir / f'{prefix}map_{name}.png', dpi=140, bbox_inches='tight')
-        plt.close(fig)
+        gx, gy, grid, _, _ = fill_lonlat(v['Sxgps'], v['Sygps'], v[col])
+        for filled in (False, True):
+            fig, ax = plt.subplots(figsize=(10, 8))
+            if filled:
+                sc = ax.pcolormesh(gx, gy, grid, cmap=SURVEY_CMAP, vmin=lo, vmax=hi, shading='nearest', rasterized=True)
+            else:
+                sc = ax.scatter(v['Sxgps'], v['Sygps'], c=v[col], s=1, cmap=SURVEY_CMAP, vmin=lo, vmax=hi, rasterized=True)
+            plt.colorbar(sc, ax=ax, shrink=0.8).set_label(f'{col} window counts (cps)')
+            ax.set_aspect(aspect)
+            ax.set_title(f'{name}: preliminary window counts (cps), NOT concentrations'
+                         f'{"  (filled: interpolated between lines)" if filled else ""}\n'
+                         f'{len(v):,} points on selected lines, colour limits = P2-P98 ({lo:.0f}-{hi:.0f})', fontsize=9)
+            ax.set_xlabel('Longitude (°)'); ax.set_ylabel('Latitude (°)'); ax.grid(alpha=0.3)
+            target = dir_filled / f'{prefix}map_{name}_filled.png' if filled else dir_points / f'{prefix}map_{name}.png'
+            fig.savefig(target, dpi=140, bbox_inches='tight')
+            plt.close(fig)
 
     over = points['Salt_m'] > max_alt_m
     fig, ax = plt.subplots(figsize=(10, 8))
@@ -212,9 +232,9 @@ def plot_maps(points: pd.DataFrame, max_alt_m: float, out_dir: Path, prefix: str
                  f'({100 * over.mean():.1f} %)', fontsize=9)
     ax.set_xlabel('Longitude (°)'); ax.set_ylabel('Latitude (°)'); ax.grid(alpha=0.3)
     ax.legend(fontsize=8, markerscale=4)
-    fig.savefig(out_dir / f'{prefix}map_above_threshold.png', dpi=140, bbox_inches='tight')
+    fig.savefig(dir_points / f'{prefix}map_above_threshold.png', dpi=140, bbox_inches='tight')
     plt.close(fig)
-    print(f"  Maps saved in: {out_dir}")
+    print(f"  Maps saved in: {dir_points} and {dir_filled}")
 
 
 def main(date=None, flight=None, line=None) -> None:

@@ -35,6 +35,7 @@ Show the layout of the active run:
     python -m src.utils.paths
 """
 
+import os
 from pathlib import Path
 
 import yaml
@@ -66,8 +67,8 @@ M3_GAMMAN_OUTPUT = 'gamman_output'
 
 
 def load_config() -> dict:
-    """Read config/project.yaml."""
-    with open(PROJECT_ROOT / 'config' / 'project.yaml', encoding='utf-8') as f:
+    """Read config/project.yaml, or the file named in the PROJECT_CONFIG environment variable (e.g. config/project_mandalgobi.yaml)."""
+    with open(PROJECT_ROOT / os.environ.get('PROJECT_CONFIG', 'config/project.yaml'), encoding='utf-8') as f:
         return yaml.safe_load(f)
 
 

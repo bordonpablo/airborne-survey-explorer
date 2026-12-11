@@ -1,6 +1,11 @@
 """
 Module 3: SPC inspection: QC visualization before GammAn import.
 
+Only the part of each flight on the selected survey lines is used (no turns, no transits to the airport):
+the SPC rows are matched by M2clk to the valid points of the selected lines (line_selection.csv, see line_clip.py).
+The smoothing is done on the whole flight first. Flights without a selected line are skipped.
+Use --whole-flight to inspect the complete flight.
+
 Generates one multi-panel figure per flight with five panels:
 
   ① Altimetry (Sralt): flight altitude profile and smoothing quality.
@@ -53,14 +58,15 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.utils import paths
 from src.utils.colormaps import SURVEY_CMAP
+from src.utils.grid_fill import fill_lonlat
 from src.m00_preparation.read_survey_nav import RALT_TO_M
 from src.m03_radiometry.read_spc import read_spc
 from src.m03_radiometry.smooth_env import smooth_env
+from src.m03_radiometry.line_clip import selected_clocks, clip_to_lines, break_gaps
 
 
 def load_config() -> dict:
-    with open(PROJECT_ROOT / 'config' / 'project.yaml') as f:
-        return yaml.safe_load(f)
+    return paths.load_config()      # config/project.yaml or the file in PROJECT_CONFIG
 
 
 def _minutes(m2clk: pd.Series) -> pd.Series:
@@ -121,21 +127,45 @@ def plot_flight(
     on  = _on_line_mask(df['Swayp'])
     t_max = t.max()
 
-    fig = plt.figure(figsize=(16, 17))
+    fig = plt.figure(figsize=(16, 21))
     gs  = fig.add_gridspec(
-        3, 2,
-        height_ratios=[1.0, 1.0, 1.2],
-        hspace=0.52, wspace=0.32,
-        left=0.07, right=0.97, top=0.91, bottom=0.05,
+        4, 2,
+        height_ratios=[1.0, 1.0, 1.0, 1.2],
+        hspace=0.50, wspace=0.32,
+        left=0.07, right=0.97, top=0.93, bottom=0.04,
     )
-    ax_alt = fig.add_subplot(gs[0, 0])
-    ax_env = fig.add_subplot(gs[0, 1])
-    ax_lt  = fig.add_subplot(gs[1, 0])
-    ax_sa0 = fig.add_subplot(gs[1, 1])
-    ax_win = fig.add_subplot(gs[2, :])
+    ax_alt_ft = fig.add_subplot(gs[0, 0])
+    ax_alt    = fig.add_subplot(gs[0, 1])
+    ax_env    = fig.add_subplot(gs[1, 0])
+    ax_lt     = fig.add_subplot(gs[1, 1])
+    ax_sa0    = fig.add_subplot(gs[2, 0])
+    ax_rate   = fig.add_subplot(gs[2, 1])
+    ax_win    = fig.add_subplot(gs[3, :])
 
-    # ── ① Altimetry ────────────────────────────────────────────────────────────
-    # Sralt is recorded in FEET; convert to metres to compare with the height limit.
+    # ── ① Altimetry in feet (the unit in which the radar altimeter records Sralt) ───
+    max_alt_ft = max_alt_m / RALT_TO_M
+    above_ft = df['Sralt_smooth'] > max_alt_ft
+    ax_alt_ft.plot(t, df['Sralt'], color='0.50', lw=1.0, label='Sralt raw')
+    ax_alt_ft.plot(t, df['Sralt_smooth'], color='tab:blue', lw=1.3,
+                   label=f'Sralt smoothed  (window {window_sralt} s)')
+    ax_alt_ft.axhline(max_alt_ft, color='tab:red', ls='--', lw=1.1,
+                      label=f'Max radiometry threshold  ({max_alt_ft:.0f} ft = {max_alt_m:.0f} m)')
+    ax_alt_ft.fill_between(t, df['Sralt_smooth'], max_alt_ft, where=above_ft, color='tab:red', alpha=0.18, lw=0,
+                           label=f'{above_ft.mean()*100:.1f}% above threshold')
+    _shade_on_line(ax_alt_ft, t, on)
+    ax_alt_ft.set_xlim(0, t_max)
+    ax_alt_ft.set_xlabel('Time from start (min)', fontsize=8)
+    ax_alt_ft.set_ylabel('Height AGL  (ft)', fontsize=8)
+    ax_alt_ft.set_title(
+        '① Altimetry in FEET (as recorded): Sralt raw vs. smoothed\n'
+        'Red = segments above threshold → FSA less reliable there.',
+        fontsize=8, loc='left',
+    )
+    ax_alt_ft.legend(fontsize=6.5, loc='upper right')
+    ax_alt_ft.grid(alpha=0.3)
+    ax_alt_ft.tick_params(labelsize=7)
+
+    # ── ② Altimetry in metres (the same data, converted: 1 ft = 0.3048 m) ───────
     alt_raw_m = df['Sralt'] * RALT_TO_M
     alt_sm_m  = df['Sralt_smooth'] * RALT_TO_M
     ax_alt.plot(t, alt_raw_m, color='0.50', lw=1.0, label='Sralt raw')
@@ -152,7 +182,7 @@ def plot_flight(
     ax_alt.set_xlabel('Time from start (min)', fontsize=8)
     ax_alt.set_ylabel('Height AGL  (m)', fontsize=8)
     ax_alt.set_title(
-        '① Altimetry: Sralt raw vs. smoothed\n'
+        '② Altimetry in METRES (same data, 1 ft = 0.3048 m)\n'
         'Red = segments above threshold → FSA less reliable there.',
         fontsize=8, loc='left',
     )
@@ -177,7 +207,7 @@ def plot_flight(
     ax2b.tick_params(axis='y', labelcolor='tab:orange', labelsize=7)
     ax_env.tick_params(axis='x', labelsize=7)
     ax_env.set_title(
-        '② Pressure (Sbaro) and temperature (Stemp), pre-GammAn smoothing\n'
+        '③ Pressure (Sbaro) and temperature (Stemp), pre-GammAn smoothing\n'
         'GammAn uses these for the altitude correction and HSTP.',
         fontsize=8, loc='left',
     )
@@ -202,7 +232,7 @@ def plot_flight(
     ax_lt.set_xlabel('Time from start (min)', fontsize=8)
     ax_lt.set_ylabel('Slive / Sreal', fontsize=8)
     ax_lt.set_title(
-        '③ Live-time fraction  (Slive / Sreal)\n'
+        '④ Live-time fraction  (Slive / Sreal)\n'
         'Drops below 0.99 = lost pulses → underestimated concentrations.',
         fontsize=8, loc='left',
     )
@@ -223,7 +253,7 @@ def plot_flight(
     ax_sa0.set_xlabel('Time from start (min)', fontsize=8)
     ax_sa0.set_ylabel('Spectral stabilisation coef.', fontsize=8)
     ax_sa0.set_title(
-        '④ Gain stability  (Sa0, Sa1)\n'
+        '⑤ Gain stability  (Sa0, Sa1)\n'
         'Drift indicates a CsI gain shift; GammAn will need to compensate for it.',
         fontsize=8, loc='left',
     )
@@ -231,7 +261,17 @@ def plot_flight(
     ax_sa0.grid(alpha=0.3)
     ax_sa0.tick_params(labelsize=7)
 
-    # ── ⑤ Raw counts per IAEA window ──────────────────────────────────────────
+    # ── ⑥ Total count rate ────────────────────────────────────────────────────
+    ax_rate.plot(t, df['Srate'], color='tab:red', lw=0.7)
+    _shade_on_line(ax_rate, t, on)
+    ax_rate.set_xlim(0, t_max)
+    ax_rate.set_xlabel('Time from start (min)', fontsize=8)
+    ax_rate.set_ylabel('Srate  (cps)', fontsize=8)
+    ax_rate.set_title('⑥ Total count rate  (Srate)\nAll energies, before any correction.', fontsize=8, loc='left')
+    ax_rate.grid(alpha=0.3)
+    ax_rate.tick_params(labelsize=7)
+
+    # ── ⑦ Raw counts per IAEA window ──────────────────────────────────────────
     ax_win.plot(t, df['Sk'],  color='tab:blue',   lw=0.9, label='K   (Sk, cps)')
     ax_win.plot(t, df['Su'],  color='tab:orange',  lw=0.9, label='U   (Su, cps)')
     ax_win.plot(t, df['Sth'], color='tab:green',   lw=0.9, label='Th  (Sth, cps)')
@@ -240,7 +280,7 @@ def plot_flight(
     ax_win.set_xlabel('Time from start (min)', fontsize=8)
     ax_win.set_ylabel('Counts per IAEA window  (cps)', fontsize=8)
     ax_win.set_title(
-        '⑤ Raw counts: Sk (K), Su (U), Sth (Th)\n'
+        '⑦ Raw counts: Sk (K), Su (U), Sth (Th)\n'
         'NOT FSA concentrations. First look at the geological signal, without altitude or radon correction.\n'
         'Green shading = production-line segments.',
         fontsize=8, loc='left',
@@ -254,7 +294,7 @@ def plot_flight(
     lt_min    = lt.min()
     fig.suptitle(
         f'SPC: Flight {flight_id}  |  {date}\n'
-        f'{len(df):,} samples  ·  {t_max:.1f} min  ·  '
+        f'{int(df["Srate"].notna().sum()):,} samples  ·  {t_max:.1f} min  ·  '   # blank rows (breaks between lines) not counted
         f'Mean Srate: {df["Srate"].mean():.0f} cps  ·  '
         f'{pct_above:.1f}% above altimetry threshold ({max_alt_m:.0f} m)  ·  '
         f'Min live time: {lt_min:.4f}',
@@ -267,44 +307,63 @@ def plot_flight(
     print(f'    → {out_path.relative_to(PROJECT_ROOT)}')
 
 
+MAP_VARIABLES = [
+    # (column, short name, colour bar label, file prefix)
+    ('Srate', 'Total count rate', 'Srate  (cps)', 'campaign_spc_map'),
+    ('Sk',    'Potassium window (K)', 'Sk  (counts per second, K window)', 'campaign_sk_map'),
+    ('Su',    'Uranium window (U)', 'Su  (counts per second, U window)', 'campaign_su_map'),
+    ('Sth',   'Thorium window (Th)', 'Sth  (counts per second, Th window)', 'campaign_sth_map'),
+]
+
+
 def plot_campaign_map(
     all_data: list[tuple[str, pd.DataFrame]],
     out_path: Path,
+    filled: bool = False,
+    column: str = 'Srate',
+    name: str = 'Total count rate',
+    label: str = 'Srate  (cps)',
 ) -> None:
     """
-    Scatter map of total count rate (Srate) for the full campaign.
+    Map of one SPC column for the whole campaign (only the selected lines, as in the GammAn CSVs).
+    filled=False: one point per sample. filled=True: interpolated between the lines (60 m grid).
 
-    Provides a spatial overview: survey coverage and detector activity.
-    High Srate over a geological body hints at elevated radioactivity even
-    before FSA processing.
+    column: Srate (total count rate) or one of the raw IAEA window counts Sk, Su, Sth. These are NOT
+    concentrations (no dead-time, background, radon or height correction yet) and they are integer counts
+    of a few cps per second, so the maps are noisy: that is the data, not the interpolation.
+    Colour limits are the 2nd and 98th percentile.
     """
     combined = pd.concat([df for _, df in all_data], ignore_index=True)
-    valid    = combined.dropna(subset=['Sxgps', 'Sygps', 'Srate'])
+    valid    = combined.dropna(subset=['Sxgps', 'Sygps', column])
 
     if valid.empty:
         return
 
     fig, ax = plt.subplots(figsize=(10, 8))
-    p2, p98 = np.nanpercentile(valid['Srate'], [2, 98])
-    sc = ax.scatter(
-        valid['Sxgps'], valid['Sygps'],
-        c=valid['Srate'],
-        s=0.5, cmap=SURVEY_CMAP,
-        vmin=p2, vmax=p98,
-        rasterized=True,
-    )
+    p2, p98 = np.nanpercentile(valid[column], [2, 98])
+    if filled:
+        gx, gy, grid, _, _ = fill_lonlat(valid['Sxgps'], valid['Sygps'], valid[column])
+        sc = ax.pcolormesh(gx, gy, grid, cmap=SURVEY_CMAP, vmin=p2, vmax=p98, shading='nearest', rasterized=True)
+    else:
+        sc = ax.scatter(
+            valid['Sxgps'], valid['Sygps'],
+            c=valid[column],
+            s=0.5, cmap=SURVEY_CMAP,
+            vmin=p2, vmax=p98,
+            rasterized=True,
+        )
     cb = plt.colorbar(sc, ax=ax, shrink=0.8)
-    cb.set_label('Srate  (cps)', fontsize=9)
+    cb.set_label(label, fontsize=9)
 
     lat_mean = valid['Sygps'].mean()
     ax.set_aspect(1.0 / np.cos(np.radians(lat_mean)))
     ax.set_xlabel('Longitude  (°)', fontsize=9)
     ax.set_ylabel('Latitude  (°)', fontsize=9)
     ax.set_title(
-        f'Campaign map: Total count rate  Srate  (cps)\n'
+        f'Campaign map: {name}  ({column}){"  (filled: interpolated between lines)" if filled else ""}\n'
         f'{len(all_data)} flights  ·  {len(valid):,} samples  ·  '
-        f'P2–P98 range: {p2:.0f}–{p98:.0f} cps\n'
-        'First spatial look: coverage and detector activity before FSA.',
+        f'P2–P98 range: {p2:.0f}–{p98:.0f}\n'
+        'Raw window counts, before FSA: first look at coverage and signal.',
         fontsize=9,
     )
     ax.grid(alpha=0.3)
@@ -408,12 +467,14 @@ def save_spc_csvs(
     df_raw: pd.DataFrame,
     flight_id: str,
     date: str,
-    gamman_input_root: Path,
+    inspect_root: Path,
     window_sralt: int,
     window_env: int,
 ) -> None:
     """
-    Save raw and smoothed SPC scalar data as CSV files.
+    Save raw and smoothed SPC scalar data as CSV files, in inspect_flights/<date>/tables/.
+    These are for LOOKING at the smoothing only; they are NOT the input of GammAn
+    (that is gamman_input/<date>/flight_X/SPC_gamman_ready.csv, written by run_a.py).
 
     Two files per flight:
       _spc_raw.csv    : scalar columns as they come out of read_spc
@@ -424,11 +485,11 @@ def save_spc_csvs(
     Note: these are not GammAn's input files (that also needs the
     Sbin spectrum: handled by export_gamman.py).
     """
-    out_dir = gamman_input_root / date
+    out_dir = inspect_root / date / 'tables'
     out_dir.mkdir(parents=True, exist_ok=True)
 
     raw_path = out_dir / f'flight_{flight_id}_spc_raw.csv'
-    df_raw.to_csv(raw_path, index=False)
+    df_raw.drop(columns=[c for c in df_raw.columns if c.endswith('_smooth')]).to_csv(raw_path, index=False)
 
     df_smooth = smooth_env(df_raw, window_sralt, window_env)
     sm_path   = out_dir / f'flight_{flight_id}_spc_smooth.csv'
@@ -441,6 +502,8 @@ def save_spc_csvs(
 def main(
     target_date: str | None = None,
     target_flight: str | None = None,
+    maps_only: bool = False,
+    whole_flight: bool = False,
 ) -> None:
     cfg      = load_config()
     campaign = cfg['campaign']['name']
@@ -452,7 +515,6 @@ def main(
     window_sralt = int(rad_cfg.get('smooth_window_sralt', 5))
     window_env   = int(rad_cfg.get('smooth_window_env', 5))
     max_alt_m    = float(rad_cfg.get('max_altitude_m', 160.0))   # same key as the M1 detail view
-    gamman_input_root = paths.step_dir(cfg, 'm03', paths.M3_GAMMAN_INPUT)
 
     print(f'Campaign : {campaign}')
     print(f'Run      : {run_name}')
@@ -487,6 +549,15 @@ def main(
                 print('[empty: skipping]')
                 continue
 
+            if not whole_flight:
+                # smooth the whole flight, then keep only the selected survey lines (no turns / transits)
+                clocks = selected_clocks(cfg, date, flight_id)
+                if clocks is None:
+                    print('[skipped: no selected line in this flight]')
+                    continue
+                n_all = len(df)
+                df = clip_to_lines(smooth_env(df, window_sralt, window_env), clocks)
+                print(f'only the selected lines: {len(df):,} of {n_all:,} rows  ·  ', end='')
             t_min = (df['M2clk'].max() - df['M2clk'].min()) / 60_000
             print(
                 f'{len(df):,} rows  ·  {t_min:.1f} min  ·  '
@@ -494,25 +565,30 @@ def main(
                 f'Srate: {df["Srate"].mean():.0f} cps'
             )
 
-            # Figura 1: overview completo del vuelo (5 paneles)
-            out_path = out_root / date / f'flight_{flight_id}_spc.png'
-            plot_flight(df, flight_id, date, out_path,
-                        window_sralt, window_env, max_alt_m)
+            if not maps_only:
+                # Figura 1: overview completo del vuelo (5 paneles)
+                out_path = out_root / date / f'flight_{flight_id}_spc.png'
+                plot_flight(break_gaps(df), flight_id, date, out_path,
+                            window_sralt, window_env, max_alt_m)
 
-            # Figure 2: smoothing QC (Sralt, Sbaro, Stemp)
-            smooth_path = out_root / date / f'flight_{flight_id}_smooth_qc.png'
-            plot_smoothing_qc(df, flight_id, date, smooth_path,
+                # Figure 2: smoothing QC (Sralt, Sbaro, Stemp)
+                smooth_path = out_root / date / f'flight_{flight_id}_smooth_qc.png'
+                plot_smoothing_qc(break_gaps(df), flight_id, date, smooth_path,
+                                  window_sralt, window_env)
+
+                # CSVs: raw and smoothed for comparison
+                save_spc_csvs(df, flight_id, date, out_root,
                               window_sralt, window_env)
-
-            # CSVs: raw and smoothed for comparison
-            save_spc_csvs(df, flight_id, date, gamman_input_root,
-                          window_sralt, window_env)
 
             all_data.append((flight_id, df))
 
     if not target_flight and len(all_data) > 1:
         print(f'\n  Campaign map...')
-        plot_campaign_map(all_data, out_root / 'campaign_spc_map.png')
+        for column, name, label, prefix in MAP_VARIABLES:
+            plot_campaign_map(all_data, out_root / 'maps_points' / f'{prefix}.png',
+                              column=column, name=name, label=label)
+            plot_campaign_map(all_data, out_root / 'maps_filled' / f'{prefix}_filled.png',
+                              filled=True, column=column, name=name, label=label)
 
     print(f'\nDone.  {out_root}')
 
@@ -523,5 +599,10 @@ if __name__ == '__main__':
                         help='One day only  (DD.MM.YYYY)')
     parser.add_argument('flight', nargs='?', default=None,
                         help='One flight only  (e.g. 00447)')
+    parser.add_argument('--maps-only', action='store_true',
+                        help='Only the campaign maps (points and filled): skip the per-flight figures and CSVs')
+    parser.add_argument('--whole-flight', action='store_true',
+                        help='Do not clip: use the complete flight (turns and transits included)')
     args = parser.parse_args()
-    main(target_date=args.date, target_flight=args.flight)
+    main(target_date=args.date, target_flight=args.flight, maps_only=args.maps_only,
+         whole_flight=args.whole_flight)
