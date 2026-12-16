@@ -1,6 +1,7 @@
 # Mongolia 2022 (Nisleg): results
 
-Reference campaign of the pipeline.
+Reference campaign of the pipeline: a light aircraft flew magnetometers and a gamma spectrometer
+over central Mongolia, and the pipeline turns the raw files into a corrected magnetic map.
 
 - Area: central Mongolia (~107.57°E, 47.81°N)
 - Production lines: E-W, 250 m spacing. Tie lines: N-S, 1500 m spacing
@@ -8,40 +9,95 @@ Reference campaign of the pipeline.
 - Production flown: ~2263 km (of 2368 planned)
 - Projection: WGS84 / UTM 48N (EPSG:32648)
 
-## Results
+**Interactive version:** the same process animated step by step, on a satellite basemap, at
+<https://bordonpablo.github.io/airborne-survey-viewer/nisleg_2022/>.
 
-The same line is followed through the modules: line 10320 of flight 00443.
+## The process in one page
 
-### M0: Data preparation
+```
+raw files ─> M0 preparation ─> M1 quality control ─> M2 magnetic corrections ─> M4 gridding and products
+ (GGA, MAG,   sync by time,     pass / fail per line    diurnal, IGRF, heading,    regular grid, RTP,
+  SPC, base)  line numbers,     (consultation only)     sensor average,            derivatives
+              trim to the plan                          levelling, micro-levelling
+```
 
-Line 10320 before and after trimming. Points that are too far from the planned line (turns,
-Wayp armed early or late) or outside the planned start and end are flagged
-`line_valid = False` (grey); the data are never deleted. Radar altitude and the compensated
-magnetic field are shown as examples of the variables carried along.
+Why the order matters: every module reads the output of the previous one, and the user decides
+which lines go on (`line_selection.csv`), so a bad line never contaminates the corrections.
+
+The figures follow one line, 10320 of flight 00443, through the modules.
+
+## M0: Data preparation
+
+The sensors write their own clocks, so they are joined **by time, never by position**. Each point
+gets the number of the survey line it was flown on, and the part outside the planned start and end
+(turns, navigation armed early or late) is flagged `line_valid = False` (grey). Nothing is deleted.
 
 ![Untrimmed and trimmed line](figures/m0_line_trim.png)
 
-### M1: Quality control
+## M1: Quality control
 
-Share of each selected line outside the `TestSurveyNav.csv` limits for altitude, cross-track
-and ground speed. A line fails a metric when more than 20 % of its points are outside.
+Each selected line is compared with the limits of the survey file for altitude, distance to the
+planned line (cross-track) and ground speed. A line fails a metric when more than 20 % of its points
+are outside. It is only a report: the decision stays with the user.
 
 ![QC summary](figures/m1_qc_summary.png)
 
-### M2: Magnetic corrections
+## M2: Magnetic corrections
 
-Correction chain on line 10320: compensated field, diurnal correction, IGRF-13 field and the
-result after diurnal, IGRF, heading and sensor average.
+The magnetometer reads the total field, which is mostly the Earth's main field. What the geologist
+wants is the small anomaly made by the rocks, so the rest is taken away in steps:
+
+1. **Diurnal:** the field also changes during the day. A base station on the ground records it, and
+   the change is removed from the flight.
+2. **IGRF:** the model of the Earth's main field (IGRF-13) is subtracted, leaving the residual.
+3. **Heading:** the aircraft itself is slightly magnetic, so the reading depends on the direction flown.
+4. **Sensor average:** the two magnetometers are combined.
+5. **Levelling:** the crossings of production and tie lines must agree, so each line gets a constant shift.
+6. **Micro-levelling:** removes the faint stripes along the lines that levelling leaves.
+
+The first steps on line 10320: the large values of the total field, the small daily correction, the
+smooth main field, and the anomaly that is left.
 
 ![Correction chain](figures/m2_correction_chain.png)
 
-More products (levelled and micro-levelled anomaly, K / eU / eTh, ternary map) are added as
-the modules are run.
+## M4: Gridding and derived products
+
+The anomaly is known only along lines, so it is interpolated onto a regular grid of 60 m cells
+(minimum curvature). From the grid, standard filters give maps that stress different things:
+the **reduction to the pole** (RTP) puts each anomaly over its source, the **analytic signal** and the
+**horizontal gradient** mark the edges of the bodies, the **vertical derivative** sharpens shallow
+sources and the **tilt** gives weak and strong anomalies a similar contrast.
+
+![Gridded anomaly and derived products](figures/m4_products.png)
 
 ## Validation against Oasis Montaj
 
-The same data were processed in Oasis Montaj and compared with the output of this pipeline.
+The same data were processed by a specialist in Oasis Montaj. The two results are compared point by
+point at the same time stamp (579,569 points), after taking away the constant +55 nT his residual
+carries. Left to right in the map: ours, his, and the difference on its own scale.
 
-| Step | Comparison | Result |
-|---|---|---|
-| _to add_ | _to add_ | _to add_ |
+![Final anomaly, ours against the specialist's](figures/m2_final_vs_specialist.png)
+
+The two maps show the same anomalies. What differs is small and sits where expected: along the strong
+NE-SW anomalies (levelling and micro-levelling can treat a narrow anomaly that crosses the lines
+differently) and in faint stripes along the lines.
+
+How much the two disagree after each step (mean is a constant offset, std is the point-to-point
+disagreement):
+
+![Difference by step](figures/m2_difference_by_step.png)
+
+| Step | Mean (nT) | Std (nT) | 95 % of the points below (nT) |
+|---|---|---|---|
+| Input: compensated field | -0.01 | 1.19 | 0.19 |
+| 3 Diurnal | -0.01 | 1.20 | 0.25 |
+| 4 IGRF removal | +1.57 | 1.20 | 1.74 |
+| 5 Heading | +1.60 | 1.21 | 1.89 |
+| 6 Sensor average | +2.24 | 1.41 | 2.92 |
+| 7 Levelling | +1.17 | 1.77 | 2.72 |
+| 8 Micro-levelling (final anomaly) | +0.99 | 2.60 | 4.81 |
+
+Up to the sensor average the two chains agree within about 1.2 nT, and the constant of about +1.6 nT
+after the IGRF step comes from the two IGRF versions. The chains separate at levelling and
+micro-levelling, where each program makes its own choices; the correlation of the final anomalies is
+0.997.
