@@ -32,6 +32,7 @@ rtp                  Reduction to Pole
 """
 
 import numpy as np
+from scipy import ndimage
 
 
 def _wavenumbers(grid_z: np.ndarray, cell_size_m: float) -> tuple:
@@ -43,12 +44,32 @@ def _wavenumbers(grid_z: np.ndarray, cell_size_m: float) -> tuple:
     return KX, KY
 
 
-def _fft_grid(grid_z: np.ndarray) -> np.ndarray:
-    """FFT of grid after filling masked/NaN values with the field mean."""
-    z = grid_z.copy()
-    if np.ma.is_masked(z):
-        z = np.where(z.mask, float(z.mean()), z.data)
-    return np.fft.fft2(np.asarray(z, dtype=float))
+def _prepare(grid_z: np.ndarray, pad_frac: float = 0.25, smooth_cells: float = 10.0) -> tuple[np.ndarray, int]:
+    """
+    Make the grid fit for the FFT: no holes and no jumps at the edges.
+
+    The FFT treats the grid as if it repeated forever. The survey area is not a rectangle, so the
+    cells without data are a problem: filling them with a constant creates a cliff at the border of
+    the survey, and the derivative of a cliff is a strong false anomaly. So:
+      1. the empty cells take the value of the nearest data cell, smoothed over `smooth_cells`
+         (only inside the empty zone, so the real data is not touched);
+      2. a margin of `pad_frac` of the grid size is added on every side, mirroring the grid, so the
+         edges of the rectangle join smoothly with their own repetition.
+    Returns (padded grid, margin in cells); crop the results with _crop.
+    """
+    z = np.ma.filled(np.ma.asarray(grid_z, dtype=float), np.nan)
+    empty = np.isnan(z)
+    if empty.any():
+        idx = ndimage.distance_transform_edt(empty, return_distances=False, return_indices=True)
+        near = z[tuple(idx)]
+        z = np.where(empty, ndimage.gaussian_filter(near, smooth_cells), near)
+    pad = int(pad_frac * max(z.shape))
+    return np.pad(z, pad, mode='reflect'), pad
+
+
+def _crop(a: np.ndarray, pad: int) -> np.ndarray:
+    """Remove the margin added by _prepare."""
+    return a[pad:-pad, pad:-pad] if pad else a
 
 
 def field_direction(
@@ -80,7 +101,7 @@ def field_direction(
 
     date = datetime(year, month, day)
     Be, Bn, Bu = ppigrf.igrf(lon, lat, alt_km, date)
-    Be, Bn, Bu = float(Be), float(Bn), float(Bu)
+    Be, Bn, Bu = (float(np.asarray(c).ravel()[0]) for c in (Be, Bn, Bu))   # ppigrf returns arrays of shape (1, 1)
 
     F   = np.sqrt(Be**2 + Bn**2 + Bu**2)
     inc = float(np.degrees(np.arcsin(-Bu / F)))  # Bu upward → -Bu downward
@@ -126,9 +147,10 @@ def compute_rtp(
     m = np.cos(I) * np.cos(D)   # North
     n = np.sin(I)                # Down
 
-    KX, KY = _wavenumbers(grid_z, cell_size_m)
+    zp, pad = _prepare(grid_z)
+    KX, KY = _wavenumbers(zp, cell_size_m)
     K      = np.sqrt(KX**2 + KY**2)
-    F_fft  = _fft_grid(grid_z)
+    F_fft  = np.fft.fft2(zp)
 
     with np.errstate(divide='ignore', invalid='ignore'):
         theta = np.where(
@@ -141,7 +163,7 @@ def compute_rtp(
     abs_sq    = np.abs(theta_sq)**2
     eps       = epsilon * np.sqrt(float(abs_sq.max()))
     rtp_fft   = F_fft * np.conj(theta_sq) / (abs_sq + eps**2)
-    rtp       = np.real(np.fft.ifft2(rtp_fft))
+    rtp       = _crop(np.real(np.fft.ifft2(rtp_fft)), pad)
     return rtp
 
 
@@ -150,6 +172,7 @@ def compute_derivatives(
     cell_size_m: float,
     inc_deg: float | None = None,
     dec_deg: float | None = None,
+    smooth_m: float = 0.0,
 ) -> dict[str, np.ndarray]:
     """
     Compute all derivative products from the gridded field.
@@ -160,6 +183,7 @@ def compute_derivatives(
     cell_size_m : grid cell size in metres
     inc_deg     : field inclination (degrees). Required for RTP; skipped if None.
     dec_deg     : field declination (degrees). Required for RTP; skipped if None.
+    smooth_m    : sigma (m) of the Gaussian low-pass applied before deriving (0 = none). The RTP is not smoothed.
 
     Returns
     -------
@@ -167,13 +191,19 @@ def compute_derivatives(
                     tilt_derivative, and rtp (if inc/dec provided).
     All arrays are 2D, same shape as grid_z, masked where grid_z is masked.
     """
-    KX, KY = _wavenumbers(grid_z, cell_size_m)
+    zp, pad = _prepare(grid_z)
+    KX, KY = _wavenumbers(zp, cell_size_m)
     K      = np.sqrt(KX**2 + KY**2)
-    F      = _fft_grid(grid_z)
+    F      = np.fft.fft2(zp)
+    if smooth_m:
+        # A derivative multiplies each wavenumber by k (or i*k): the noise between lines, which is short
+        # wavelength, grows the most. A Gaussian low-pass, exp(-(k*sigma)^2 / 2), keeps the anomalies and
+        # tames the noise before deriving (in Oasis Montaj: a "smoothing" or "upward continuation" before the filter).
+        F = F * np.exp(-0.5 * (K * smooth_m) ** 2)
 
-    dBdx = np.real(np.fft.ifft2(1j * KX * F))
-    dBdy = np.real(np.fft.ifft2(1j * KY * F))
-    dBdz = np.real(np.fft.ifft2(K * F))
+    dBdx = _crop(np.real(np.fft.ifft2(1j * KX * F)), pad)
+    dBdy = _crop(np.real(np.fft.ifft2(1j * KY * F)), pad)
+    dBdz = _crop(np.real(np.fft.ifft2(K * F)), pad)
 
     horiz = np.sqrt(dBdx**2 + dBdy**2)
     AS    = np.sqrt(dBdx**2 + dBdy**2 + dBdz**2)

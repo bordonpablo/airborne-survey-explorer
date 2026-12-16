@@ -91,8 +91,8 @@ airborne-survey-explorer/
 │       │                              step_4_line_selection (line_selection.csv: bridge M0 → M1/M2/M3, edit manually), step_5_export
 │       ├── m01_qc/                 ← step_1_scan (qc_report.csv), step_2_detail
 │       ├── m02_magnetics/          ← data/ (parquets) + one step_NN_<name>/ per correction
-│       └── m03_radiometry/         ← step_1_inspect_lines, inspect_flights, gamman_input/output
-│       (M4 not migrated yet: still writes to outputs/)
+│       ├── m03_radiometry/         ← step_1_inspect_lines, inspect_flights, gamman_input/output
+│       └── m04_gridding/           ← step_1_grid (Mag_Final.tif, grid_info.json), step_2_products (RTP, derivatives, quick-look)
 ├── src/
 │   ├── m00_preparation/
 │   ├── m01_qc/
@@ -180,7 +180,7 @@ parquets: it is a consultation step. The decision stays with the user (`selected
 - Magnetic products: RTP, analytic signal, vertical derivative, tilt derivative
 - Radiometric products: ternary map K-eTh-eU, ratios, Dose Rate
 
-**Output**: GeoTIFF grids (target: `runs/<campaign>/<run_name>/m04/`; the code still writes to `outputs/`, not migrated yet).
+**Output**: GeoTIFF grids in `runs/<campaign>/<run_name>/m04_gridding/` (`step_1_grid/`, `step_2_products/`).
 
 ### Module 5: Visualisation and export
 **Output**: maps, profiles, GeoTIFF, Shapefile, processed CSV, final report.

@@ -21,11 +21,14 @@ and one subfolder per step (numbered like the README of the module):
     ├── m02_magnetics/
     │   ├── data/<date>/flight_<N>_m02.parquet           grows column by column, step by step
     │   └── step_<NN>_<name>/               results of each correction step
-    └── m03_radiometry/
-        ├── step_1_inspect_lines/           per-line figures, summary, K/U/Th maps
-        ├── inspect_flights/                per-flight SPC figures
-        ├── gamman_input/<date>/            files to import in GammAn
-        └── gamman_output/                  GammAn results (manual)
+    ├── m03_radiometry/
+    │   ├── step_1_inspect_lines/           per-line figures, summary, K/U/Th maps
+    │   ├── inspect_flights/                per-flight SPC figures
+    │   ├── gamman_input/<date>/            files to import in GammAn
+    │   └── gamman_output/                  GammAn results (manual)
+    └── m04_gridding/
+        ├── step_1_grid/                    Mag_Final.tif (the gridded anomaly) + grid_info.json
+        └── step_2_products/                RTP, analytic signal, gradients, tilt (.tif) + quick-look map
 
 Every folder name is a constant below: renaming a step is a change in this file only.
 Campaign and run name come from config/project.yaml (campaign.name, campaign.run_name).
@@ -49,6 +52,7 @@ MODULE_DIRS = {
     'm01': 'm01_qc',
     'm02': 'm02_magnetics',
     'm03': 'm03_radiometry',
+    'm04': 'm04_gridding',
 }
 
 # Step folders. The number is the step number of the module README.
@@ -64,6 +68,8 @@ M3_INSPECT_LINES = 'step_1_inspect_lines'
 M3_INSPECT_FLIGHTS = 'inspect_flights'
 M3_GAMMAN_INPUT = 'gamman_input'
 M3_GAMMAN_OUTPUT = 'gamman_output'
+M4_GRID = 'step_1_grid'                # Mag_Final.tif + grid_info.json
+M4_PRODUCTS = 'step_2_products'        # derived products (.tif) + quick-look map
 
 
 def load_config() -> dict:
@@ -120,7 +126,7 @@ def run_dir(cfg: dict) -> Path:
 
 
 def module_dir(cfg: dict, module: str) -> Path:
-    """Folder of one module: module is 'm00', 'm01', 'm02' or 'm03' (long name on disk)."""
+    """Folder of one module: module is 'm00', 'm01', 'm02', 'm03' or 'm04' (long name on disk)."""
     return run_dir(cfg) / MODULE_DIRS[module]
 
 
@@ -179,6 +185,8 @@ if __name__ == '__main__':
         ('  M3 inspect flights', step_dir(cfg, 'm03', M3_INSPECT_FLIGHTS)),
         ('  M3 GammAn input',  step_dir(cfg, 'm03', M3_GAMMAN_INPUT)),
         ('  M3 GammAn output', step_dir(cfg, 'm03', M3_GAMMAN_OUTPUT)),
+        ('  M4 grid',         step_dir(cfg, 'm04', M4_GRID)),
+        ('  M4 products',     step_dir(cfg, 'm04', M4_PRODUCTS)),
     ]
     for label, path in rows:
         print(f"{label:<20} {path}")

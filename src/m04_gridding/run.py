@@ -6,25 +6,30 @@ interpolates to a regular grid, exports GeoTIFFs, and computes
 standard magnetic derivative products.
 
 Input:
-    data/interim/<campaign>/<run_name>/line_selection.csv
-    data/interim/<campaign>/<run_name>/m02/<date>/flight_XXXXX_m02.parquet
+    runs/<campaign>/<run_name>/m00_preparation/step_4_line_selection/line_selection.csv
+    runs/<campaign>/<run_name>/m02_magnetics/data/<date>/flight_XXXXX_m02.parquet
 
-Output (all in outputs/<campaign>/<run_name>/m04/):
-    Mag_Final.tif              : Residual Magnetic Anomaly grid
-    analytic_signal.tif        : Analytic signal amplitude
-    vertical_derivative.tif    : First vertical derivative
-    tilt_derivative.tif        : Tilt derivative (degrees)
-    Mag_Final_map.png          : Quick-look map of all products
+Output (in runs/<campaign>/<run_name>/m04_gridding/):
+    step_1_grid/Mag_Final.tif            : Residual Magnetic Anomaly grid
+    step_1_grid/grid_info.json           : parameters of the grid (cell, extent, field direction...)
+    step_2_products/rtp.tif              : Reduction to Pole
+    step_2_products/analytic_signal.tif  : Analytic signal amplitude
+    step_2_products/horizontal_gradient.tif, vertical_derivative.tif, tilt_derivative.tif
+    step_2_products/Mag_products_map.png : Quick-look map of all products
 
 Parameters from project.yaml:
-    campaign.projection        : output CRS (e.g. EPSG:32648)
+    campaign.projection        : fallback CRS (the zone is read from TestSurveyNav.csv)
+    campaign.center_area, start_date : field direction (IGRF-13) for the RTP
+    survey_design.line_spacing_m : how far from the data the grid is filled
     gridding.cell_size_m       : grid cell size in metres
-    gridding.method            : 'cubic', 'linear', or 'nearest'
+    gridding.method            : 'minimum_curvature' (default), or 'cubic', 'linear', 'nearest'
 
-Usage:
+Usage (from the project root; PROJECT_CONFIG picks another campaign):
     python -m src.m04_gridding.run
+    $env:PROJECT_CONFIG = "config/project_nisleg.yaml"; python -m src.m04_gridding.run
 """
 
+import json
 import sys
 from pathlib import Path
 
@@ -38,18 +43,15 @@ import yaml
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
 
+from src.utils import paths
 from src.utils.colormaps import SURVEY_CMAP
-from src.m04_gridding.grid import load_mag_final, reproject_to_utm, make_grid
+from src.m04_gridding.grid import (load_mag_final, reproject_to_utm, make_grid,
+                                   production_hull, inside_hull, TIE_MARGIN_M)
 from src.m04_gridding.derivatives import compute_derivatives, field_direction
 
 
-def load_config() -> dict:
-    with open(PROJECT_ROOT / 'config' / 'project.yaml') as f:
-        return yaml.safe_load(f)
-
-
-def load_line_selection(interim_root: Path) -> pd.DataFrame:
-    path = interim_root / 'line_selection.csv'
+def load_line_selection(cfg: dict) -> pd.DataFrame:
+    path = paths.line_selection_path(cfg)
     if not path.exists():
         raise FileNotFoundError(f"line_selection.csv not found: {path}")
     return pd.read_csv(path, dtype={'flight_id': str, 'line_id': int})
@@ -62,8 +64,9 @@ def write_geotiff(
     crs: str,
     nodata: float = -9999.0,
 ) -> None:
-    """Write a 2D masked array to a single-band GeoTIFF."""
-    data = np.where(np.ma.getmaskarray(grid_z), nodata, np.array(grid_z))
+    """Write a 2D masked array to a single-band GeoTIFF (rows of grid_z go from south to north)."""
+    data = np.where(np.ma.getmaskarray(grid_z), nodata, np.ma.getdata(grid_z))
+    data = np.flipud(data)                      # a GeoTIFF has the north in its first row
     transform = from_bounds(
         extent['xmin'], extent['ymin'],
         extent['xmax'], extent['ymax'],
@@ -143,37 +146,41 @@ def plot_quicklook(
 
 
 def main() -> None:
-    cfg          = load_config()
+    cfg          = paths.load_config()
     campaign     = cfg['campaign']['name']
     run_name     = cfg['campaign']['run_name']
-    projection   = cfg['campaign']['projection']
+    projection   = paths.projection(cfg)
     cell_size_m  = cfg['gridding']['cell_size_m']
-    method       = cfg['gridding'].get('method', 'cubic')
-    # scipy method mapping
-    if method == 'minimum_curvature':
-        method = 'cubic'
+    method       = cfg['gridding'].get('method', 'minimum_curvature')
+    spacing_m    = cfg['survey_design']['line_spacing_m']
 
-    interim_root = PROJECT_ROOT / 'data' / 'interim' / campaign / run_name
-    out_root     = PROJECT_ROOT / 'outputs' / campaign / run_name / 'm04'
+    grid_dir     = paths.step_dir(cfg, 'm04', paths.M4_GRID)
+    out_root     = paths.step_dir(cfg, 'm04', paths.M4_PRODUCTS)
+    grid_dir.mkdir(parents=True, exist_ok=True)
     out_root.mkdir(parents=True, exist_ok=True)
 
     print(f"Campaign   : {campaign}")
     print(f"Run        : {run_name}")
     print(f"Projection : {projection}")
     print(f"Cell size  : {cell_size_m} m")
-    print(f"Method     : {method} (scipy.griddata)")
+    print(f"Method     : {method}")
 
     # ── Load data ─────────────────────────────────────────────────────────────
-    print("\n── Loading Mag_Final from m02 parquets ─────────────────────────────")
-    line_sel = load_line_selection(interim_root)
+    print("\n── Loading Mag_Final from the M2 parquets ──────────────────────────")
+    line_sel = load_line_selection(cfg)
     selected = line_sel[line_sel['selected'] == True].copy()
-    df       = load_mag_final(selected, interim_root, col='Mag_Final')
+    df       = load_mag_final(selected, paths.m02_parquets(paths.run_dir(cfg)), col='Mag_Final')
 
     # ── Reproject and grid ────────────────────────────────────────────────────
     print("\n── Reprojecting and gridding ────────────────────────────────────────")
     east, north, values = reproject_to_utm(df, projection, col='Mag_Final')
-    grid_e, grid_n, grid_z, extent = make_grid(east, north, values,
-                                                cell_size_m, method=method)
+    # tie-line points beyond the last production line cross no production data: not gridded
+    hull = production_hull(east, north, df['line_id'].values)
+    keep = inside_hull(east, north, hull, margin_m=TIE_MARGIN_M)
+    print(f"  Dropped {int((~keep).sum()):,} tie-line points outside the production area")
+    east, north, values = east[keep], north[keep], values[keep]
+    grid_e, grid_n, grid_z, extent = make_grid(east, north, values, cell_size_m, method=method,
+                                                line_spacing_m=spacing_m, hull=hull)
 
     # ── Compute derivatives ───────────────────────────────────────────────────
     print("\n── Computing derivative products ────────────────────────────────────")
@@ -181,13 +188,20 @@ def main() -> None:
     start_date     = cfg['campaign']['start_date']   # YYYY-MM-DD
     y, mo, d       = [int(x) for x in start_date.split('-')]
     inc_deg, dec_deg = field_direction(lon_c, lat_c, 0.1, y, mo, d)
-    derivs = compute_derivatives(grid_z, cell_size_m, inc_deg, dec_deg)
+    smooth_m = 0.5 * spacing_m          # noise between lines: low-pass with sigma = half the line spacing
+    print(f"  Low-pass before deriving: sigma = {smooth_m:.0f} m (0.5 x line spacing)")
+    derivs = compute_derivatives(grid_z, cell_size_m, inc_deg, dec_deg, smooth_m=smooth_m)
 
     # ── Export GeoTIFFs ───────────────────────────────────────────────────────
     print("\n── Exporting GeoTIFFs ───────────────────────────────────────────────")
     all_grids = {'Mag_Final': grid_z, **derivs}
     for name, grid in all_grids.items():
-        write_geotiff(grid, extent, out_root / f'{name}.tif', crs=projection)
+        write_geotiff(grid, extent, (grid_dir if name == 'Mag_Final' else out_root) / f'{name}.tif', crs=projection)
+    info = dict(campaign=campaign, run_name=run_name, crs=projection, cell_size_m=cell_size_m, method=method,
+                line_spacing_m=spacing_m, derivative_smoothing_sigma_m=smooth_m, n_points=int(len(values)), inclination_deg=inc_deg, declination_deg=dec_deg,
+                igrf_date=start_date, extent=extent, shape=list(grid_z.shape),
+                products=sorted(all_grids), note='rows of the GeoTIFFs go from north to south')
+    (grid_dir / 'grid_info.json').write_text(json.dumps(info, indent=2, default=float), encoding='utf-8')
 
     # ── Quick-look map ────────────────────────────────────────────────────────
     print("\n── Quick-look map ───────────────────────────────────────────────────")
@@ -196,10 +210,10 @@ def main() -> None:
     sep = '─' * 55
     print(f"\n{sep}")
     print(f"  M4 complete.")
-    print(f"  Output: outputs/{campaign}/{run_name}/m04/")
-    print(f"  GeoTIFFs: Mag_Final.tif, rtp.tif")
-    print(f"            analytic_signal.tif, horizontal_gradient.tif")
-    print(f"            vertical_derivative.tif, tilt_derivative.tif")
+    print(f"  Output: {paths.module_dir(cfg, 'm04').relative_to(PROJECT_ROOT)}")
+    print(f"  step_1_grid    : Mag_Final.tif, grid_info.json")
+    print(f"  step_2_products: rtp.tif, analytic_signal.tif, horizontal_gradient.tif,")
+    print(f"                   vertical_derivative.tif, tilt_derivative.tif, Mag_products_map.png")
     print(f"{sep}")
 
 
