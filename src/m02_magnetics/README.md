@@ -120,7 +120,6 @@ Settings in `project.yaml`:
 
 - `IGRF`: main field of the model at the sample (nT).
 - `Mag1_IGRF` / `Mag2_IGRF`: `Mag1_Diurnal` / `Mag2_Diurnal` - `IGRF`, the residual anomaly.
-- The reference processing adds a constant of +55 nT after this step to centre the anomaly; we do not (see the README of `step_04_igrf/`).
 
 ---
 
@@ -136,8 +135,7 @@ Settings in `project.yaml`:
 
 How it works: each line is classified E or W by its mean `Yaw`. The bias of each sensor is
 `(mean_E - mean_W) / 2`, subtracted on E samples and added on W samples. N-S lines are not corrected.
-It assumes the geology is the same on average for E and W lines. The 55 nT constant cancels in the difference.
-
+It assumes the geology is the same on average for E and W lines.
 ---
 
 ## Step 6: Sensor average
@@ -152,6 +150,17 @@ It assumes the geology is the same on average for E and W lines. The 55 nT const
 
 `Mag_IGRF_head` is the mean of both sensors, or only the quieter one if the other is clearly noisier
 (more than twice the noise, measured with the fourth difference). `sensor_used` records the choice per flight.
+
+The rule is optional and set in `config/project.yaml`, key `magnetics.sensor_average` (default `auto`):
+
+| Value | Result |
+|---|---|
+| `auto` | mean of both, or only the quieter sensor if the other has more than twice its noise |
+| `always` | mean of both sensors in every flight |
+| `mag1` / `mag2` | that sensor only |
+
+To change it, edit the key and re-run from this step (it also needs steps 7 and 8, which depend on it):
+`python -m src.m02_magnetics.run --steps 6,7,8`.
 
 ---
 
@@ -179,8 +188,10 @@ It needs the tie lines. Where they are missing, the line stays unlevelled.
 | Adds | `Mag_Final` (the residual magnetic anomaly) |
 | Output | `step_08_microlevelling/`: map, GeoPackage. Also the consolidated `campaign_m02.gpkg` and campaign map |
 
-The along-line smooth of each line is compared with its two neighbours and the difference is subtracted
-(cutoff 4 x `line_spacing_m`).
+Each production line is compared with its two neighbours. The difference is limited to +-k robust sigmas
+(`magnetics.microlevel_clip_sigma` in `project.yaml`, default 3, 0 = off), smoothed along the line
+(cutoff 4 x `line_spacing_m`) and subtracted. The limit keeps real geology, which is larger than its
+neighbours, from being removed as stripes. Tie lines are not changed.
 
 ---
 

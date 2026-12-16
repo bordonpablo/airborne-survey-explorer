@@ -726,7 +726,7 @@ def main(target_date: str | None = None, steps: set[int] | None = None) -> None:
                 print(f"  Skipping {date}/flight_{fid}: Mag1_IGRF_head not found, run step 5 first")
                 continue
 
-            df_out = apply_sensor_average(df_full)
+            df_out = apply_sensor_average(df_full, mode=cfg['magnetics'].get('sensor_average', 'auto'))
             df_out.to_parquet(pq, index=False)
             print(f"  Updated: {pq.relative_to(PROJECT_ROOT)}")
 
@@ -795,7 +795,8 @@ def main(target_date: str | None = None, steps: set[int] | None = None) -> None:
                 print("  Mag_IGRF_head_level not found: run step 7 first.")
             else:
                 line_spacing_m = cfg['survey_design']['line_spacing_m']
-                df_corrected   = apply_microlevelling(df_all_ml, line_spacing_m)
+                clip_sigma     = cfg['magnetics'].get('microlevel_clip_sigma', 3.0)   # project.yaml, optional
+                df_corrected   = apply_microlevelling(df_all_ml, line_spacing_m, clip_sigma=clip_sigma)
 
                 # Write Mag_Final back to each flight parquet
                 for (fid, lid), seg in df_corrected.groupby(['flight_id', 'line_id']):

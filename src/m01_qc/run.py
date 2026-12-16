@@ -47,6 +47,7 @@ from src.m00_preparation.read_survey_nav import read_survey_nav, read_survey_thr
 from src.m01_qc.metrics import run_qc, DEFAULT_MAX_OUTSIDE_PCT
 from src.m01_qc.viz import detail_figure, _channel_status
 from src.m01_qc.detail_notes import write_detail_readme
+from src.m01_qc.flying_height import compute_height_report, print_summary, height_map
 
 
 def load_config() -> dict:
@@ -204,12 +205,25 @@ def main(
     print(f"\n  {n_pass} / {len(qc_df)} lines pass all QC checks.")
     print(f"{'─'*60}\n")
 
+    # Flying height (informative, not part of pass/fail): columns added to the report, crossings and map
+    print("Computing flying height QC...")
+    height_line, height_cross, height_pts = compute_height_report(selected, parquet_root, proj)
+    print_summary(height_line, height_cross)
+    if not height_line.empty:
+        qc_df = qc_df.merge(height_line, on=['date', 'flight_id', 'line_id'], how='left')
+
     # Save report
     scope = '_'.join(filter(None, [target_date, target_flight, 'qc_report']))
     report_path = scan_root / f"{scope}.csv"
     report_path.parent.mkdir(parents=True, exist_ok=True)
     qc_df.to_csv(report_path, index=False)
     print(f"  Report saved: {report_path}")
+
+    height_prefix = '_'.join(filter(None, [target_date, target_flight, 'height']))
+    if len(height_cross):
+        height_cross.round(2).to_csv(scan_root / f"{height_prefix}_crossings.csv", index=False)
+        print(f"  Crossings saved: {scan_root / f'{height_prefix}_crossings.csv'}")
+    height_map(height_pts, height_cross, scan_root / f"{height_prefix}_map.png", title=f"{campaign} | {run_name}")
 
 
 

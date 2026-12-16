@@ -19,6 +19,12 @@ magnetics:
   base_station_use: "raw"            # base station curve the correction uses: "raw" or "filtered"
   base_filter_window_s: 30           # moving-average window (s) of the filtered curve
   igrf_model: "IGRF-13"
+  sensor_average: "auto"             # optional (default "auto"). How step 6 combines the two magnetometers:
+                                      #   "auto"   : mean of both, or only the quieter one if the other has more than twice its noise
+                                      #   "always" : mean of both sensors, always (what the Nisleg specialist does)
+                                      #   "mag1" / "mag2" : that sensor only
+  microlevel_clip_sigma: 3           # optional (default 3). Step 8: the difference to the neighbouring lines is limited to +-k robust sigmas
+                                      # before smoothing, so real geology is not removed as stripes. 0 turns the limit off.
   # M2 only. This is the NISLEG supplement table: it does not belong to this campaign.
   # M0 and M1 do not read it; before M2, build a Mandalgobi one or point to an empty table.
   base_station_supplement: "data/reference/Nisleg/base_station_supplement.csv"

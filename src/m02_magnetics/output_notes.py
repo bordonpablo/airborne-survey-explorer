@@ -76,15 +76,10 @@ sample's position, height and date: `Mag_IGRF = Mag_Diurnal - IGRF`.
 | `step_04_igrf.gpkg` | The same two columns as point layers. |
 
 Notes
-- **+55 nT constant of the reference processing.** The reference specialist's `Mag1_IGRF` is
-  `Mag1_Diurnal - IGRF + 55.000 nT` (a fixed constant added after the removal to centre the
-  anomaly around zero). We do NOT add it, so our `Mag_IGRF` columns are about 55 nT lower than
-  his. When comparing, subtract that constant from his values (or add it to ours).
 - The model must be the one in `project.yaml`: without a coefficient file `ppigrf` evaluates its
   newest model, which differs by tens of nT. The code selects it explicitly.
-- A small constant difference to the specialist remains after that (see
-  `runs/<campaign>/reference_specialist/README.md`); it is not confirmed whether it is a height
-  reference.
+- If the campaign has a specialist delivery, the comparison with it is in
+  `runs/<campaign>/reference_specialist/README.md`.
 
 """ + _MAP_NOTE + "\n" + _GPKG_NOTE + "\n",
 
@@ -121,8 +116,6 @@ in a flight, only the quieter one is used; otherwise the mean of the two.
 
 Notes
 - `sensor_used` in the parquet says per flight which option was taken: `Mag1`, `Mag2` or `avg`.
-- The residual field still carries the +55 nT difference to the reference specialist's values
-  (see the step 4 README).
 
 """ + _MAP_NOTE + "\n" + _GPKG_NOTE + "\n",
 
@@ -156,8 +149,9 @@ The result is the final column `Mag_Final`.
 | `step_08_microlevelling.gpkg` | The same two columns as point layers. |
 
 Notes
-- `Mag_Final` is the residual magnetic anomaly of module 2, without the +55 nT constant of the
-  reference processing (see the step 4 README).
+- `Mag_Final` is the residual magnetic anomaly of module 2.
+- Only production (E-W) lines are micro-levelled, and only production lines are used as neighbours.
+  Tie lines (N-S) keep their levelled value (`Mag_Final` = `Mag_IGRF_head_level`).
 - The cutoff is 4 × the line spacing in `project.yaml` (`line_spacing_m`).
 - Micro-levelling can remove real geology that is elongated across the lines: compare the two
   maps before trusting fine detail.

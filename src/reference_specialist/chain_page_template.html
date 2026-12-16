@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resultados: campaña Nisleg 2022</title>
+<style>
+:root{--ink:#1f2328;--muted:#5b646d;--line:#d9dde1;--bg:#fbfbf9;--card:#ffffff;--accent:#33506b;--accent-soft:#e8edf2}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif}
+header.top{position:sticky;top:0;z-index:10;background:rgba(251,251,249,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(4px)}
+header.top .in{max-width:1180px;margin:0 auto;padding:10px 24px;display:flex;gap:22px;align-items:center;flex-wrap:wrap;font-size:14px}
+header.top a{color:var(--muted);text-decoration:none}
+header.top a:hover{color:var(--accent)}
+header.top .sp{flex:1}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#fff}
+.seg button{border:0;background:#fff;padding:5px 12px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--accent);color:#fff}
+main{max-width:1180px;margin:0 auto;padding:0 24px 80px}
+h1{font-size:30px;line-height:1.25;font-weight:600;margin:44px 0 6px;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:17px;margin:0 0 18px}
+h2{font-size:21px;font-weight:600;margin:0 0 4px}
+section{padding:38px 0 6px;border-top:1px solid var(--line);margin-top:38px}
+section.first{border-top:0;margin-top:0;padding-top:6px}
+.lead{max-width:780px;color:#2f363d}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+code,.mono{font-family:Consolas,"Cascadia Mono",monospace;font-size:.88em}
+
+/* flow (section 1) */
+.flowhead{font-size:12px;color:var(--muted);margin:22px 0 8px;letter-spacing:.03em}
+.states{display:grid;grid-template-columns:repeat(8,1fr)}
+.snode{position:relative;padding:0 15px}
+.snode .thumb{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:3px;cursor:pointer}
+.snode .thumb:hover{border-color:#9aa6b2}
+.snode canvas{display:block;width:100%;height:auto}
+.snode .nm{font-size:12px;line-height:1.3;margin-top:5px;text-align:center;font-weight:600}
+.snode .col{font-size:10.5px;color:var(--muted);text-align:center}
+.hbar{height:7px;margin-top:5px;border:1px solid var(--line)}
+.hlab{position:relative;height:12px;font-size:10px;color:var(--muted);margin-top:1px}.hlab span{position:absolute;white-space:nowrap}
+.chainwrap{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 0 0}
+.chainwrap svg{cursor:pointer}
+.arr{position:absolute;right:-17px;top:34%;width:34px;text-align:center;z-index:2;line-height:1}
+.arr b{display:inline-block;width:20px;height:20px;line-height:20px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px}
+.arr i{display:block;font-style:normal;color:var(--accent);font-size:17px;margin-top:2px}
+.arr.sel b{outline:3px solid var(--accent-soft)}
+.corrs{display:grid;grid-template-columns:repeat(7,1fr);width:87.5%;margin-left:6.25%;margin-top:6px}
+.ccard{padding:0 4px}
+.ccard .in{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 6px 6px;cursor:pointer;height:100%}
+.ccard .in:hover{border-color:#9aa6b2}
+.ccard.sel .in{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.ccard h4{margin:0 0 2px;font-size:12px;line-height:1.25;font-weight:600}
+.ccard h4 span{display:inline-block;background:var(--accent);color:#fff;border-radius:50%;width:17px;height:17px;line-height:17px;text-align:center;font-size:10px;margin-right:4px}
+.ccard .p95{font-size:12px;margin-top:3px}
+.ccard .p95 small{display:block;color:var(--muted);font-size:10.5px;line-height:1.25}
+.bar{height:6px;background:#eceff2;border-radius:3px;margin:5px 0 0;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:3px}
+svg.plot{width:100%;height:auto;display:block}
+svg.plot text{font-family:"Segoe UI",system-ui,sans-serif;fill:#5b646d}
+
+/* maps */
+.maps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:18px}
+.maps.two{grid-template-columns:repeat(2,1fr)}
+.mapbox{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 10px 8px}
+.maptitle{font-size:13px;font-weight:600;margin-bottom:6px;min-height:20px}
+.maptitle span{font-weight:400;color:var(--muted)}
+.mapbody{display:flex;gap:6px;align-items:stretch}
+.mapbody canvas{min-width:0;height:auto;display:block;align-self:flex-start;width:calc(100% - 58px);cursor:crosshair}
+.cbar{width:52px;display:flex;flex-direction:column;font-size:10.5px;color:var(--muted)}
+.cbar .u{font-size:10.5px;margin-bottom:3px}
+.cbar .row{display:flex;gap:4px;flex:1;min-height:0}
+.cbar .g{width:9px;border:1px solid var(--line)}
+.cbar .l{position:relative;flex:1}
+.cbar .l span{position:absolute;left:0;transform:translateY(50%);line-height:1;white-space:nowrap}
+.cap{font-size:13px;color:#3b434b;margin:8px 2px 0;line-height:1.5}
+.cap b{font-weight:600}
+.readout{font-size:12.5px;color:var(--muted);height:20px;margin-top:8px;font-family:Consolas,monospace}
+.ctrl{display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap;margin-top:16px;font-size:13.5px;color:var(--muted)}
+.help{font-size:13px;color:var(--muted);margin:6px 0 0;max-width:900px}
+.help b{color:var(--ink);font-weight:600}
+
+/* detail text */
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:28px 44px;margin-top:26px}
+.blk h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;margin:0 0 4px}
+.blk p{margin:0 0 8px}
+.nav{display:flex;gap:8px;margin:14px 0 0}
+.btn{border:1px solid var(--line);background:#fff;border-radius:6px;padding:5px 14px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer}
+.btn:hover{border-color:#9aa6b2}
+.btn:disabled{opacity:.45;cursor:default}
+.statlist{font-size:13.5px;margin:0;padding:0;list-style:none}
+.statlist li{margin:0 0 9px;line-height:1.45}
+.statlist b{font-weight:600}
+.statlist .big{display:block;font-size:20px;font-weight:600;color:var(--accent)}
+
+/* builder */
+.tog{display:flex;gap:8px 20px;flex-wrap:wrap;margin-top:16px}
+.tog label{display:flex;gap:7px;align-items:center;font-size:14px;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 11px}
+.tog label.on{border-color:var(--accent);background:var(--accent-soft)}
+.tog input{accent-color:var(--accent)}
+.tog small{color:var(--muted)}
+.metric{font-size:14px;margin-top:12px}
+
+/* table */
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:16px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.row{cursor:pointer}
+tr.row:hover td{background:#f3f5f7}
+td .bar{margin:0;min-width:120px}
+ul.notes{padding-left:20px;margin:12px 0 0}
+ul.notes li{margin:0 0 8px}
+footer{margin-top:50px;border-top:1px solid var(--line);padding-top:16px;color:var(--muted);font-size:13px}
+.chips{display:flex;align-items:stretch;flex-wrap:wrap;gap:6px 0;margin-top:14px}
+.chip{flex:1 1 120px;border:1px solid;border-radius:8px;padding:8px 10px;min-width:120px}
+.chip b{display:block;font-size:13.5px}.chip small{display:block;font-size:12px;color:var(--muted);line-height:1.3;margin-top:2px}
+.chip.sys{background:#f0f7f2;border-color:#9cc3aa}.chip.mid{background:#f4f6f8;border-color:#c3cbd2}.chip.free{background:#fbf5e8;border-color:#dcc08a}
+.chips .arw{align-self:center;color:var(--muted);padding:0 5px}
+.leg{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px;font-size:13px}
+.leg div{border-left:4px solid;padding:2px 10px}
+.leg .sys{border-color:#9cc3aa}.leg .mid{border-color:#c3cbd2}.leg .free{border-color:#dcc08a}
+.stepper{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
+.stp{border:1px solid var(--line);background:#fff;border-radius:16px;padding:3px 12px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.stp b{color:var(--accent)}.stp.on{background:var(--accent);color:#fff;border-color:var(--accent)}.stp.on b{color:#fff}
+.phase{font-size:12px;letter-spacing:.1em;color:var(--accent);font-weight:600;margin:30px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+.theory{display:grid;grid-template-columns:1fr 1.25fr;gap:26px;align-items:center}
+.theory ul{margin:0;padding-left:20px}.theory li{margin:0 0 8px;font-size:16px}
+.fig{background:#fff;border:1px solid var(--line);border-radius:6px;padding:6px}
+.deep .fig{max-width:560px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.two .rd{margin-top:0}
+.know{border:1px solid var(--line);background:#fff;border-radius:6px;padding:10px 16px 6px}
+.know h3,.note h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;margin:0 0 4px}
+.know ul{margin:4px 0;padding-left:20px}.know li{margin:0 0 6px;font-size:14.5px}
+.note{border-left:4px solid var(--accent);background:#f4f7fa;border-radius:0 6px 6px 0;padding:8px 16px 4px;font-size:14.5px}
+.note p{margin:0 0 6px}
+.sizeline{font-size:15.5px;margin:0 0 4px;max-width:900px}
+.kind{display:inline-block;font-size:12px;border:1px solid;border-radius:11px;padding:1px 10px;margin-top:6px}
+.kind.sys{color:#2f6b45;border-color:#9cc3aa;background:#f0f7f2}
+.kind.mid{color:#4a5560;border-color:#c3cbd2;background:#f4f6f8}
+.kind.free{color:#8a5a12;border-color:#dcc08a;background:#fbf5e8}
+.rd{margin-top:22px;border-left:4px solid #d9a441;background:#fdf6e6;border-radius:0 6px 6px 0;padding:10px 16px 8px}
+.rd h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#8a5a12;font-weight:600;margin:0 0 4px}
+.rd p,.rd li{margin:0 0 6px;font-size:14.5px}
+.rd ul{margin:4px 0 4px;padding-left:20px}
+.deep{margin-top:22px;border:1px solid var(--line);background:#fff;border-radius:6px;padding:4px 18px 10px}
+.deep summary{cursor:pointer;font-weight:600;padding:10px 0;font-size:15px}
+.deep h4{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);margin:16px 0 3px}
+.deep p{margin:0 0 8px;font-size:15px;max-width:900px}
+.deep .eq{font-family:Consolas,monospace;background:#f4f6f8;border:1px solid var(--line);border-radius:4px;padding:8px 12px;font-size:13.5px;margin:6px 0 10px;max-width:900px}
+.grp{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px}
+.grp>div{border:1px solid var(--line);background:#fff;border-radius:6px;padding:12px 16px}
+.grp h3{margin:0 0 4px;font-size:15px}
+.grp p{margin:0 0 6px;font-size:14px}
+.legend{display:inline-block;border-left:4px solid #d9a441;background:#fdf6e6;padding:2px 10px;font-size:13px;border-radius:0 4px 4px 0}
+@media (max-width:1000px){.theory,.two,.leg{grid-template-columns:1fr}.grp{grid-template-columns:1fr}.maps,.maps.two,.cols{grid-template-columns:1fr}.states{grid-template-columns:repeat(4,1fr);row-gap:20px}.corrs{grid-template-columns:repeat(4,1fr);width:100%;margin-left:0;row-gap:10px}.arr{display:none}}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="in">
+  <strong>Cadena de corrección</strong>
+  <a href="#antes">Antes de empezar</a><a href="#cadena">La cadena</a><a href="#paso">Un paso en detalle</a><a href="#armar">Armá el mapa</a><a href="#magnitudes">Magnitudes</a><a href="#limites">Límites</a><a href="#anexo">Anexo</a>
+  <span class="sp"></span>
+  <span style="display:inline-flex;gap:10px;align-items:center;white-space:nowrap"><span class="muted">Escala de los mapas</span><span class="seg" id="stSeg"><button data-v="real" class="on">Valores reales</button><button data-v="own">Propia (sin mediana)</button><button data-v="common">Común (sin mediana)</button><button data-v="full">Rango completo (sin mediana)</button></span></span>
+  <span class="muted">Sensor</span>
+  <span class="seg" id="sensorSeg"><button data-s="1" class="on">Mag1</button><button data-s="2">Mag2</button></span>
+</div></header>
+
+<main>
+<h1>Resultados: campaña Nisleg 2022</h1>
+<p class="sub" id="subtitle"></p>
+<p class="small muted">La teoría de cada corrección está en la <a href="../../../src/reference_specialist/theory_deck.html" target="_blank">presentación</a>.</p>
+
+<section class="first" id="antes">
+  <h2>Antes de empezar: qué tipo de corrección es cada una</h2>
+  <div class="chips">
+    <div class="chip mid"><b>1 Compensación</b><small>coeficientes de calibración</small></div><span class="arw">→</span>
+    <div class="chip sys"><b>2 Diurna</b><small>medida de la estación base</small></div><span class="arw">→</span>
+    <div class="chip sys"><b>3 IGRF</b><small>modelo publicado</small></div><span class="arw">→</span>
+    <div class="chip mid"><b>4 Rumbo</b><small>estimado de los datos</small></div><span class="arw">→</span>
+    <div class="chip free"><b>5 Promedio</b><small>regla elegida</small></div><span class="arw">→</span>
+    <div class="chip free"><b>6 Nivelación</b><small>cruces con tie lines</small></div><span class="arw">→</span>
+    <div class="chip free"><b>7 Micronivelación</b><small>filtro elegido</small></div>
+  </div>
+  <div class="leg">
+    <div class="sys"><b>Respuesta bastante única.</b> Hay una medida o un modelo que dice cuánto restar: dos personas llegan casi a lo mismo.</div>
+    <div class="mid"><b>Depende de una calibración o estimación.</b> Hay una física detrás, pero el resultado depende de qué tan buena sea.</div>
+    <div class="free"><b>Libertad de método.</b> No hay un modelo único: dos personas razonables llegan a resultados distintos.</div>
+  </div>
+  <p class="lead" style="margin-top:14px"><b>El especialista es una referencia, no la verdad.</b> Una diferencia con él no prueba que el nuestro esté mal. En los pasos de libertad de método lo que importa es explicar la diferencia y decidir con criterio.</p>
+  <p class="small muted">Todas las notas del readme del especialista, juntas, están en el anexo.</p>
+</section>
+
+<section id="cadena">
+  <h2>1. La cadena, paso a paso</h2>
+  <p class="muted" style="margin:0;max-width:860px">Arriba, el <b>estado de los datos</b> tras cada paso. Abajo, <b>cuánto cambia el dato en cada paso</b>: una barra por paso, tanto más larga cuanto más cambia. Haz clic en un mapa o en una barra para abrir el paso.</p>
+  <div class="flowhead" id="flowhead"></div>
+  <div class="states" id="states"></div>
+  <div class="flowhead" style="margin-top:14px">CUÁNTO CAMBIA EL DATO EN CADA PASO (nT)</div>
+  <div class="chainwrap"><div id="chainPlot"></div></div>
+  <ul class="notes" style="margin-top:8px">
+    <li><b>Tamaño (barra, «p95»)</b>: de todos los puntos, el 95 % cambia en este paso menos que ese valor, sin contar el signo. Dice cuánto se mueve el dato.</li>
+    <li><b>Cambio medio (a la derecha, con signo)</b>: el promedio de (salida − entrada). Unos puntos suben y otros bajan, así que puede ser mucho menor que el tamaño, o incluso cero.</li>
+    <li id="chainEx"></li>
+    <li>La barra del paso 3 (IGRF) está cortada: su valor real figura dentro de la barra y, dibujado completo, aplastaría a las demás. El color de la barra es el tipo de corrección de «Antes de empezar».</li>
+    <li>Los <b>valores</b> de los datos en cada paso (media, mediana, mínimo, máximo) están en la sección 4.</li>
+  </ul>
+</section>
+
+<section id="paso">
+  <h2 id="detTitle"></h2>
+  <div class="stepper" id="stepper"></div>
+  <div class="muted small" id="detSub"></div><div id="detKind"></div><div id="plainBox"></div>
+
+  <p class="small" id="theoryLink" style="margin:10px 0 0"></p>
+
+  <p class="sizeline" id="sizeLine"></p>
+  <div class="ctrl" style="margin-top:0"><span>Escala de los mapas antes y después</span><span class="seg" id="stSeg2"><button data-v="real" class="on">Valores reales (cada mapa con su escala)</button><button data-v="own">Propia (sin mediana)</button><button data-v="common">Común (sin mediana)</button><button data-v="full">Rango completo (sin mediana)</button></span></div>
+  <div class="maps">
+    <div><div class="mapbox"><div class="maptitle" id="t0"></div><div id="m0"></div></div><div class="cap" id="c0"></div></div>
+    <div><div class="mapbox"><div class="maptitle" id="t1"></div><div id="m1"></div></div><div class="cap" id="c1"></div></div>
+    <div><div class="mapbox"><div class="maptitle" id="t2"></div><div id="m2"></div></div><div class="cap" id="c2"></div></div>
+  </div>
+  <div class="readout" id="readout">Pasa el cursor sobre un mapa para leer el valor y la posición.</div>
+  <div class="ctrl">
+    <span>Escala de la corrección</span><span class="seg" id="coSeg"><button data-v="own" class="on">Propia</button><button data-v="1">±1 nT</button><button data-v="5">±5 nT</button><button data-v="20">±20 nT</button></span>
+  </div>
+  <details class="deep" style="margin-top:8px"><summary>Cómo leer las escalas de los mapas</summary>
+    <p><b>Mapas de estado</b> (selector de la cabecera): <b>Común</b>, el mismo rango para todos (±87 nT, el que contiene al 98 % del área), para poder compararlos; <b>Rango completo</b>, del mínimo al máximo real, como el mapa de Surfer; <b>Propia</b>, cada mapa estira sus colores (se ve mejor el patrón, no se comparan amplitudes).</p>
+    <p><b>Valores reales</b>: los datos tal cual, sin quitar nada, cada mapa con su propia escala (la barra de colores muestra nT reales).</p>
+    <p><b>Por qué en los otros modos se quita la mediana.</b> Los tres primeros estados valen ~59 000 nT (campo total) y los siguientes unos pocos cientos (anomalía): en una misma escala los primeros serían un solo color. Además el nivel absoluto depende de constantes elegidas (el 59 150 de la diurna, el +55 del IGRF), que no dicen nada de la geología. Quitar la mediana deja ver el patrón y cuánto varía el dato; «Valores reales» muestra el nivel.</p>
+    <p><b>Escala de la corrección:</b> propia ajusta a ese paso; ±1, ±5, ±20 nT permiten comparar pasos entre sí.</p></details>
+  <div class="maps" style="margin-top:18px">
+    <div class="mapbox"><div class="maptitle">Histograma de la corrección</div><div id="histBig"></div><div class="cap" id="ch"></div></div>
+    <div class="mapbox"><div class="maptitle" id="scTitle">Dispersión: antes contra después</div><div id="scBig"></div><div class="cap" id="cs"></div></div>
+    <div class="mapbox"><div class="maptitle">Los números</div><ul class="statlist" id="statlist"></ul></div>
+  </div>
+  <div class="two" style="margin-top:18px"><div id="watchBox"></div><div id="oursBox"></div></div>
+</section>
+
+<section id="armar">
+  <h2>3. Armá el mapa activando las correcciones</h2>
+  <p class="lead">La cadena es acumulativa: el mapa final es el dato crudo más la suma de todas las correcciones (se comprobó sobre los datos). Activá y desactivá cada una para ver qué aporta. A la derecha se ve lo que falta respecto del mapa final del especialista (con todas activas no falta nada). Para ver el efecto, probá desactivar solo la nivelación o la micronivelación, o dejar activas solo las tres primeras. Las correcciones pequeñas casi no se notan en la escala del campo: cambiá a «Propia» o mirá el mapa de la derecha.</p>
+  <div class="tog" id="tog"></div>
+  <div class="ctrl"><span>Escala del mapa resultante</span><span class="seg" id="bSeg"><button data-v="common" class="on">Común (campo)</button><button data-v="own">Propia</button></span>
+    <button class="btn" id="all">Activar todas</button><button class="btn" id="none">Desactivar todas</button></div>
+  <div class="maps two">
+    <div class="mapbox"><div class="maptitle" id="bt0"></div><div id="bm0"></div></div>
+    <div class="mapbox"><div class="maptitle" id="bt1"></div><div id="bm1"></div></div>
+  </div>
+  <div class="metric" id="metric"></div>
+  <p class="muted small">Todos los mapas están centrados (se resta su mediana): lo que importa es el patrón y la amplitud, no la constante. Por eso la compensación o la diurna, con valores medios de pocos nT, se ven como patrones y no como un cambio de nivel.</p>
+</section>
+
+<section id="magnitudes">
+  <h2>4. Órdenes de magnitud, corrección por corrección</h2>
+  <h3 style="margin:14px 0 4px">A. Valores de los datos tras cada paso (nT, sin quitar nada)</h3>
+  <p class="muted small" style="max-width:900px">Se toma cada columna de <span class="mono">magnetics.dat</span> tal cual y se calcula su media, mediana, mínimo, máximo y desviación, sobre los <span id="valN"></span> puntos que tienen las 13 columnas (los mismos en todas las filas, así que las filas son comparables). La última columna es lo que cambió la media respecto de la fila anterior.</p>
+  <table id="tblv"></table>
+  <p class="muted small" id="valNote"></p>
+  <h3 style="margin:22px 0 4px">B. Cuánto cambia cada paso (salida menos entrada)</h3>
+  <p class="lead">Para cada paso se calcula, en cada punto, <b>salida menos entrada</b>. <b>Media</b>: promedio de esos cambios con signo. <b>Desviación</b>: cuánto varían de un punto a otro. <b>p95</b>: el 95 % de los puntos cambia menos que ese valor (en valor absoluto). Hacé clic en una fila para abrir el paso.</p>
+  <table id="tbl"></table>
+  <p class="muted small" id="tblNote"></p>
+</section>
+
+<section id="limites">
+  <h2>5. Lo que hay que tener presente</h2>
+  <ul class="notes">
+    <li><b>Lo que el especialista documenta y lo que no.</b> Su readme dice que usó técnicas estándar de la industria, que no hizo vuelo en trébol (cloverleaf) y que los coeficientes de compensación antiguos no se ajustan del todo a esta zona y que introdujo líneas de control artificiales en el este, donde faltan las reales. No describe los algoritmos de rumbo, nivelación ni micronivelación: lo que se dice de ellos aquí sale de los datos, y se marca como hipótesis cuando lo es.</li>
+    <li><b>Una constante de +55 nT sin explicar.</b> En la columna <span class="mono">Mag1_IGRF</span> hay una constante de exactamente 55 nT sumada al restar el IGRF (mismo valor en los dos sensores, en todos los vuelos y en todas las líneas). Su readme no la menciona. Una hipótesis es que centra la anomalía cerca de cero; no está confirmado.</li>
+    <li><b>Las alturas de vuelo no son iguales.</b> El terreno ondula unos 600 m y hubo viento y turbulencia: entre líneas vecinas y en los cruces con las líneas de control hay diferencias de altura. Donde el campo tiene gradiente fuerte (sobre las anomalías), esa diferencia produce una diferencia de lectura que la nivelación no puede distinguir de un desnivel de la línea. Donde el campo es tranquilo el efecto es despreciable. El propio especialista avisa de que quedan artefactos.</li>
+    <li><b>Mapas rellenos.</b> Los mapas de esta página promedian los puntos en celdas de <span id="cellTxt"></span> m e interpolan entre líneas, solo hasta <span id="fillTxt"></span> m de un dato. Entre líneas el valor es interpolado, no medido. No es la grilla final del proyecto. Los histogramas, la dispersión y los números salen de los puntos, no de los mapas.</li>
+    <li><b>Después de la cadena.</b> Los productos derivados (TMI, primera derivada vertical, señal analítica, inclinación, reducción al polo) se calculan a partir de la grilla del dato final. No están en esta página.</li>
+  </ul>
+</section>
+
+<section id="anexo">
+  <h2>Anexo: lo que dice el readme del especialista</h2>
+  <p class="muted" style="margin:0;max-width:860px">Resumen en viñetas de las notas de su readme sobre el procesamiento magnético, sin agregar interpretación. Texto original: <span class="mono">data/reference/Nisleg/Readme_Especialista_02.txt</span>.</p>
+  <ul class="notes">
+    <li>Geointrepid procesó los datos magnéticos crudos hasta datos de línea finales y grillas con «técnicas estándar de la industria». Todo en WGS84 / UTM 48N.</li>
+    <li>Hay dos magnetómetros, en cápsulas en las puntas de las alas.</li>
+    <li>Los datos crudos se compensan en tiempo real. La compensación en tiempo real aplica un filtro pasa bajos corto.</li>
+    <li>Los datos compensados se corrigen por variación diurna y se les resta el IGRF.</li>
+    <li><b>Variación diurna:</b> un magnetómetro estático registra la variación del campo. Los datos crudos de la estación base se filtran para no trasladar su ruido a los datos de producción. Valor base usado: 59 150 nT.</li>
+    <li><b>IGRF:</b> se calcula para el tiempo y la posición de cada dato.</li>
+    <li><b>Rumbo:</b> no hubo vuelo en trébol para establecer la corrección. Los coeficientes de compensación antiguos no se ajustan a la zona actual, lo que produce efectos de rumbo distintos en cada sensor. El efecto para la dirección de las líneas de producción se estimó empíricamente; para la dirección de las tie lines no se pudo establecer ningún efecto.
+      <table style="max-width:420px"><tr><th></th><th class="n">Norte</th><th class="n">Oeste</th><th class="n">Sur</th><th class="n">Este</th></tr>
+      <tr><td>Mag1 (nT)</td><td class="n">0,0</td><td class="n">0,5</td><td class="n">0,0</td><td class="n">−0,5</td></tr>
+      <tr><td>Mag2 (nT)</td><td class="n">0,0</td><td class="n">1,7</td><td class="n">0,0</td><td class="n">−1,7</td></tr></table></li>
+    <li>Los datos con rumbo corregido de ambos sensores se promedian.</li>
+    <li>El promedio se nivela con tie lines y se microniveló para producir el dato magnético final.</li>
+    <li><b>Tie lines artificiales:</b> faltan 5 tie lines, todas en el borde este. Corregir con la tie line existente más al este haría que el resto de cada línea «latigueara» y produciría grandes artefactos. Para evitarlo se introdujeron tie lines artificiales, generadas desde el plan de vuelo con una separación de puntos similar a la de los datos de 10 Hz (magnéticos) y 1 Hz (radiometría). Los datos corregidos se microniveló (sin nivelar con tie lines), las grillas microniveladas se remuestrearon sobre las tie lines artificiales, y después los datos se nivelaron con las tie lines originales más las artificiales. Dice que el procedimiento funcionó razonablemente bien, pero que pueden quedar artefactos paralelos a las líneas.</li>
+    <li><b>Grillado:</b> todos los datos magnéticos de línea se grillan a celdas de 50 m con una técnica de spline bicúbico.</li>
+    <li><b>Productos entregados</b> (a partir del TMI): primera derivada vertical, señal analítica, derivada de inclinación (tilt), reducción al polo (RTP) y la primera derivada vertical y el tilt del RTP.</li>
+  </ul>
+</section>
+
+<footer>Fuente: entrega del especialista (<span class="mono">magnetics.dat</span> con su <span class="mono">.ddf</span> y su readme). <span id="nptsTxt"></span> puntos. Página generada por <span class="mono">src/reference_specialist/build_chain_page.py</span>.</footer>
+</main>
+
+<script>
+const D = /*__DATA__*/null;
+const NX = D.nx, NY = D.ny, N = NX * NY;
+const fmt = (x, d = 1) => x.toLocaleString('es', {minimumFractionDigits: d, maximumFractionDigits: d});
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
+const $ = id => document.getElementById(id);
+
+/* ---------- data ---------- */
+function decode(c) {
+  const bin = atob(c.data), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const q = new Int16Array(u8.buffer), out = new Float64Array(N);
+  for (let i = 0; i < N; i++) out[i] = q[i] === -32768 ? NaN : q[i] * c.scale + c.centre;
+  return out;
+}
+const FULL = {}, CEN = {};
+for (const k in D.columns) {
+  FULL[k] = decode(D.columns[k]);
+  CEN[k] = FULL[k].map(v => v - D.columns[k].centre);
+}
+const _srt = new WeakMap();
+function sorted(arr) {
+  if (!_srt.has(arr)) { const f = []; for (let i = 0; i < arr.length; i++) if (arr[i] === arr[i]) f.push(arr[i]); _srt.set(arr, Float64Array.from(f).sort()); }
+  return _srt.get(arr);
+}
+const pct = (arr, p) => { const s = sorted(arr); return s[Math.min(s.length - 1, Math.floor(p / 100 * s.length))]; };
+const median = arr => pct(arr, 50);
+const diff = (a, b) => a.map((v, i) => v - b[i]);
+function center(arr) { const m = median(arr); return arr.map(v => v - m); }
+function symLimit(arr) { return Math.max(pct(arr.map(Math.abs), 98), 0.01); }
+
+const STATES = s => [`Mag${s}_raw`, `Mag${s}_C`, `Mag${s}_Diurnal`, `Mag${s}_IGRF`, `Mag${s}_IGRF_head`, 'Mag_IGRF_head', 'Mag_IGRF_head_level', 'Mag_Final'];
+const STATE_NAMES = ['Datos crudos', 'Compensado', 'Sin variación diurna', 'Sin campo IGRF', 'Rumbo corregido', 'Promedio de sensores', 'Nivelado con tie lines', 'Final (micronivelado)'];
+const _corr = {};
+function corr(s, k) {
+  const key = s + '_' + k;
+  if (!_corr[key]) { const st = STATES(s); _corr[key] = center(diff(FULL[st[k + 1]], FULL[st[k]])); }
+  return _corr[key];
+}
+const FIELD_V = symLimit(CEN['Mag_Final']);
+let _gr = null;
+function fullRange() {
+  if (!_gr) { let lo = Infinity, hi = -Infinity; for (const k in CEN) { const s = sorted(CEN[k]); lo = Math.min(lo, s[0]); hi = Math.max(hi, s[s.length - 1]); } _gr = [lo, hi]; }
+  return _gr;
+}
+function scaleFor(arr) {
+  if (state.stScale === 'full') return fullRange();
+  if (state.stScale === 'own' || state.stScale === 'real') return [pct(arr, 2), pct(arr, 98)];
+  return [-FIELD_V, FIELD_V];
+}
+const rngTxt = r => `${fmt(r[0], 0)} a ${fmt(r[1], 0)} nT`;
+
+/* ---------- nice ticks ---------- */
+function niceTicks(lo, hi, n = 5) {
+  const raw = (hi - lo) / Math.max(1, n - 1), mag = Math.pow(10, Math.floor(Math.log10(raw))), nm = raw / mag;
+  const step = (nm < 1.5 ? 1 : nm < 3 ? 2 : nm < 7 ? 5 : 10) * mag, t = [];
+  for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + step * 1e-6; v += step) t.push(Math.abs(v) < step * 1e-6 ? 0 : v);
+  return {ticks: t, step};
+}
+const tickFmt = (v, step) => Math.abs(v) >= 10000 ? String(Math.round(v)) : fmt(Math.round(v * 1e6) / 1e6 || 0, step >= 1 ? 0 : Math.min(3, Math.ceil(-Math.log10(step) - 1e-9)));
+
+/* ---------- SVG plots ---------- */
+function histSVG(h, st, W, H, big) {
+  const m = {l: 8, r: 8, t: 8, b: big ? 40 : 34}, iw = W - m.l - m.r, ih = H - m.t - m.b, fs = big ? 11 : 9.5;
+  const x = v => m.l + (v - h.lo) / (h.hi - h.lo) * iw, mx = Math.max(...h.counts), bw = iw / h.counts.length;
+  const a = Math.max(-st.p95, h.lo), b = Math.min(st.p95, h.hi);
+  let s = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img">`;
+  s += `<rect x="${x(a)}" y="${m.t}" width="${Math.max(0, x(b) - x(a))}" height="${ih}" fill="#33506b" opacity=".12"/>`;
+  h.counts.forEach((c, i) => { const bh = c / mx * ih; s += `<rect x="${m.l + i * bw + .3}" y="${m.t + ih - bh}" width="${Math.max(.5, bw - .6)}" height="${bh}" fill="#33506b" opacity=".85"/>`; });
+  s += `<line x1="${m.l}" y1="${m.t + ih}" x2="${m.l + iw}" y2="${m.t + ih}" stroke="#8a949d" stroke-width=".8"/>`;
+  s += `<line x1="${x(0)}" y1="${m.t}" x2="${x(0)}" y2="${m.t + ih}" stroke="#8a949d" stroke-width=".6"/>`;
+  if (st.mean >= h.lo && st.mean <= h.hi) s += `<line x1="${x(st.mean)}" y1="${m.t}" x2="${x(st.mean)}" y2="${m.t + ih}" stroke="#c0392b" stroke-width="1.2" stroke-dasharray="3 2"/>`;
+  const nt = niceTicks(h.lo, h.hi, big ? 7 : 4);
+  nt.ticks.forEach(v => { s += `<line x1="${x(v)}" y1="${m.t + ih}" x2="${x(v)}" y2="${m.t + ih + 3}" stroke="#8a949d" stroke-width=".8"/><text x="${x(v)}" y="${m.t + ih + 3 + fs + 1}" font-size="${fs}" text-anchor="middle">${tickFmt(v, nt.step)}</text>`; });
+  s += `<text x="${m.l + iw / 2}" y="${H - 3}" font-size="${fs}" text-anchor="middle">cambio de cada punto (nT)${big ? ': salida menos entrada' : ''}</text>`;
+  return s + '</svg>';
+}
+function scatterSVG(xs, ys, W, H, lxn, lyn) {
+  const m = {l: 46, r: 10, t: 10, b: 42}, iw = W - m.l - m.r, ih = H - m.t - m.b, fs = 11;
+  const all = Float64Array.from(xs.concat(ys)).sort(), lo0 = all[Math.floor(all.length * .005)], hi0 = all[Math.floor(all.length * .995)];
+  const pad = (hi0 - lo0) * .04, lo = lo0 - pad, hi = hi0 + pad;
+  const X = v => m.l + (v - lo) / (hi - lo) * iw, Y = v => m.t + ih - (v - lo) / (hi - lo) * ih;
+  let s = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img">`;
+  const nt = niceTicks(lo, hi, 6);
+  nt.ticks.forEach(v => {
+    s += `<line x1="${X(v)}" y1="${m.t}" x2="${X(v)}" y2="${m.t + ih}" stroke="#eceff2"/><line x1="${m.l}" y1="${Y(v)}" x2="${m.l + iw}" y2="${Y(v)}" stroke="#eceff2"/>`;
+    s += `<text x="${X(v)}" y="${m.t + ih + 15}" font-size="${fs}" text-anchor="middle">${tickFmt(v, nt.step)}</text><text x="${m.l - 6}" y="${Y(v) + 4}" font-size="${fs}" text-anchor="end">${tickFmt(v, nt.step)}</text>`;
+  });
+  s += `<rect x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="none" stroke="#8a949d" stroke-width=".8"/>`;
+  s += `<line x1="${X(lo)}" y1="${Y(lo)}" x2="${X(hi)}" y2="${Y(hi)}" stroke="#c0392b" stroke-width="1" stroke-dasharray="4 3"/>`;
+  for (let i = 0; i < xs.length; i++) { if (xs[i] < lo || xs[i] > hi || ys[i] < lo || ys[i] > hi) continue; s += `<circle cx="${X(xs[i]).toFixed(1)}" cy="${Y(ys[i]).toFixed(1)}" r="1.5" fill="#33506b" opacity=".35"/>`; }
+  s += `<text x="${m.l + iw / 2}" y="${H - 6}" font-size="${fs}" text-anchor="middle">antes: ${lxn} (nT, relativo a la mediana)</text>`;
+  s += `<text transform="translate(12 ${m.t + ih / 2}) rotate(-90)" font-size="${fs}" text-anchor="middle">después: ${lyn} (nT)</text>`;
+  return s + '</svg>';
+}
+
+/* ---------- steps: texts ---------- */
+const SENSOR = () => state.sensor;
+function ratioText(k) {
+  const p = statOf(k).p95, r = p / FIELD_V;
+  return r < 0.1 ? `La corrección típica (${fmt(p, 1)} nT) es chica frente al rango de colores (${fmt(2 * FIELD_V, 0)} nT): antes y después se ven casi iguales. Mira la corrección (derecha).`
+                 : `La corrección típica (${fmt(p, 1)} nT) es apreciable frente al rango de colores (${fmt(2 * FIELD_V, 0)} nT): antes y después se ven distintos.`;
+}
+/* La teoría y los esquemas de cada paso están en theory_deck.html; SLIDE_OF dice qué diapositiva corresponde a cada paso. */
+const SLIDE_OF = ['comp', 'diurnal', 'igrf', 'heading', 'average', 'level', 'micro'];
+const KINDS = [['mid', 'Depende de una calibración'], ['sys', 'Respuesta bastante única'], ['sys', 'Respuesta bastante única (modelo)'], ['mid', 'Se estima de los datos'], ['free', 'Decisión de método'], ['free', 'Mucha libertad de método'], ['free', 'Mucha libertad de método']];
+const SHORT = ['Compensación', 'Diurna', 'IGRF', 'Rumbo', 'Promedio', 'Nivelación', 'Micronivelación'];
+const STEPS = [
+ { name: 'Compensación',
+   plain: `<p>El avión tiene motores, hierro y aparatos eléctricos que crean su propio campo magnético, y ese campo cambia según hacia dónde apunta. El sensor lee la suma: campo de la Tierra + campo del avión. La compensación estima el campo del avión con coeficientes de calibración y lo quita.</p><p><span class="mono">Mag1_raw</span> es lo que leyó el sensor; <span class="mono">Mag1_C</span> es el dato después de esa corrección. La hace el sistema del avión en tiempo real: el especialista recibió el dato ya compensado y entregó las dos columnas. La «corrección» de este paso es la diferencia entre ambas, es decir, lo que el sistema le cambió al dato.</p>`,
+   did: [`El dato viene compensado en <b>tiempo real</b> por el sistema de adquisición: su entrega no lo rehace (columna <span class="mono">Mag1_C</span>).`, `Los 19 vuelos de Nisleg declaran el mismo archivo de coeficientes, <span class="mono">CMP_0043</span>, que está en la carpeta «2019»: probablemente la «compensación antigua» del readme (inferencia).`],
+   rd: `<ul><li>Dos magnetómetros, en cápsulas en las puntas de las alas.</li><li>Los datos crudos se compensan en tiempo real, con un filtro pasa bajos corto.</li><li>No hubo vuelo en trébol. Los coeficientes antiguos no se ajustan a la ubicación actual: efectos de rumbo distintos en cada sensor.</li></ul>`,
+   size: () => `Corrige <b>p95 ${fmt(D.stats['1_0'].p95, 1)} nT en Mag1 y ${fmt(D.stats['2_0'].p95, 1)} nT en Mag2</b>, el mayor cambio de la cadena (sin contar el IGRF). Se correlaciona con el rumbo del avión: −0,88 y −0,78.`,
+   watch: `Es la entrada de toda la cadena: el error de aquí se arrastra. El residuo de una mala compensación se parece a un efecto de rumbo.`,
+   ours: `Partimos de <span class="mono">Mag1C</span> del sistema; no repetimos la compensación. Verificado: es la misma de los dos lados (diferencia de 0,12 nT).`,
+   readCorr: `Rayas por línea de signo alternado: el campo del avión depende del rumbo y las líneas se vuelan en sentidos opuestos (lectura probable).`, },
+ { name: 'Corrección diurna',
+   did: [`<span class="mono">Diurnal = 59150 − BaseMag</span> (base filtrada); <span class="mono">Mag_Diurnal = Mag_C + Diurnal</span>. Comprobado en todas las filas.`, `La misma corrección para los dos sensores.`],
+   rd: `<ul><li>La variación del campo ambiente la registra un magnetómetro estático.</li><li>Los datos crudos de la base se filtran para no trasladar su ruido a los datos de producción.</li><li>Valor base: 59 150 nT.</li></ul>`,
+   size: () => `Corrige <b>p95 ${fmt(statOf(1).p95, 1)} nT</b>, igual en los dos sensores. No hubo tormentas magnéticas durante la producción.`,
+   watch: `El 59 150 es una constante elegida: lo que importa es la variación en el tiempo. Los errores de interpolación aparecen como franjas entre líneas.`,
+   ours: `Paso 3 del módulo 2: leemos los archivos de la estación base (Tagesgang) y los interpolamos en el tiempo a cada muestra.`,
+   readCorr: `Cada raya es una línea volada a otra hora. <b>Rojo</b>: el campo estaba por debajo de 59 150 nT, la corrección suma. <b>Azul</b>: por encima, resta. Es variación temporal, no geología.` },
+ { name: 'Resta del campo IGRF',
+   did: [`<span class="mono">Mag_IGRF = Mag_Diurnal − IGRF + 55,000</span>. La constante de +55 nT no está explicada.`],
+   rd: `<ul><li>El campo IGRF se calcula para el tiempo y la posición de cada dato.</li></ul><p class="small muted">No menciona la constante de +55 nT.</p>`,
+   size: () => `Se resta en promedio <b>${fmt(Math.abs(statOf(2).constant), 0)} nT</b>, y además varía unas decenas de nT de norte a sur (p95 ${fmt(statOf(2).p95, 0)} nT): el campo principal crece hacia el polo. En el mapa de la corrección se ve esa variación norte-sur sobre el valor medio.`,
+   watch: `Depende del modelo, no del dato: versión, altura usada y fecha cambian el resultado en nT.`,
+   ours: `Paso 4: IGRF-13 en posición, altura GPS y fecha de vuelo; sin los 55 nT. Difiere en una constante de ~1,6 nT (origen sin determinar).`,
+   readCorr: `Azul al norte, rojo al sur: el campo principal es más intenso hacia el polo, así que ahí se resta más. Es el gradiente regional, no geología.` },
+ { name: 'Corrección de rumbo',
+   did: [`No hubo vuelo en trébol: <b>estimación empírica</b>, de los propios datos.`, `Mag1 ±0,5 nT, Mag2 ±1,7 nT; solo en la dirección de las líneas de producción.`],
+   rd: `<ul><li>No hubo vuelo en trébol para establecer la corrección.</li><li>Efecto estimado empíricamente para las líneas de producción; para las tie lines no se pudo establecer ninguno.</li><li>Mag1: oeste 0,5 / este −0,5 nT. Mag2: oeste 1,7 / este −1,7 nT (norte y sur 0,0).</li></ul>`,
+   size: () => `Corrige <b>p95 ${fmt(statOf(3).p95, 1)} nT</b>: una constante por línea, con signo según el sentido de vuelo.`,
+   watch: `Si hay gradiente geológico regional y las líneas este y oeste no se reparten parejo, la geología contamina la estimación. Solo corrige el nivel medio de cada línea.`,
+   ours: `Paso 5: comparamos cada línea con sus dos vecinas de sentido opuesto, para que el gradiente regional se cancele.`,
+   readCorr: `Rayas alternadas: este recibe una corrección y oeste la opuesta. La media da casi cero aunque cada línea cambie. Las tie lines no cambian.`, },
+ { name: 'Promedio de los dos sensores',
+   did: [`<span class="mono">Mag_IGRF_head = (Mag1 + Mag2) / 2</span>, siempre (residuo de 0,005 nT).`],
+   rd: `<ul><li>Los datos con rumbo corregido de ambos sensores se promediaron.</li></ul><p class="small muted">No dice qué regla usó.</p>`,
+   size: () => `No es una corrección sino un efecto: mide cuánto discrepan los sensores (<b>p95 ${fmt(statOf(4).p95, 1)} nT</b>).`,
+   watch: `Un promedio simple no es lo ideal si un sensor es claramente más ruidoso. Él no dice qué regla usó.`,
+   ours: `Paso 6, opcional en <span class="mono">project.yaml</span> (<span class="mono">magnetics.sensor_average</span>): auto, always, mag1 o mag2.`,
+   readCorr: `Fondo casi uniforme: el desnivel medio entre sensores. Las mayores diferencias aparecen sobre las anomalías fuertes (hipótesis: no ven el mismo campo donde el gradiente es alto).` },
+ { name: 'Nivelación con líneas de control',
+   did: [`Faltan 5 tie lines, todas en el borde este: usó <b>tie lines artificiales</b>.`, `No describe cómo se construyeron ni cómo se resolvió el ajuste.`],
+   rd: `<ul><li>Faltan 5 tie lines, todas en el borde este; corregir con la última existente haría que el resto de cada línea «latigueara».</li><li>Se introdujeron tie lines artificiales, producidas desde el plan de vuelo.</li><li>Los datos se microniveló (sin tie lines), las grillas se remuestrearon en las artificiales y luego se niveló con las originales más las artificiales.</li><li>Funcionó razonablemente bien, pero pueden quedar artefactos paralelos a las líneas.</li></ul>`,
+   size: () => `Corrige <b>p95 ${fmt(statOf(5).p95, 1)} nT</b>. Las tie lines casi no cambian: son la referencia.`,
+   watch: `Un cruce solo es comparable si las dos líneas volaron a la misma altura; con gradiente fuerte, una diferencia de altura parece un desnivel. En el este depende de líneas artificiales.`,
+   ours: `Paso 7: cruce exacto de cada par de líneas, muestras a menos de 50 m, una constante por línea.`,
+   readCorr: `Cada línea de producción recibe una constante propia: bandas horizontales. Rojo: sube; azul: baja. Las tie lines quedan casi en cero.` },
+ { name: 'Micronivelación',
+   did: [`No se describe el método ni el filtro.`],
+   rd: `<ul><li>El promedio se nivela con tie lines y se microniveló para producir el dato magnético final.</li></ul><p class="small muted">No describe el método ni el filtro.</p>`,
+   size: () => `Corrige <b>p95 ${fmt(statOf(6).p95, 1)} nT</b>, más del doble que la nivelación.`,
+   watch: `Conviene comprobar que el mapa de la corrección no repita la forma de las anomalías: si se parece, es señal de alerta, no prueba de error.`,
+   ours: `Paso 8: nuestro método tuvo este problema (quitaba geología); lo revisamos con un filtro no lineal.`,
+   readCorr: `A diferencia de la nivelación, el cambio varía a lo largo de la línea y se concentra sobre las anomalías diagonales fuertes.` }
+];
+STEPS.forEach((S, k) => { S.kind = KINDS[k]; S.short = SHORT[k]; });
+
+/* ---------- state ---------- */
+const state = {sensor: 1, step: 0, stScale: 'real', coScale: 'own', bScale: 'common', on: [true, true, true, true, true, true, true]};
+const statOf = k => D.stats[state.sensor + '_' + k];
+
+/* ---------- map widget ---------- */
+const LUT_CSS = dir => `linear-gradient(${dir},` + [0, 32, 64, 96, 128, 160, 192, 224, 255].map(i => { const c = D.lut[i]; return `rgb(${c[0]},${c[1]},${c[2]}) ${Math.round(i / 255 * 100)}%`; }).join(',') + ')';
+function paint(cv, arr, vmin, vmax) {
+  cv.width = NX; cv.height = NY;
+  const ctx = cv.getContext('2d'), img = ctx.createImageData(NX, NY), d = img.data, span = (vmax - vmin) || 1;
+  for (let r = 0; r < NY; r++) {
+    const gr = NY - 1 - r;
+    for (let c = 0; c < NX; c++) {
+      const v = arr[gr * NX + c], o = (r * NX + c) * 4;
+      if (v !== v) continue;
+      let t = (v - vmin) / span; t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const l = D.lut[Math.round(t * 255)];
+      d[o] = l[0]; d[o + 1] = l[1]; d[o + 2] = l[2]; d[o + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+function makeMap(parent, opts = {}) {
+  parent.innerHTML = '';
+  const body = el('div', 'mapbody'), cv = document.createElement('canvas');
+  const cb = el('div', 'cbar'), u = el('div', 'u', 'nT'), row = el('div', 'row'), g = el('div', 'g'), lab = el('div', 'l');
+  g.style.background = LUT_CSS('to top'); row.append(g, lab); cb.append(u, row); body.append(cv);
+  const hbar = el('div', 'hbar'), hlab = el('div', 'hlab', '');
+  hbar.style.background = LUT_CSS('to right');
+  if (!opts.thumb) body.append(cb);
+  else { body.style.display = 'block'; cv.style.width = '100%'; }
+  parent.append(body);
+  if (opts.thumb) parent.append(hbar, hlab);
+  const m = {cv, arr: null, name: '', set(arr, vmin, vmax, name) {
+    m.arr = arr; m.name = name || '';
+    paint(cv, arr, vmin, vmax);
+    if (opts.thumb) {
+      const dec = (vmax - vmin) < 10 ? 1 : 0, fv = v => Math.abs(v) >= 10000 ? String(Math.round(v)) : fmt(Math.round(v * 10 ** dec) / 10 ** dec || 0, dec);
+      const tk = [vmin, vmax]; if (vmin < 0 && vmax > 0 && -vmin / (vmax - vmin) > .25 && vmax / (vmax - vmin) > .25) tk.splice(1, 0, 0);
+      hlab.innerHTML = tk.map(v => { const q = (v - vmin) / (vmax - vmin) * 100; return `<span style="left:${q}%;transform:translateX(-${q}%)">${fv(v)}</span>`; }).join('');
+      return;
+    }
+    const nt = niceTicks(vmin, vmax, 6);
+    lab.innerHTML = nt.ticks.map(v => `<span style="bottom:${(v - vmin) / (vmax - vmin) * 100}%">${tickFmt(v, nt.step)}</span>`).join('');
+  }};
+  if (!opts.thumb) {
+    cv.addEventListener('mousemove', e => {
+      if (!m.arr) return;
+      const r = cv.getBoundingClientRect();
+      const c = Math.min(NX - 1, Math.max(0, Math.floor((e.clientX - r.left) / r.width * NX)));
+      const row = Math.min(NY - 1, Math.max(0, Math.floor((e.clientY - r.top) / r.height * NY)));
+      const v = m.arr[(NY - 1 - row) * NX + c];
+      const E = D.extent[0] + (c + .5) * D.cell, Nn = D.extent[2] + (NY - 1 - row + .5) * D.cell;
+      $('readout').textContent = (v === v ? `${m.name}: ${fmt(v, 2)} nT` : `${m.name}: sin dato (más de ${D.max_fill} m de una línea)`) + `   |   E ${fmt(E, 0)}  N ${fmt(Nn, 0)}`;
+    });
+  }
+  return m;
+}
+
+/* ---------- section 1: flow ---------- */
+const stateThumbs = [];
+function buildChain() {
+  const S = $('states');
+  for (let i = 0; i < 8; i++) {
+    const c = el('div', 'snode'), t = el('div', 'thumb'), nm = el('div', 'nm', STATE_NAMES[i]), col = el('div', 'col', '');
+    const holder = el('div'); t.append(holder);
+    c.append(t, nm, col);
+    let arr = null;
+    if (i < 7) { arr = el('div', 'arr', `<b>${i + 1}</b><i>→</i>`); c.append(arr); }
+    S.append(c);
+    t.onclick = () => select(i === 0 ? 0 : i - 1);
+    stateThumbs.push({m: makeMap(holder, {thumb: true}), col, arr});
+  }
+  $('chainPlot').addEventListener('click', e => { const g = e.target.closest('[data-k]'); if (g) select(+g.dataset.k); });
+}
+const barPct = p => Math.max(3, Math.min(100, (Math.log10(Math.max(p, 0.1)) + 1) / (Math.log10(20) + 1) * 100));
+function wrap2(s) {
+  const w = s.split(' '); if (s.length < 16) return [s, ''];
+  let best = 1, bd = 1e9; for (let i = 1; i < w.length; i++) { const d = Math.abs(w.slice(0, i).join(' ').length - w.slice(i).join(' ').length); if (d < bd) { bd = d; best = i; } }
+  return [w.slice(0, best).join(' '), w.slice(best).join(' ')];
+}
+function chainSVG() {
+  const KC = {sys: '#5b8f6f', mid: '#8a949d', free: '#c39a45'};
+  const W = 1132, rowH = 44, top = 24, left = 250, right = 250, bw = W - left - right, H = top + 7 * rowH + 34;
+  const p = [0, 1, 2, 3, 4, 5, 6].map(k => statOf(k).p95), rest = p.filter((v, k) => k !== 2), cap = Math.max(...rest) * 1.1;
+  const nt = niceTicks(0, cap, 6), X = v => left + Math.min(v, cap) / cap * bw;
+  let s = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img">`;
+  nt.ticks.filter(v => v >= 0 && v <= cap).forEach(v => { s += `<line x1="${X(v)}" y1="${top - 6}" x2="${X(v)}" y2="${top + 7 * rowH}" stroke="#eceff2"/><text x="${X(v)}" y="${top + 7 * rowH + 16}" font-size="11" text-anchor="middle">${tickFmt(v, nt.step)}</text>`; });
+  s += `<text x="${left + bw / 2}" y="${H - 2}" font-size="11" text-anchor="middle">tamaño de la corrección (p95, nT, sin signo)</text>`;
+  s += `<text x="${W - right + 60}" y="12" font-size="11" fill="#5a6672">cambio medio (con signo)</text>`;
+  for (let k = 0; k < 7; k++) {
+    const y = top + k * rowH, st = statOf(k), cut = p[k] > cap, bx = X(p[k]);
+    if (k === state.step) s += `<rect x="0" y="${y}" width="${W}" height="${rowH}" fill="#e8edf2" opacity=".7"/>`;
+    s += `<text x="${left - 12}" y="${y + rowH / 2 + 5}" font-size="13" font-weight="600" text-anchor="end" style="fill:#1f2328">${k + 1}. ${STEPS[k].name}</text>`;
+    s += `<rect x="${left}" y="${y + 9}" width="${Math.max(2, bx - left)}" height="${rowH - 18}" fill="${KC[STEPS[k].kind[0]]}"/>`;
+    if (cut) s += `<rect x="${bx - 26}" y="${y + 5}" width="7" height="${rowH - 10}" fill="#fff" transform="skewX(0)"/><rect x="${bx - 14}" y="${y + 5}" width="7" height="${rowH - 10}" fill="#fff"/>`;
+    s += cut ? `<text x="${bx - 40}" y="${y + rowH / 2 + 5}" font-size="13" font-weight="600" text-anchor="end" style="fill:#fff">tamaño ${fmt(st.p95, 1)} nT (barra cortada)</text>`
+             : `<text x="${bx + 10}" y="${y + rowH / 2 + 5}" font-size="13" font-weight="600" style="fill:#1f2328">tamaño ${fmt(st.p95, st.p95 < 10 ? 2 : (st.p95 < 1000 ? 1 : 0))} nT</text>`;
+    s += `<text x="${W - right + 60}" y="${y + rowH / 2 + 5}" font-size="12">cambio medio ${st.mean > 0 ? '+' : ''}${fmt(st.mean, st.mean > 1000 || st.mean < -1000 ? 0 : 2)} nT</text>`;
+    s += `<rect data-k="${k}" x="0" y="${y}" width="${W}" height="${rowH}" fill="transparent"><title>Paso ${k + 1}: ${STEPS[k].name}. p95 ${fmt(st.p95, 2)} nT, media ${fmt(st.mean, 2)} nT, desviación ${fmt(st.std, 2)} nT</title></rect>`;
+  }
+  return s + '</svg>';
+}
+function refreshChain() {
+  const st = STATES(state.sensor);
+  const real = state.stScale === 'real';
+  $('flowhead').textContent = real ? 'ESTADO DE LOS DATOS (valores reales en nT, sin quitar nada; cada mapa con su propia escala)' : 'ESTADO DE LOS DATOS (nT relativos a la mediana de cada mapa; la mediana quitada figura bajo cada mapa; la escala se elige arriba)';
+  stateThumbs.forEach((s, i) => {
+    const A = real ? FULL[st[i]] : CEN[st[i]], r = scaleFor(A);
+    s.m.set(A, r[0], r[1], st[i]);
+    s.col.innerHTML = real ? `${st[i]}<br>mediana: ${fmt(Math.round(median(FULL[st[i]])) || 0, 0)} nT` : `${st[i]}<br>mediana quitada: ${fmt(Math.round(median(FULL[st[i]])) || 0, 0)} nT`;
+    if (s.arr) s.arr.classList.toggle('sel', i === state.step);
+  });
+  $('chainPlot').innerHTML = chainSVG();
+  const e0 = statOf(0); $('chainEx').innerHTML = `<b>Ejemplo, paso 1 (compensación, ${state.sensor === 1 ? 'Mag1' : 'Mag2'}):</b> el 95 % de los puntos cambia menos de ${fmt(e0.p95, 2)} nT (tamaño), y en promedio el cambio es ${fmt(e0.mean, 2)} nT (con signo). Son dos cosas distintas: la primera dice cuánto se mueve el dato, la segunda hacia dónde se mueve en promedio.`;
+}
+
+/* ---------- section 2: detail ---------- */
+let dm0, dm1, dm2;
+function refreshDetail() {
+  const k = state.step, s = state.sensor, st = STATES(s), S = STEPS[k], stt = statOf(k);
+  $('detTitle').textContent = `2. Paso ${k + 1} de 7: ${S.name}`;
+  $('stepper').innerHTML = STEPS.map((x, i) => `<button class="stp${i === k ? ' on' : ''}" data-k="${i}"><b>${i + 1}</b> ${x.short}</button>`).join('');
+  $('detSub').innerHTML = `Columnas: <span class="mono">${st[k]}</span> → <span class="mono">${st[k + 1]}</span>`;
+  $('detKind').innerHTML = `<span class="kind ${S.kind[0]}">Tipo de corrección: ${S.kind[1]}</span>`;
+  $('theoryLink').innerHTML = `<a href="../../../src/reference_specialist/theory_deck.html#${SLIDE_OF[k]}" target="_blank">Ver la teoría de este paso en la presentación →</a>`;
+  $('sizeLine').innerHTML = S.size();
+  const own = state.stScale === 'own';
+  const real = state.stScale === 'real';
+  const a0 = real ? FULL[st[k]] : CEN[st[k]], a1 = real ? FULL[st[k + 1]] : CEN[st[k + 1]], ac = real ? diff(FULL[st[k + 1]], FULL[st[k]]) : corr(s, k);
+  const r0 = scaleFor(a0), r1 = scaleFor(a1);
+  let c0, c1;
+  if (real) { const m = median(ac); c0 = state.coScale === 'own' ? [pct(ac, 2), pct(ac, 98)] : [m - parseFloat(state.coScale), m + parseFloat(state.coScale)]; c1 = c0[1]; c0 = c0[0]; }
+  else { const vc = state.coScale === 'own' ? symLimit(ac) : parseFloat(state.coScale); c0 = -vc; c1 = vc; }
+  dm0.set(a0, r0[0], r0[1], st[k]); dm1.set(a1, r1[0], r1[1], st[k + 1]); dm2.set(ac, c0, c1, 'corrección');
+  $('t0').innerHTML = `Antes <span>(escala ${rngTxt(r0)})</span>`;
+  $('t1').innerHTML = `Después <span>(escala ${rngTxt(r1)})</span>`;
+  $('t2').innerHTML = real ? `Corrección <span>(después − antes, sin quitar la mediana, ${rngTxt([c0, c1])})</span>` : `Corrección <span>(después − antes, ±${fmt(c1, c1 < 10 ? 2 : 1)} nT)</span>`;
+  $('c0').innerHTML = real ? `Valores reales, sin quitar nada. Mediana de este mapa: ${fmt(median(FULL[st[k]]), 0)} nT.` : `Mediana quitada: ${fmt(Math.round(median(FULL[st[k]])) || 0, 0)} nT.`;
+  $('plainBox').innerHTML = S.plain ? `<div class="note" style="margin-top:10px"><h3>En simple</h3>${S.plain}</div>` : '';
+  $('c1').innerHTML = (own || real) ? 'Con escala propia no se comparan amplitudes con el mapa de la izquierda.' : ratioText(k);
+  $('c2').innerHTML = `<b>Cómo leerlo.</b> ${S.readCorr}`;
+  const cons = stt.constant !== null;
+  $('histBig').innerHTML = histSVG(stt.hist, stt, 360, 250, true);
+  $('ch').innerHTML = `Cada barra cuenta puntos con ese cambio. Zona sombreada: el 95 % de los puntos. Línea roja: la media.${cons ? ' Se quitó la constante de ' + fmt(Math.abs(stt.constant), 0) + ' nT.' : ''}`;
+  $('scTitle').innerHTML = `Dispersión: antes contra después`;
+  $('scBig').innerHTML = scatterSVG(D.scatter[st[k]], D.scatter[st[k + 1]], 360, 290, st[k], st[k + 1]);
+  $('cs').innerHTML = `Cada punto es una muestra (${D.scatter_n.toLocaleString('es')} al azar). En la diagonal roja no cambió; cuanto más pegada a ella, más chica la corrección.`;
+  $('statlist').innerHTML =
+    `<li><span class="big">${fmt(stt.p95, 2)} nT</span><b>p95:</b> el 95 % de los puntos cambia menos que esto.</li>` +
+    `<li><span class="big">${fmt(stt.mean, 2)} nT</span><b>Media:</b> promedio con signo (puede dar ~0 aunque el cambio sea grande).</li>` +
+    `<li><span class="big">${fmt(stt.std, 2)} nT</span><b>Desviación:</b> cuánto varía de un punto a otro.</li>`;
+  $('watchBox').innerHTML = `<div class="note"><h3>A tener en cuenta</h3><p>${S.watch}</p></div>`;
+  $('oursBox').innerHTML = `<div class="note"><h3>En nuestro procesamiento (módulo 2)</h3><p>${S.ours}</p></div>`;
+}
+function select(k) { state.step = k; refreshChain(); refreshDetail(); refreshTable(); $('paso').scrollIntoView({behavior: 'smooth'}); }
+
+/* ---------- section 3: builder ---------- */
+let bm0, bm1;
+function buildToggles() {
+  const T = $('tog');
+  STEPS.forEach((S, k) => {
+    const lab = el('label', 'on'), cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = true;
+    cb.onchange = () => { state.on[k] = cb.checked; lab.classList.toggle('on', cb.checked); refreshBuilder(); };
+    lab.append(cb, el('span', '', `${k + 1}. ${S.name} <small></small>`)); T.append(lab);
+  });
+}
+function refreshBuilder() {
+  const s = state.sensor, st = STATES(s);
+  let res = CEN[st[0]].slice();
+  for (let k = 0; k < 7; k++) if (state.on[k]) { const a = corr(s, k); for (let i = 0; i < N; i++) res[i] += a[i]; }
+  const miss = center(diff(res, CEN['Mag_Final']));
+  const V = state.bScale === 'own' ? symLimit(res) : FIELD_V, Vm = Math.max(symLimit(miss), 0.5);   // floor: with every correction on nothing is missing
+  bm0.set(res, -V, V, 'resultado'); bm1.set(miss, -Vm, Vm, 'resultado − Mag_Final');
+  const on = state.on.map((v, k) => v ? k + 1 : null).filter(Boolean);
+  $('bt0').innerHTML = `Resultado: <span class="mono">${st[0]}</span> + correcciones ${on.length ? on.join(', ') : '(ninguna)'} <span>(escala ±${fmt(V, 0)} nT)</span>`;
+  $('bt1').innerHTML = `Lo que falta respecto de <span class="mono">Mag_Final</span> <span>(escala ±${fmt(Vm, Vm < 10 ? 2 : 1)} nT)</span>`;
+  let ss = 0, n = 0; for (let i = 0; i < N; i++) if (miss[i] === miss[i]) { ss += miss[i] * miss[i]; n++; }
+  $('metric').innerHTML = `Diferencia con el mapa final del especialista (desviación): <b>${fmt(Math.sqrt(ss / n), 2)} nT</b>`;
+  document.querySelectorAll('#tog small').forEach((e, k) => { e.textContent = `(p95 ${fmt(statOf(k).p95, 2)} nT)`; });
+}
+
+/* ---------- section 4: table ---------- */
+function refreshTable() {
+  const st = STATES(state.sensor);
+  let h = '<tr><th>Paso</th><th>Entrada → salida</th><th class="n">Media (nT)</th><th class="n">Desv. (nT)</th><th class="n">p95 (nT)</th><th style="width:22%">Tamaño (log)</th></tr>';
+  STEPS.forEach((S, k) => {
+    const x = statOf(k);
+    h += `<tr class="row" data-k="${k}"${k === state.step ? ' style="background:#f3f5f7"' : ''}><td>${k + 1}. ${S.name}</td><td class="mono">${st[k]} → ${st[k + 1]}</td><td class="n">${fmt(x.mean, 2)}</td><td class="n">${fmt(x.std, 2)}</td><td class="n"><b>${fmt(x.p95, 2)}</b></td><td><div class="bar"><i style="width:${barPct(x.p95)}%"></i></div></td></tr>`;
+  });
+  const t = $('tbl'); t.innerHTML = h;
+  t.querySelectorAll('tr.row').forEach(r => r.onclick = () => select(+r.dataset.k));
+  $('tblNote').textContent = 'En la resta del IGRF la media y la desviación son de la parte que varía (se quitó la constante de ' + fmt(Math.abs(D.stats[state.sensor + '_2'].constant), 0) + ' nT). El paso 5 se calcula respecto del sensor elegido arriba. Los pasos 6 y 7 son iguales para los dos sensores.';
+}
+
+function refreshValues() {
+  const st = STATES(state.sensor);
+  $('valN').textContent = D.n_common.toLocaleString('es');
+  let h = '<tr><th>Estado (tras el paso)</th><th>Columna</th><th class="n">Media</th><th class="n">Mediana</th><th class="n">Mínimo</th><th class="n">Máximo</th><th class="n">Desv.</th><th class="n">Cambio de la media</th></tr>';
+  st.forEach((c, i) => {
+    const x = D.colstats[c], pr = i ? D.colstats[st[i - 1]] : null, dm = pr ? x.mean - pr.mean : null;
+    h += `<tr><td>${i}. ${STATE_NAMES[i]}</td><td class="mono">${c}</td><td class="n">${fmt(x.mean, 2)}</td><td class="n">${fmt(x.median, 2)}</td><td class="n">${fmt(x.min, 1)}</td><td class="n">${fmt(x.max, 1)}</td><td class="n">${fmt(x.std, 2)}</td><td class="n">${dm === null ? '' : (dm > 0 ? '+' : '') + fmt(dm, 2)}</td></tr>`;
+  });
+  $('tblv').innerHTML = h;
+  $('valNote').textContent = 'Las filas 0 a 2 valen ~59 000 nT (campo total). Tras restar el IGRF (fila 3) quedan valores de anomalía con media cerca de cero porque el especialista suma +55 nT al restarlo; sin esa constante la media sería de unos −53 nT. Mínimo y máximo son valores extremos de un solo punto: pueden venir de un pico aislado, no de la geología.';
+}
+
+/* ---------- wiring ---------- */
+function seg(id, key, after) {
+  document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#' + id + ' button').forEach(x => x.classList.toggle('on', x === b));
+    state[key] = key === 'sensor' ? +b.dataset.s : b.dataset.v; after();
+  });
+}
+function refreshAll() { refreshChain(); refreshDetail(); refreshBuilder(); refreshTable(); refreshValues(); }
+function init() {
+  $('subtitle').textContent = `Campaña ${D.title} · de la lectura cruda al mapa final · ${(D.n_points / 1000).toFixed(0)} mil puntos`;
+  $('cellTxt').textContent = D.cell; $('fillTxt').textContent = D.max_fill;
+  $('nptsTxt').textContent = D.n_points.toLocaleString('es');
+  buildChain(); buildToggles();
+  dm0 = makeMap($('m0')); dm1 = makeMap($('m1')); dm2 = makeMap($('m2'));
+  bm0 = makeMap($('bm0')); bm1 = makeMap($('bm1'));
+  seg('sensorSeg', 'sensor', refreshAll); ['stSeg', 'stSeg2'].forEach(id => document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => {
+    state.stScale = b.dataset.v;
+    ['stSeg', 'stSeg2'].forEach(i2 => document.querySelectorAll('#' + i2 + ' button').forEach(x => x.classList.toggle('on', x.dataset.v === state.stScale)));
+    refreshChain(); refreshDetail();
+  }));
+  seg('coSeg', 'coScale', refreshDetail); seg('bSeg', 'bScale', refreshBuilder);
+  $('stepper').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) select(+b.dataset.k); });
+  const setAll = v => { state.on = state.on.map(() => v); document.querySelectorAll('#tog input').forEach(i => { i.checked = v; i.parentNode.classList.toggle('on', v); }); refreshBuilder(); };
+  $('all').onclick = () => setAll(true); $('none').onclick = () => setAll(false);
+  refreshAll();
+}
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nuestra cadena magnética contra la del especialista</title>
+<style>
+:root{--ink:#1f2328;--muted:#5b646d;--line:#d9dde1;--bg:#fbfbf9;--card:#ffffff;--accent:#33506b;--accent-soft:#e8edf2}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif}
+header.top{position:sticky;top:0;z-index:10;background:rgba(251,251,249,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(4px)}
+header.top .in{max-width:1180px;margin:0 auto;padding:10px 24px;display:flex;gap:10px 22px;align-items:center;flex-wrap:wrap;font-size:14px}
+header.top a{color:var(--muted);text-decoration:none}
+header.top a:hover{color:var(--accent)}
+header.top .sp{flex:1}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#fff}
+.seg button{border:0;background:#fff;padding:5px 12px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--accent);color:#fff}
+main{max-width:1180px;margin:0 auto;padding:0 24px 80px}
+h1{font-size:30px;line-height:1.25;font-weight:600;margin:44px 0 6px;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:17px;margin:0 0 18px}
+h2{font-size:21px;font-weight:600;margin:0 0 4px}
+section{padding:38px 0 6px;border-top:1px solid var(--line);margin-top:38px}
+section.first{border-top:0;margin-top:0;padding-top:6px}
+.lead{max-width:800px;color:#2f363d}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+code,.mono{font-family:Consolas,"Cascadia Mono",monospace;font-size:.88em}
+.flowhead{font-size:12px;color:var(--muted);margin:22px 0 8px;letter-spacing:.03em}
+.chainwrap{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 0 0}
+.chainwrap svg{cursor:pointer}
+svg.plot{width:100%;height:auto;display:block}
+svg.plot text{font-family:"Segoe UI",system-ui,sans-serif;fill:#5b646d}
+.maps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:18px}
+.maps.two{grid-template-columns:repeat(2,1fr)}
+.mapbox{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 10px 8px}
+.maptitle{font-size:13px;font-weight:600;margin-bottom:6px;min-height:20px}
+.maptitle span{font-weight:400;color:var(--muted)}
+.mapbody{display:flex;gap:6px;align-items:stretch}
+.mapbody canvas{min-width:0;height:auto;display:block;align-self:flex-start;width:calc(100% - 58px);cursor:crosshair}
+.cbar{width:52px;display:flex;flex-direction:column;font-size:10.5px;color:var(--muted)}
+.cbar .u{font-size:10.5px;margin-bottom:3px}
+.cbar .row{display:flex;gap:4px;flex:1;min-height:0}
+.cbar .g{width:9px;border:1px solid var(--line)}
+.cbar .l{position:relative;flex:1}
+.cbar .l span{position:absolute;left:0;transform:translateY(50%);line-height:1;white-space:nowrap}
+.cap{font-size:13px;color:#3b434b;margin:8px 2px 0;line-height:1.5}
+.cap b{font-weight:600}
+.rowhead{font-size:12px;color:var(--muted);letter-spacing:.04em;margin:24px 0 -6px}
+.readout{font-size:12.5px;color:var(--muted);height:20px;margin-top:8px;font-family:Consolas,monospace}
+.ctrl{display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap;margin-top:16px;font-size:13.5px;color:var(--muted)}
+.help{font-size:13px;color:var(--muted);margin:6px 0 0;max-width:920px}
+.help b{color:var(--ink);font-weight:600}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:28px 44px;margin-top:26px}
+.blk h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;margin:0 0 4px}
+.blk p{margin:0 0 8px}
+.nav{display:flex;gap:8px;margin:14px 0 0;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:#fff;border-radius:6px;padding:5px 14px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer}
+.btn:hover{border-color:#9aa6b2}
+.btn:disabled{opacity:.45;cursor:default}
+.statlist{font-size:13.5px;margin:0;padding:0;list-style:none}
+.statlist li{margin:0 0 9px;line-height:1.45}
+.statlist b{font-weight:600}
+.statlist .big{display:block;font-size:19px;font-weight:600;color:var(--accent)}
+.pill{display:inline-block;font-size:12px;border:1px solid;border-radius:11px;padding:1px 10px;white-space:nowrap}
+.pill.ok{color:#2f6b45;border-color:#9cc3aa;background:#f0f7f2}
+.pill.info{color:#4a5560;border-color:#c3cbd2;background:#f4f6f8}
+.pill.dif{color:#8a5a12;border-color:#dcc08a;background:#fbf5e8}
+.pill.open{color:#9b3a2e;border-color:#dba79f;background:#fbf0ee}
+.tog{display:flex;gap:8px 20px;flex-wrap:wrap;margin-top:16px}
+.tog label{display:flex;gap:7px;align-items:center;font-size:14px;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 11px}
+.tog label.on{border-color:var(--accent);background:var(--accent-soft)}
+.tog input{accent-color:var(--accent)}
+.metric{font-size:14px;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:16px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.row{cursor:pointer}
+tr.row:hover td{background:#f3f5f7}
+.bar{height:6px;background:#eceff2;border-radius:3px;overflow:hidden;margin-top:3px}
+.bar i{display:block;height:100%;border-radius:3px}
+.bar.o i{background:#33506b}.bar.h i{background:#b9822f}
+ul.notes{padding-left:20px;margin:12px 0 0}
+ul.notes li{margin:0 0 8px}
+footer{margin-top:50px;border-top:1px solid var(--line);padding-top:16px;color:var(--muted);font-size:13px}
+@media (max-width:1000px){.maps,.maps.two,.cols{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="in">
+  <strong>Nuestra cadena contra la del especialista</strong>
+  <a href="#resumen">Resumen</a><a href="#resultados">Resultado de cada paso</a><a href="#paso">Un paso en detalle</a><a href="#acumula">Dónde se acumula</a><a href="#tabla">Tabla</a><a href="#abierto">Pendiente</a><a href="#metodo">Método</a>
+  <span class="sp"></span>
+  <span style="display:inline-flex;gap:10px;align-items:center;white-space:nowrap"><span class="muted">Escala de los mapas de estado</span><span class="seg" id="stSeg"><button data-v="common" class="on">Común</button><button data-v="full">Rango completo</button><button data-v="own">Propia</button></span></span>
+</div></header>
+
+<main>
+<h1>Nuestra cadena magnética contra la del especialista</h1>
+<p class="sub" id="subtitle"></p>
+<p class="lead">Las dos cadenas parten del mismo campo compensado y aplican el mismo tipo de correcciones. Si solo se compara el mapa final, se ve que difieren pero no por qué. Esta página compara cada paso: el <b>estado</b> de los datos después de cada paso (nuestro menos suyo) y, sobre todo, la <b>corrección</b> que cada lado aplica en ese paso. Así se ve en qué paso se separan las dos cadenas y qué lo causa. Los números de paso son los de nuestro módulo 2 (los pasos 1 y 2, el retardo del GPS, no tienen equivalente en su entrega). Todas las diferencias son <b>nuestro menos suyo</b>.</p>
+
+<section class="first" id="resumen">
+  <h2>1. Dónde se separan las dos cadenas</h2>
+  <div class="flowhead">DIFERENCIA ACUMULADA (nuestro estado menos el suyo, después de cada paso)</div>
+  <div class="chainwrap"><div id="chartA"></div></div>
+  <p class="cap" id="capA" style="max-width:920px"></p>
+  <div class="flowhead" style="margin-top:22px">LO QUE CADA PASO AGREGA A LA DIFERENCIA (nuestra corrección menos la suya)</div>
+  <div class="chainwrap"><div id="chartB"></div></div>
+  <p class="cap" id="capB" style="max-width:920px"></p>
+  <div class="ctrl" style="margin-top:8px"><label><input type="checkbox" id="noMicro"> Ampliar los demás pasos (sacar de la escala la micronivelación)</label></div>
+  <p class="help"><b>Cómo leer los gráficos.</b> Cada columna es un paso. El eje vertical está en nT. La forma (violín) muestra cómo se reparten los valores: es más ancha donde hay más puntos (cada violín está normalizado a su propio máximo, solo importa la forma). La barra oscura va de −p95 a +p95: <b>p95</b> es el valor tal que el 95 % de los puntos difiere menos que él (en valor absoluto). La raya roja es la media con signo: si está lejos de cero hay un desnivel constante entre las dos cadenas. El gráfico de arriba es acumulativo (lo que ya se arrastra); el de abajo es lo que agrega cada paso por sí solo, y la diferencia final es la suma de esos aportes. Haz clic en una columna para abrir el paso.</p>
+</section>
+
+<section id="resultados">
+  <h2>2. El resultado de cada paso, cada mapa en su propia escala</h2>
+  <p class="lead">Para cada paso: el mapa que sale de nuestra cadena, el que sale de la suya y la diferencia. <b>Cada mapa tiene su propia escala</b> (la barra de colores de cada uno dice cuál): los de estado van del 2 % al 98 % de sus valores, relativos a su mediana; la diferencia es simétrica alrededor de cero. Como cada escala es distinta, los colores no se pueden comparar entre mapas distintos: lo que se compara es el patrón. Para comparar amplitudes usa la escala común del selector de arriba o la sección siguiente. Haz clic en el título de un paso para abrir su detalle.</p>
+  <div id="allRes"></div>
+</section>
+
+<section id="paso">
+  <h2 id="detTitle"></h2>
+  <div id="detStatus" style="margin-top:4px"></div>
+  <div class="nav"><button class="btn" id="prev">← Paso anterior</button><button class="btn" id="next">Paso siguiente →</button></div>
+
+  <div class="rowhead">ESTADO DE LOS DATOS DESPUÉS DE ESTE PASO</div>
+  <div class="maps">
+    <div><div class="mapbox"><div class="maptitle" id="t0"></div><div id="m0"></div></div><div class="cap" id="c0"></div></div>
+    <div><div class="mapbox"><div class="maptitle" id="t1"></div><div id="m1"></div></div><div class="cap" id="c1"></div></div>
+    <div><div class="mapbox"><div class="maptitle" id="t2"></div><div id="m2"></div></div><div class="cap" id="c2"></div></div>
+  </div>
+  <div id="corrRow">
+    <div class="rowhead">LA CORRECCIÓN QUE CADA LADO APLICA EN ESTE PASO (salida menos entrada)</div>
+    <div class="maps">
+      <div><div class="mapbox"><div class="maptitle" id="t3"></div><div id="m3"></div></div><div class="cap" id="c3"></div></div>
+      <div><div class="mapbox"><div class="maptitle" id="t4"></div><div id="m4"></div></div><div class="cap" id="c4"></div></div>
+      <div><div class="mapbox"><div class="maptitle" id="t5"></div><div id="m5"></div></div><div class="cap" id="c5"></div></div>
+    </div>
+  </div>
+  <div class="readout" id="readout">Pasa el cursor sobre un mapa para leer el valor y la posición.</div>
+  <div class="ctrl">
+    <span>Escala de las correcciones y de las diferencias</span><span class="seg" id="dSeg"><button data-v="own" class="on">Propia</button><button data-v="1">±1 nT</button><button data-v="5">±5 nT</button><button data-v="20">±20 nT</button></span>
+  </div>
+  <p class="help"><b>Mapas de estado</b> (selector de arriba): <b>Común</b> usa el mismo rango para los dos (±87 nT, el que contiene al 98 % del área); <b>Rango completo</b> va del mínimo al máximo real; <b>Propia</b> estira cada mapa a su rango. Están restados a la mediana de cada mapa, por eso aparece la mediana quitada. <b>Escala de las correcciones y las diferencias:</b> en <b>Propia</b>, las dos correcciones comparten un rango y la diferencia usa el suyo, centrado en cero; con ±1, ±5 o ±20 nT todos los mapas de diferencia y de corrección usan la misma escala fija, para poder comparar un paso con otro. Las diferencias no están centradas: un color uniforme distinto de cero es un desnivel constante.</p>
+
+  <div class="maps" style="margin-top:22px">
+    <div class="mapbox"><div class="maptitle" id="hTitle"></div><div id="histBig"></div><div class="cap" id="ch"></div></div>
+    <div class="mapbox" id="scBox"><div class="maptitle">Dispersión: su corrección contra la nuestra</div><div id="scBig"></div><div class="cap" id="cs"></div></div>
+    <div class="mapbox"><div class="maptitle">Los números de este paso</div><ul class="statlist" id="statlist"></ul></div>
+  </div>
+  <div class="cols" id="texts"></div>
+</section>
+
+<section id="acumula">
+  <h2>4. Dónde se acumula la diferencia</h2>
+  <p class="lead">La diferencia después de un paso es la diferencia de la entrada más lo que agregan todos los pasos anteriores. Activa y desactiva cada aporte para ver qué paso es responsable de cuánto: con todos activos se obtiene la diferencia final (nuestro Mag_Final menos el suyo). El mapa de abajo está en una escala simétrica propia.</p>
+  <div class="tog" id="tog"></div>
+  <div class="ctrl"><button class="btn" id="all">Activar todos</button><button class="btn" id="none">Desactivar todos</button></div>
+  <div class="maps two" style="grid-template-columns:2fr 1fr">
+    <div class="mapbox"><div class="maptitle" id="bt0"></div><div id="bm0"></div></div>
+    <div class="mapbox"><div class="maptitle">Qué significa</div><ul class="statlist" id="bnote"></ul></div>
+  </div>
+  <div class="metric" id="metric"></div>
+</section>
+
+<section id="tabla">
+  <h2>5. Todos los pasos en una tabla</h2>
+  <p class="lead">Haz clic en una fila para abrir el paso. Las barras comparan cuánto corrige cada lado (p95 de su corrección).</p>
+  <table id="tbl"></table>
+  <p class="muted small" id="tblNote"></p>
+</section>
+
+<section id="abierto">
+  <h2>6. Lo que queda pendiente</h2>
+  <ul class="notes">
+    <li><b>Micronivelación (la mayor diferencia).</b> Nuestro método quita geología. Hay una solución probada (filtro no lineal que limita la diferencia con las líneas vecinas), pero no está aplicada: falta decidir el parámetro y volver a correr el paso 8.</li>
+    <li><b>Promedio de sensores.</b> Nuestra regla de ruido descarta un sensor en la mayoría de los vuelos; el especialista siempre promedia. Falta decidir cuál es la regla correcta.</li>
+    <li><b>Nivelación.</b> Queda un desnivel sistemático de unos 2,4 nT entre las líneas de producción y las tie lines en nuestros datos, que no aparece en los suyos. Origen sin determinar. Tampoco hay tie lines artificiales en el este.</li>
+    <li><b>Constante del IGRF.</b> Unos 1,6 nT de diferencia constante tras la resta del IGRF. Sin consecuencia para la forma de la anomalía; origen sin determinar.</li>
+    <li><b>Entrada.</b> Pocos puntos (0,3 %) con diferencias grandes, hasta unos 80 nT, que ya están en el dato crudo y no en la compensación (que es idéntica). Por ejemplo la línea 10230 del vuelo 435. Falta averiguar por qué el crudo difiere ahí (otro archivo, otro recorte o un dato editado por él).</li>
+    <li><b>Qué no se compara aquí.</b> El retardo del GPS (pasos 1 y 2): su entrega no tiene columna para él. La cadena de Mag2 solo entra a través del promedio.</li>
+  </ul>
+</section>
+
+<section id="metodo">
+  <h2>7. Cómo se hizo la comparación</h2>
+  <ul class="notes">
+    <li><b>Emparejamiento por tiempo, nunca por posición.</b> Cada punto del especialista se empareja con el nuestro del mismo vuelo con una diferencia de tiempo menor a 0,06 s. Se usan solo los puntos donde existen todas las columnas de las dos cadenas: <span id="nTxt"></span> puntos (nosotros: <span id="nOursTxt"></span>; él: <span id="nSpecTxt"></span>).</li>
+    <li><b>Constante de +55 nT.</b> Sus columnas residuales (desde la resta del IGRF) llevan una constante de +<span id="offTxt"></span> nT que su readme no explica y que nosotros no sumamos. Se le resta a sus columnas para comparar. Si no se restara, toda la diferencia a partir del paso 4 se movería esos 55 nT.</li>
+    <li><b>Sensores.</b> Hasta el paso 5 se compara el Mag1; el paso 6 usa el promedio de los dos, como el especialista.</li>
+    <li><b>Mapas rellenos.</b> Se promedian los puntos en celdas de <span id="cellTxt"></span> m y se interpola entre líneas solo hasta <span id="fillTxt"></span> m de un dato. Entre líneas el valor es interpolado, no medido. No es la grilla del proyecto. Los histogramas, la dispersión y los números salen de los puntos.</li>
+    <li><b>Qué es una corrección.</b> Salida menos entrada de cada paso. En el IGRF se le quita la constante de ~59 000 nT para ver solo la parte que varía en el espacio.</li>
+    <li><b>Corrida usada:</b> <span class="mono" id="runTxt"></span>. El especialista es una referencia, no la verdad: una diferencia con él no prueba por sí sola que nuestro resultado esté mal. Donde se dice que algo es un error nuestro es porque se verificó por el método, no por la coincidencia con él.</li>
+  </ul>
+  <footer>Página generada por <span class="mono">src/reference_specialist/build_comparison_page.py</span>. Cadena del especialista explicada en <span class="mono">chain_corrections.html</span>.</footer>
+</section>
+</main>
+
+<script>
+const D = /*__DATA__*/null;
+const NX = D.nx, NY = D.ny, N = NX * NY, K = 7;
+const fmt = (x, d = 1) => (x === 0 || Math.abs(x) < Math.pow(10, -d) / 2 ? 0 : x).toLocaleString('es', {minimumFractionDigits: d, maximumFractionDigits: d});
+const sgn = (x, d = 2) => (x > 0 ? '+' : '') + fmt(x, d);
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
+const $ = id => document.getElementById(id);
+
+function decode(c) {
+  const bin = atob(c.data), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const q = new Int16Array(u8.buffer), out = new Float64Array(N);
+  for (let i = 0; i < N; i++) out[i] = q[i] === -32768 ? NaN : q[i] * c.scale + c.centre;
+  return out;
+}
+const OUR = D.grids.ours.map(decode), HIS = D.grids.his.map(decode);
+const _srt = new WeakMap();
+function sorted(arr) {
+  if (!_srt.has(arr)) { const f = []; for (let i = 0; i < arr.length; i++) if (arr[i] === arr[i]) f.push(arr[i]); _srt.set(arr, Float64Array.from(f).sort()); }
+  return _srt.get(arr);
+}
+const pct = (arr, p) => { const s = sorted(arr); return s[Math.min(s.length - 1, Math.floor(p / 100 * s.length))]; };
+const median = arr => pct(arr, 50);
+const sub = (a, b) => a.map((v, i) => v - b[i]);
+const minus = (a, c) => a.map(v => v - c);
+const symLimit = arr => Math.max(pct(arr.map(Math.abs), 98), 0.05);
+const CEN_O = OUR.map(a => minus(a, median(a))), CEN_H = HIS.map(a => minus(a, median(a)));
+const DIFF = OUR.map((a, k) => sub(a, HIS[k]));
+const _c = {};
+function corr(kind, k) {                       // kind: 'o' ours, 'h' his, 'e' difference (constant kept)
+  const key = kind + k;
+  if (!_c[key]) {
+    if (kind === 'e') _c[key] = sub(DIFF[k], DIFF[k - 1]);
+    else { const a = kind === 'o' ? OUR : HIS, r = sub(a[k], a[k - 1]); _c[key] = k === 2 ? minus(r, median(r)) : r; }
+  }
+  return _c[key];
+}
+const FIELD_V = symLimit(CEN_H[K - 1]);
+let _gr = null;
+function fullRange() {
+  if (!_gr) { let lo = Infinity, hi = -Infinity; CEN_O.concat(CEN_H).forEach(a => { const s = sorted(a); lo = Math.min(lo, s[0]); hi = Math.max(hi, s[s.length - 1]); }); _gr = [lo, hi]; }
+  return _gr;
+}
+function scaleFor(arr) {
+  if (state.stScale === 'full') return fullRange();
+  if (state.stScale === 'own') return [pct(arr, 2), pct(arr, 98)];
+  return [-FIELD_V, FIELD_V];
+}
+const rngTxt = r => `${fmt(r[0], 0)} a ${fmt(r[1], 0)} nT`;
+
+function niceTicks(lo, hi, n = 5) {
+  const raw = (hi - lo) / Math.max(1, n - 1), mag = Math.pow(10, Math.floor(Math.log10(raw))), nm = raw / mag;
+  const step = (nm < 1.5 ? 1 : nm < 3 ? 2 : nm < 7 ? 5 : 10) * mag, t = [];
+  for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + step * 1e-6; v += step) t.push(Math.abs(v) < step * 1e-6 ? 0 : v);
+  return {ticks: t, step};
+}
+const tickFmt = (v, step) => fmt(v, step >= 1 ? 0 : Math.min(3, Math.ceil(-Math.log10(step) - 1e-9)));
+
+/* ---------- plots ---------- */
+function histSVG(h, st, W, H) {
+  const m = {l: 8, r: 8, t: 8, b: 40}, iw = W - m.l - m.r, ih = H - m.t - m.b, fs = 11;
+  const x = v => m.l + (v - h.lo) / (h.hi - h.lo) * iw, mx = Math.max(...h.counts), bw = iw / h.counts.length;
+  const a = Math.max(-st.p95, h.lo), b = Math.min(st.p95, h.hi);
+  let s = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img">`;
+  s += `<rect x="${x(a)}" y="${m.t}" width="${Math.max(0, x(b) - x(a))}" height="${ih}" fill="#33506b" opacity=".12"/>`;
+  h.counts.forEach((c, i) => { const bh = c / mx * ih; s += `<rect x="${m.l + i * bw + .3}" y="${m.t + ih - bh}" width="${Math.max(.5, bw - .6)}" height="${bh}" fill="#33506b" opacity=".85"/>`; });
+  s += `<line x1="${m.l}" y1="${m.t + ih}" x2="${m.l + iw}" y2="${m.t + ih}" stroke="#8a949d" stroke-width=".8"/>`;
+  s += `<line x1="${x(0)}" y1="${m.t}" x2="${x(0)}" y2="${m.t + ih}" stroke="#8a949d" stroke-width=".6"/>`;
+  if (st.mean >= h.lo && st.mean <= h.hi) s += `<line x1="${x(st.mean)}" y1="${m.t}" x2="${x(st.mean)}" y2="${m.t + ih}" stroke="#c0392b" stroke-width="1.2" stroke-dasharray="3 2"/>`;
+  const nt = niceTicks(h.lo, h.hi, 7);
+  nt.ticks.forEach(v => { s += `<line x1="${x(v)}" y1="${m.t + ih}" x2="${x(v)}" y2="${m.t + ih + 3}" stroke="#8a949d" stroke-width=".8"/><text x="${x(v)}" y="${m.t + ih + 3 + fs + 1}" font-size="${fs}" text-anchor="middle">${tickFmt(v, nt.step)}</text>`; });
+  s += `<text x="${m.l + iw / 2}" y="${H - 3}" font-size="${fs}" text-anchor="middle">diferencia de cada punto (nT)</text>`;
+  return s + '</svg>';
+}
+function scatterSVG(xs, ys, W, H, xl, yl) {
+  const m = {l: 46, r: 10, t: 10, b: 42}, iw = W - m.l - m.r, ih = H - m.t - m.b, fs = 11;
+  const all = Float64Array.from(xs.concat(ys)).sort(), lo0 = all[Math.floor(all.length * .005)], hi0 = all[Math.floor(all.length * .995)];
+  const pad = (hi0 - lo0) * .04 || 1, lo = lo0 - pad, hi = hi0 + pad;
+  const X = v => m.l + (v - lo) / (hi - lo) * iw, Y = v => m.t + ih - (v - lo) / (hi - lo) * ih;
+  let s = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img">`;
+  const nt = niceTicks(lo, hi, 6);
+  nt.ticks.forEach(v => {
+    s += `<line x1="${X(v)}" y1="${m.t}" x2="${X(v)}" y2="${m.t + ih}" stroke="#eceff2"/><line x1="${m.l}" y1="${Y(v)}" x2="${m.l + iw}" y2="${Y(v)}" stroke="#eceff2"/>`;
+    s += `<text x="${X(v)}" y="${m.t + ih + 15}" font-size="${fs}" text-anchor="middle">${tickFmt(v, nt.step)}</text><text x="${m.l - 6}" y="${Y(v) + 4}" font-size="${fs}" text-anchor="end">${tickFmt(v, nt.step)}</text>`;
+  });
+  s += `<rect x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="none" stroke="#8a949d" stroke-width=".8"/>`;
+  s += `<line x1="${X(lo)}" y1="${Y(lo)}" x2="${X(hi)}" y2="${Y(hi)}" stroke="#c0392b" stroke-width="1" stroke-dasharray="4 3"/>`;
+  for (let i = 0; i < xs.length; i++) { if (xs[i] < lo || xs[i] > hi || ys[i] < lo || ys[i] > hi) continue; s += `<circle cx="${X(xs[i]).toFixed(1)}" cy="${Y(ys[i]).toFixed(1)}" r="1.5" fill="#33506b" opacity=".35"/>`; }
+  s += `<text x="${m.l + iw / 2}" y="${H - 6}" font-size="${fs}" text-anchor="middle">${xl}</text>`;
+  s += `<text transform="translate(12 ${m.t + ih / 2}) rotate(-90)" font-size="${fs}" text-anchor="middle">${yl}</text>`;
+  return s + '</svg>';
+}
+
+const NAMES = ['Entrada (compensado)', '3. Corrección diurna', '4. Resta del IGRF', '5. Corrección de rumbo', '6. Promedio de sensores', '7. Nivelación con tie lines', '8. Micronivelación (final)'];
+function wrap2(s) {
+  const w = s.split(' '); if (s.length < 16) return [s, ''];
+  let best = 1, bd = 1e9; for (let i = 1; i < w.length; i++) { const d = Math.abs(w.slice(0, i).join(' ').length - w.slice(i).join(' ').length); if (d < bd) { bd = d; best = i; } }
+  return [w.slice(0, best).join(' '), w.slice(best).join(' ')];
+}
+function violinSVG(items, ylabel) {
+  const W = 1132, H = 440, top = 16, ih = 320, colW = W / 8, hw = 54, hide = state.noMicro;
+  let lo = Infinity, hi = -Infinity;
+  items.forEach((it, k) => { if (it && !(hide && k === K - 1)) { lo = Math.min(lo, it.hist.lo); hi = Math.max(hi, it.hist.hi); } });
+  const nt = niceTicks(lo, hi, 9); lo = Math.min(lo, nt.ticks[0]); hi = Math.max(hi, nt.ticks[nt.ticks.length - 1]);
+  const Y = v => top + (hi - v) / (hi - lo) * ih;
+  let s = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img">`;
+  nt.ticks.forEach(v => { s += `<line x1="70" y1="${Y(v)}" x2="${W}" y2="${Y(v)}" stroke="${v === 0 ? '#8a949d' : '#eceff2'}"/><text x="62" y="${Y(v) + 4}" font-size="11" text-anchor="end">${tickFmt(v, nt.step)}</text>`; });
+  s += `<text transform="translate(12 ${top + ih / 2}) rotate(-90)" font-size="11" text-anchor="middle">${ylabel}</text>`;
+  for (let k = 0; k < K; k++) {
+    const x = (k + 1) * colW, it = items[k], nm = wrap2(NAMES[k]);
+    if (k === state.step) s += `<rect x="${x - colW / 2 + 2}" y="${top - 8}" width="${colW - 4}" height="${H - top + 4}" fill="#e8edf2" opacity=".7" rx="4"/>`;
+    const yb = top + ih + 20;
+    if (!it) {
+      s += `<text x="${x}" y="${top + ih / 2}" font-size="11" text-anchor="middle">sin corrección:</text><text x="${x}" y="${top + ih / 2 + 14}" font-size="11" text-anchor="middle">es el punto de partida</text>`;
+    } else if (hide && k === K - 1) {
+      s += `<text x="${x}" y="${top + ih / 2}" font-size="11" text-anchor="middle">fuera de escala</text><text x="${x}" y="${top + ih / 2 + 14}" font-size="11" text-anchor="middle">(p95 ${fmt(it.p95, 1)} nT)</text>`;
+    } else {
+      const h = it.hist, n = h.counts.length, bw = (h.hi - h.lo) / n, sm = h.counts.map((c, i) => (h.counts[Math.max(0, i - 1)] + 2 * c + h.counts[Math.min(n - 1, i + 1)]) / 4), mx = Math.max(...sm), R = [], L = [];
+      for (let i = 0; i < n; i++) { const v = h.lo + (i + .5) * bw, w = sm[i] / mx * hw; R.push(`${(x + w).toFixed(1)},${Y(v).toFixed(1)}`); L.unshift(`${(x - w).toFixed(1)},${Y(v).toFixed(1)}`); }
+      s += `<polygon points="${R.concat(L).join(' ')}" fill="#33506b" opacity=".35" stroke="#33506b" stroke-width=".8"/>`;
+      const a = Math.min(it.p95, hi), b = Math.max(-it.p95, lo);
+      s += `<rect x="${x - 3.5}" y="${Y(a)}" width="7" height="${Math.max(1, Y(b) - Y(a))}" fill="#1f2d3a" opacity=".9" rx="2"/>`;
+      s += `<line x1="${x - hw * .7}" y1="${Y(it.mean)}" x2="${x + hw * .7}" y2="${Y(it.mean)}" stroke="#c0392b" stroke-width="1.6"/>`;
+      s += `<text x="${x}" y="${yb + 34}" font-size="12" text-anchor="middle" style="fill:#1f2328"><tspan font-weight="600">p95 ${fmt(it.p95, it.p95 < 10 ? 2 : 1)} nT</tspan></text>`;
+      s += `<text x="${x}" y="${yb + 49}" font-size="11" text-anchor="middle">media ${sgn(it.mean)} nT</text>`;
+    }
+    s += `<text x="${x}" y="${yb}" font-size="12" font-weight="600" text-anchor="middle" style="fill:#1f2328">${nm[0]}</text><text x="${x}" y="${yb + 14}" font-size="12" font-weight="600" text-anchor="middle" style="fill:#1f2328">${nm[1]}</text>`;
+    s += `<rect data-k="${k}" x="${x - colW / 2}" y="0" width="${colW}" height="${H}" fill="transparent"><title>${NAMES[k]}</title></rect>`;
+  }
+  return s + '</svg>';
+}
+
+/* ---------- maps ---------- */
+const LUT_CSS = dir => `linear-gradient(${dir},` + [0, 32, 64, 96, 128, 160, 192, 224, 255].map(i => { const c = D.lut[i]; return `rgb(${c[0]},${c[1]},${c[2]}) ${Math.round(i / 255 * 100)}%`; }).join(',') + ')';
+function paint(cv, arr, vmin, vmax) {
+  cv.width = NX; cv.height = NY;
+  const ctx = cv.getContext('2d'), img = ctx.createImageData(NX, NY), d = img.data, span = (vmax - vmin) || 1;
+  for (let r = 0; r < NY; r++) {
+    const gr = NY - 1 - r;
+    for (let c = 0; c < NX; c++) {
+      const v = arr[gr * NX + c], o = (r * NX + c) * 4;
+      if (v !== v) continue;
+      let t = (v - vmin) / span; t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const l = D.lut[Math.round(t * 255)];
+      d[o] = l[0]; d[o + 1] = l[1]; d[o + 2] = l[2]; d[o + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+function makeMap(parent) {
+  parent.innerHTML = '';
+  const body = el('div', 'mapbody'), cv = document.createElement('canvas');
+  const cb = el('div', 'cbar'), u = el('div', 'u', 'nT'), row = el('div', 'row'), g = el('div', 'g'), lab = el('div', 'l');
+  g.style.background = LUT_CSS('to top'); row.append(g, lab); cb.append(u, row); body.append(cv, cb); parent.append(body);
+  const m = {cv, arr: null, name: '', set(arr, vmin, vmax, name) {
+    m.arr = arr; m.name = name || '';
+    paint(cv, arr, vmin, vmax);
+    const nt = niceTicks(vmin, vmax, 6);
+    lab.innerHTML = nt.ticks.map(v => `<span style="bottom:${(v - vmin) / (vmax - vmin) * 100}%">${tickFmt(v, nt.step)}</span>`).join('');
+  }};
+  cv.addEventListener('mousemove', e => {
+    if (!m.arr) return;
+    const r = cv.getBoundingClientRect();
+    const c = Math.min(NX - 1, Math.max(0, Math.floor((e.clientX - r.left) / r.width * NX)));
+    const row = Math.min(NY - 1, Math.max(0, Math.floor((e.clientY - r.top) / r.height * NY)));
+    const v = m.arr[(NY - 1 - row) * NX + c];
+    const E = D.extent[0] + (c + .5) * D.cell, Nn = D.extent[2] + (NY - 1 - row + .5) * D.cell;
+    $('readout').textContent = (v === v ? `${m.name}: ${fmt(v, 2)} nT` : `${m.name}: sin dato (más de ${D.max_fill} m de una línea)`) + `   |   E ${fmt(E, 0)}  N ${fmt(Nn, 0)}`;
+  });
+  return m;
+}
+
+/* ---------- texts per step ---------- */
+const st = k => D.stats[k];
+const pc = x => fmt(100 * (x || 0), 0);
+const STEPS = [
+ { status: () => ['ok', 'Coinciden'],
+   what: () => `Es el punto de partida de las dos cadenas: el campo magnético después de quitar el magnetismo propio del avión (compensación). Ningún paso de nuestro módulo 2 lo corrige: llega ya hecho.`,
+   his: () => `Columna <code>Mag1_C</code>. Su readme dice que la compensación se hace en tiempo real y que se usaron coeficientes antiguos que no se ajustan del todo a esta zona.`,
+   ours: () => `Columna <code>Mag1C</code>: el valor compensado en tiempo real por el sistema de adquisición, tal como sale del módulo 0.`,
+   why: () => `Las dos entradas coinciden: el 95 % de los puntos difiere menos de ${fmt(st(0).d.p95, 2)} nT. La desviación (${fmt(st(0).d.std, 2)} nT) la dominan pocos puntos con diferencias grandes: el ${fmt(100 * st(0).d.frac_gt5, 2)} % de los puntos difiere más de 5 nT y el máximo es ${fmt(st(0).d.max, 0)} nT. Todo lo que sigue hereda esta diferencia. <b>Verificado (14/12/2026):</b> la compensación en sí es la misma de los dos lados: la diferencia entre lo que corrige la compensación en cada uno (C menos crudo) tiene una desviación de solo 0,12 nT en Mag1 y 0,09 nT en Mag2. La diferencia ya está en el dato <b>crudo</b>, antes de compensar (crudo nuestro menos crudo suyo: desviación 1,2 nT, igual que en la entrada). Se concentra en pocos puntos y líneas: por ejemplo, en el vuelo 435, 266 de los 267 puntos con diferencia grande están en la línea 10230, donde el crudo ya difiere unos 20 nT. Sin el 0,3 % de puntos con crudo diferente en más de 5 nT, la entrada difiere con desviación 0,23 nT. Por qué difiere el crudo en esos puntos no se determinó (no es el emparejamiento en el tiempo: interpolando nuestra serie en el instante exacto de cada punto suyo no cambia).`,
+   read: () => `Casi todo el mapa es de un solo color (diferencia cercana a cero). Los puntos sueltos de color fuerte son las pocas muestras con diferencia grande.` },
+ { status: () => ['ok', 'Coinciden'],
+   what: () => `El campo de la Tierra varía durante el día. Una estación base en tierra registra esa variación y se resta del dato aéreo, para que líneas voladas a distinta hora sean comparables.`,
+   his: () => `<code>Diurnal = 59150 − BaseMag</code>, con la estación base filtrada para no pasar su ruido a los datos de producción. Valor base: 59 150 nT.`,
+   ours: () => `Leemos los archivos de la estación base (Tagesgang, curva cruda) y la interpolamos en el tiempo a cada muestra. El nivel de referencia sale de <code>project.yaml</code>.`,
+   why: () => `Las dos correcciones son prácticamente la misma (pendiente ${fmt(st(1).slope, 2)}, correlación ${fmt(st(1).corr, 3)}): la diferencia entre ellas tiene una desviación de solo ${fmt(st(1).e.std, 2)} nT, y la diferencia acumulada casi no cambia. Un límite: un vuelo usa el valor de base del propio especialista porque no tenemos el archivo original de ese día, así que ese vuelo no se puede validar contra él.`,
+   read: () => `Igual que el mapa anterior: este paso casi no agrega diferencia. Si se ven rayas finas por vuelo, es la diferencia entre su base filtrada y nuestra curva cruda.` },
+ { status: () => ['info', `Constante de ${sgn(st(2).e.mean, 1)} nT`],
+   what: () => `El campo medido es casi todo campo principal de la Tierra (unos 59 000 nT). El modelo IGRF lo calcula para cada posición, altura y fecha; al restarlo queda la anomalía residual, que es lo que interesa.`,
+   his: () => `<code>Mag_IGRF = Mag_Diurnal − IGRF + 55,000</code>. La constante de +55 nT no está explicada en su readme. Aquí se le resta a sus columnas para comparar.`,
+   ours: () => `IGRF-13 (librería ppigrf) evaluado en la posición, la altura GPS y la fecha de cada vuelo. Sin constante.`,
+   why: () => `El patrón espacial que se resta es el mismo (pendiente ${fmt(st(2).slope, 2)}, correlación ${fmt(st(2).corr, 3)}; la diferencia entre las dos restas tiene una desviación de ${fmt(st(2).e.std, 2)} nT). Pero queda una constante: nuestro resultado es ${fmt(st(2).e.mean, 2)} nT más alto que el suyo. Una constante no cambia la forma de la anomalía, solo su nivel. El origen no está determinado (hipótesis: otra referencia de altura o un detalle del modelo; no verificado).`,
+   read: () => `Mapa casi uniforme: la diferencia es una constante. Mira la barra de colores: el color uniforme corresponde a ${sgn(st(2).e.mean, 1)} nT, no a cero.` },
+ { status: () => ['ok', 'Coinciden'],
+   what: () => `Lo que queda del campo del avión depende de hacia dónde vuela: una línea volada al este y la vecina volada al oeste leen distinto sobre el mismo terreno. Se estima esa diferencia y se corrige con signo opuesto en cada sentido.`,
+   his: () => `No hubo vuelo en trébol: estimó el efecto de forma empírica. Mag1: ±0,5 nT; Mag2: ±1,7 nT; solo en la dirección de las líneas de producción.`,
+   ours: () => `Estimamos un sesgo por sensor comparando cada línea con sus dos vecinas de sentido opuesto (así el gradiente geológico regional se cancela). Las tie lines no se corrigen, igual que él.`,
+   why: () => `Los dos corrigen las mismas líneas en el mismo sentido (correlación ${fmt(st(3).corr, 3)}). La nuestra es algo mayor (p95 ${fmt(st(3).ours.p95, 2)} contra ${fmt(st(3).his.p95, 2)} nT, pendiente ${fmt(st(3).slope, 2)}), y la diferencia entre ambas tiene una desviación de ${fmt(st(3).e.std, 2)} nT: la diferencia acumulada casi no cambia. En Nisleg los dos estimadores que probamos dan lo mismo. En Mandalgobi el estimador global se contaminaba con la geología y se corrigió.`,
+   read: () => `Muy parecido al mapa anterior: el rumbo cambia solo unas décimas de nT. Se espera ver rayas alternadas por sentido de vuelo, de magnitud pequeña.` },
+ { status: () => ['dif', 'Difieren: decisión nuestra'],
+   what: () => `Cada sensor pasó por su propia cadena. Aquí se unen en un solo valor por punto; promediar reduce el ruido independiente de cada uno.`,
+   his: () => `<code>Mag_IGRF_head = (Mag1 + Mag2) / 2</code>, siempre (comprobado en sus datos, residuo de 0,005 nT).`,
+   ours: () => `Se promedia solo si los dos sensores tienen ruido parecido. Estimamos el ruido de cada uno por vuelo (cuarta diferencia); si uno tiene más del doble de ruido que el otro, se descarta y se usa solo el otro.`,
+   why: () => { const u = D.average.use, a = D.average.always_avg; return `Es una diferencia de método, y es una decisión nuestra. Con esa regla usamos solo Mag1 en el ${pc(u.Mag1)} % de los puntos, solo Mag2 en el ${pc(u.Mag2)} % y el promedio en el ${pc(u.avg)} %. El especialista siempre promedia. Consecuencia: la diferencia acumulada pasa de media ${sgn(st(3).d.mean)} a ${sgn(st(4).d.mean)} nT y de desviación ${fmt(st(3).d.std, 2)} a ${fmt(st(4).d.std, 2)} nT. Si siempre promediáramos, la diferencia en este paso tendría media ${sgn(a.mean)} nT y desviación ${fmt(a.std, 2)} nT. La regla puede discutirse: descartar un sensor evita arrastrar el ruido del peor, pero tira la mitad de la información en la mayoría de los vuelos.`; },
+   read: () => `Casi todo el mapa tiene el mismo desnivel (nuestro valor más alto), porque casi en todas partes usamos solo Mag1 y nuestra corrección de este paso es cero. La franja horizontal distinta son las líneas de un vuelo en el que sí promediamos. En el mapa de su corrección se ve el patrón de las anomalías diagonales: donde el gradiente es fuerte, los dos sensores no leen igual (hipótesis, no verificada).` },
+ { status: () => ['open', 'Diferencia pequeña, abierta'],
+   what: () => `Después de todo lo anterior, cada línea de producción conserva un pequeño desnivel constante respecto de las vecinas. Las tie lines, voladas en sentido perpendicular, cruzan todas las líneas: en cada cruce las dos deberían leer lo mismo, y la diferencia da el ajuste de cada línea.`,
+   his: () => `Faltan 5 tie lines, todas en el borde este; usó tie lines artificiales para evitar artefactos. No describe cómo resolvió el ajuste. Aplica entre 0,4 y 3 nT por línea.`,
+   ours: () => `Calculamos el cruce exacto de cada línea de producción con cada tie line, promediamos las muestras a menos de 50 m y ajustamos una constante por línea. No tenemos tie lines artificiales. (Corregido el 14/12/2026: antes el cruce se ubicaba hasta 590 m fuera de lugar.)`,
+   why: () => `La diferencia es chica pero no coincide: nuestra corrección es mayor (p95 ${fmt(st(5).ours.p95, 2)} contra ${fmt(st(5).his.p95, 2)} nT) y las dos solo se parecen en parte (correlación ${fmt(st(5).corr, 2)}). La diferencia acumulada pasa de desviación ${fmt(st(4).d.std, 2)} a ${fmt(st(5).d.std, 2)} nT y de media ${sgn(st(4).d.mean)} a ${sgn(st(5).d.mean)} nT. Causas posibles, sin cerrar: (1) en el este él usa tie lines artificiales y nosotros no; (2) nuestro ajuste fuerza cada línea a las tie lines y absorbe en una constante diferencias que vienen de la altura de vuelo; (3) en nuestros datos las líneas de producción leen unos 2,4 nT más altas que las tie lines de forma sistemática, y en los suyos no se ve.`,
+   read: () => `Rayas horizontales: cada línea de producción recibió una constante distinta de cada lado, así que la diferencia es una constante por línea. Unas pocas líneas sobresalen con diferencias de varios nT. Las rayas verticales son las tie lines: ninguno las modifica, así que su diferencia es la que ya traían.` },
+ { status: () => ['open', 'Diferencia grande, abierta'],
+   what: () => `Tras la nivelación quedan rayas finas paralelas a las líneas, que varían a lo largo de cada una y no se arreglan con una constante. La micronivelación las estima comparando cada línea con sus vecinas y las resta.`,
+   his: () => `Sin método descrito. Cambia las líneas de producción unos 2,9 nT (desviación) y las tie lines casi nada. Probablemente es un filtro sobre la grilla (hipótesis: no se puede comprobar).`,
+   ours: () => `Comparamos cada línea con el promedio de sus dos vecinas (solo líneas de producción) y suavizamos la diferencia a lo largo de la línea con una ventana de 4 veces el espaciado. Las tie lines no se tocan.`,
+   why: () => `Aquí se acumula casi toda la diferencia final: la desviación pasa de ${fmt(st(5).d.std, 2)} a ${fmt(st(6).d.std, 2)} nT, y nuestra corrección es mucho mayor que la suya (p95 ${fmt(st(6).ours.p95, 2)} contra ${fmt(st(6).his.p95, 2)} nT). La causa está en nuestro método, no en el suyo: la diferencia con las líneas vecinas contiene toda la curvatura real de la geología entre líneas. Una anomalía angosta es más grande que sus dos vecinas y una ventana de 1 km no la promedia, así que se quita como si fueran rayas. Medido en las líneas de producción, nuestro método deja los datos más lejos de los suyos que no micronivelar (5,9 nT contra 3,4 nT de desviación). Una prueba con un filtro no lineal (limitar la diferencia con las vecinas a 3 sigma robustos antes de suavizar) baja esa cifra a 2,7 nT; no está aplicado todavía.`,
+   read: () => `La diferencia se concentra sobre las anomalías diagonales fuertes, que es donde nuestro método confunde geología con rayas. Fíjate en que la escala es mucho mayor que en los pasos anteriores.` }
+];
+
+/* ---------- state ---------- */
+const state = {step: 6, stScale: 'common', dSc: 'own', noMicro: false, on: [false, true, true, true, true, true, true]};
+let sm = [], bmap;
+
+function refreshCharts() {
+  $('chartA').innerHTML = violinSVG(D.stats.map(s => ({hist: s.d.hist, p95: s.d.p95, mean: s.d.mean})), 'nuestro menos suyo (nT)');
+  $('chartB').innerHTML = violinSVG(D.stats.map((s, k) => k === 0 ? null : {hist: s.e.hist, p95: s.e.p95, mean: s.e.mean}), 'aporte de cada paso (nT)');
+  const a = D.stats, jump = [1, 2, 3, 4, 5, 6].map(k => [k, a[k].d.std - a[k - 1].d.std]).sort((x, y) => y[1] - x[1])[0];
+  $('capA').innerHTML = `<b>Qué dice.</b> Hasta el paso 5 las dos cadenas coinciden: la desviación de la diferencia es ${fmt(a[0].d.std, 2)} nT en la entrada y ${fmt(a[3].d.std, 2)} nT después del rumbo. Luego se separan: ${fmt(a[4].d.std, 2)} nT con el promedio, ${fmt(a[5].d.std, 2)} nT con la nivelación y ${fmt(a[6].d.std, 2)} nT en el resultado final. El mayor salto está en el paso ${jump[0] + 2}.`;
+  $('capB').innerHTML = `<b>Qué dice.</b> Los pasos 3, 4 y 5 agregan casi nada (p95 de ${fmt(a[1].e.p95, 2)}, ${fmt(a[2].e.p95, 2)} y ${fmt(a[3].e.p95, 2)} nT): las dos cadenas aplican la misma corrección. El paso 4 deja una constante de ${sgn(a[2].e.mean, 1)} nT (la raya roja). El promedio, la nivelación y la micronivelación agregan ${fmt(a[4].e.p95, 2)}, ${fmt(a[5].e.p95, 2)} y ${fmt(a[6].e.p95, 2)} nT (p95): es ahí donde las cadenas hacen cosas distintas.`;
+}
+
+function refreshDetail() {
+  const k = state.step, S = STEPS[k], sk = st(k), sel = state.dSc;
+  const [cls, label] = S.status();
+  $('detTitle').textContent = k === 0 ? '3. Paso en detalle: Entrada (campo compensado)' : `3. Paso en detalle: ${NAMES[k]}`;
+  $('detStatus').innerHTML = `<span class="pill ${cls}">${label}</span>`;
+  const co = CEN_O[k], ch = CEN_H[k], ro = scaleFor(co), rh = scaleFor(ch), dk = DIFF[k];
+  const dl = sel === 'own' ? symLimit(dk) : parseFloat(sel);
+  sm[0].set(co, ro[0], ro[1], 'nuestro'); sm[1].set(ch, rh[0], rh[1], 'suyo'); sm[2].set(dk, -dl, dl, 'diferencia');
+  $('t0').innerHTML = `Nuestro: <span class="mono">${['Mag1C', 'Mag1_Diurnal', 'Mag1_IGRF', 'Mag1_IGRF_head', 'Mag_IGRF_head', 'Mag_IGRF_head_level', 'Mag_Final'][k]}</span> <span>(escala ${rngTxt(ro)})</span>`;
+  $('t1').innerHTML = `Suyo: <span class="mono">${['Mag1_C', 'Mag1_Diurnal', 'Mag1_IGRF', 'Mag1_IGRF_head', 'Mag_IGRF_head', 'Mag_IGRF_head_level', 'Mag_Final'][k]}</span> <span>(escala ${rngTxt(rh)})</span>`;
+  $('t2').innerHTML = `Diferencia nuestro menos suyo <span>(escala ±${fmt(dl, dl < 10 ? 2 : 1)} nT)</span>`;
+  $('c0').innerHTML = `<b>Qué se ve.</b> Campo relativo a la mediana del mapa (mediana quitada: ${fmt(median(OUR[k]), 0)} nT). Las dos manchas alargadas en diagonal son cuerpos magnéticos fuertes.`;
+  $('c1').innerHTML = `<b>Lo mismo, del especialista</b> (mediana quitada: ${fmt(median(HIS[k]), 0)} nT${k >= 2 ? ', ya sin sus 55 nT' : ''}). Si los dos mapas se ven iguales, la diferencia es chica frente al campo: mira el mapa de la derecha.`;
+  $('c2').innerHTML = `<b>Cómo leerlo.</b> Rojo o magenta: nuestro valor es mayor; azul: es menor. Media ${sgn(sk.d.mean)} nT, desviación ${fmt(sk.d.std, 2)} nT, p95 ${fmt(sk.d.p95, 2)} nT. ${k === 0 || k === 6 || true ? S.read() : ''}`;
+  $('corrRow').style.display = k === 0 ? 'none' : '';
+  $('scBox').style.display = k === 0 ? 'none' : '';
+  if (k > 0) {
+    const a = corr('o', k), b = corr('h', k), e = corr('e', k);
+    const vc = sel === 'own' ? Math.max(symLimit(a), symLimit(b)) : parseFloat(sel), ve = sel === 'own' ? symLimit(e) : parseFloat(sel);
+    sm[3].set(a, -vc, vc, 'nuestra corrección'); sm[4].set(b, -vc, vc, 'su corrección'); sm[5].set(e, -ve, ve, 'diferencia de correcciones');
+    $('t3').innerHTML = `Nuestra corrección <span>(escala ±${fmt(vc, vc < 10 ? 2 : 1)} nT)</span>`;
+    $('t4').innerHTML = `Su corrección <span>(la misma escala)</span>`;
+    $('t5').innerHTML = `Diferencia de las correcciones <span>(escala ±${fmt(ve, ve < 10 ? 2 : 1)} nT)</span>`;
+    const c2 = k === 2 ? ' Se les quitó la constante de unos 59 000 nT: se ve solo la parte que varía en el espacio.' : '';
+    $('c3').innerHTML = `<b>Qué hicimos nosotros.</b> Nuestro estado después del paso menos antes. Rojo: el paso suma; azul: resta. p95 ${fmt(sk.ours.p95, 2)} nT.${c2}`;
+    $('c4').innerHTML = `<b>Qué hizo él.</b> Su estado después menos antes. p95 ${fmt(sk.his.p95, 2)} nT. Si se parece al de la izquierda, los dos hicieron lo mismo.`;
+    $('c5').innerHTML = `<b>Qué agrega este paso a la diferencia.</b> Nuestra corrección menos la suya: media ${sgn(sk.e.mean)} nT, desviación ${fmt(sk.e.std, 2)} nT. Es lo que suma a la diferencia acumulada.`;
+    $('hTitle').textContent = 'Histograma: lo que agrega este paso a la diferencia';
+    const sc = D.scatter[k - 1];
+    $('scBig').innerHTML = scatterSVG(sc.his, sc.ours, 360, 290, 'su corrección (nT)', 'nuestra corrección (nT)');
+    $('cs').innerHTML = `<b>Cómo leerlo.</b> Cada punto es una muestra (${D.scatter_n.toLocaleString('es')} al azar). Si las dos cadenas hacen lo mismo, los puntos caen sobre la diagonal roja (pendiente 1). Pendiente medida: ${fmt(sk.slope, 2)}; correlación ${fmt(sk.corr, 3)}. Por debajo de la diagonal, nuestra corrección es menor; por encima, mayor. Una nube redonda significa que las dos correcciones no se parecen.`;
+    $('histBig').innerHTML = histSVG(sk.e.hist, sk.e, 360, 250);
+    $('ch').innerHTML = `<b>Cómo leerlo.</b> Cada barra cuenta puntos con esa diferencia entre nuestra corrección y la suya. La zona sombreada contiene el 95 % de los puntos (hasta ${fmt(sk.e.p95, 2)} nT). La línea roja de trazos es la media (${sgn(sk.e.mean)} nT): si está lejos de cero, este paso deja un desnivel constante entre las dos cadenas.`;
+  } else {
+    $('hTitle').textContent = 'Histograma: diferencia de la entrada';
+    $('histBig').innerHTML = histSVG(sk.d.hist, sk.d, 360, 250);
+    $('ch').innerHTML = `<b>Cómo leerlo.</b> Cada barra cuenta puntos con esa diferencia entre nuestra entrada y la suya. El 95 % de los puntos difiere menos de ${fmt(sk.d.p95, 2)} nT (zona sombreada); la cola larga son los pocos puntos con diferencias grandes.`;
+  }
+  const L = [];
+  L.push(`<li><span class="big">${sgn(sk.d.mean)} / ${fmt(sk.d.std, 2)} nT</span><b>Diferencia acumulada tras este paso:</b> media / desviación. El p95 es ${fmt(sk.d.p95, 2)} nT: el 95 % de los puntos difiere menos que eso.</li>`);
+  if (k > 0) {
+    L.push(`<li><span class="big">${sgn(sk.e.mean)} / ${fmt(sk.e.std, 2)} nT</span><b>Lo que agrega este paso:</b> media / desviación de (nuestra corrección menos la suya).</li>`);
+    L.push(`<li><span class="big">${fmt(sk.ours.p95, 2)} contra ${fmt(sk.his.p95, 2)} nT</span><b>Tamaño de la corrección (p95):</b> nuestra contra la suya. Pendiente ${fmt(sk.slope, 2)}, correlación ${fmt(sk.corr, 3)}.</li>`);
+  }
+  $('statlist').innerHTML = L.join('');
+  $('texts').innerHTML = [['Qué es este paso', S.what()], ['Qué hizo el especialista', S.his()], ['Qué hacemos nosotros', S.ours()], ['Por qué coinciden o difieren', S.why()]]
+    .map(([h, t]) => `<div class="blk"><h3>${h}</h3><p>${t}</p></div>`).join('');
+  $('prev').disabled = k === 0; $('next').disabled = k === K - 1;
+}
+function select(k, noScroll) { state.step = k; refreshCharts(); refreshDetail(); refreshTable(); if (!noScroll) $('paso').scrollIntoView({behavior: 'smooth'}); }
+
+/* ---------- section 2: every step, each map on its own scale ---------- */
+const FILES_O = ['Mag1C', 'Mag1_Diurnal', 'Mag1_IGRF', 'Mag1_IGRF_head', 'Mag_IGRF_head', 'Mag_IGRF_head_level', 'Mag_Final'];
+const FILES_H = ['Mag1_C', 'Mag1_Diurnal', 'Mag1_IGRF', 'Mag1_IGRF_head', 'Mag_IGRF_head', 'Mag_IGRF_head_level', 'Mag_Final'];
+function buildAllResults() {
+  const box = $('allRes');
+  for (let k = 0; k < K; k++) {
+    const [cls, label] = STEPS[k].status(), row = el('div');
+    row.innerHTML = `<div class="rowhead" style="margin-top:26px"><a href="#paso" data-k="${k}" style="color:var(--ink);font-weight:600;text-decoration:none;font-size:15px;letter-spacing:0">${NAMES[k]}</a> &nbsp;<span class="pill ${cls}">${label}</span></div><div class="maps" style="margin-top:12px">` +
+      [0, 1, 2].map(j => `<div class="mapbox"><div class="maptitle" id="rt${k}_${j}"></div><div id="rm${k}_${j}"></div></div>`).join('') + '</div>';
+    box.append(row);
+    row.querySelector('a').onclick = e => { e.preventDefault(); select(k); };
+    const co = CEN_O[k], ch = CEN_H[k], dk = DIFF[k], ro = [pct(co, 2), pct(co, 98)], rh = [pct(ch, 2), pct(ch, 98)], dl = symLimit(dk);
+    makeMap($(`rm${k}_0`)).set(co, ro[0], ro[1], 'nuestro'); makeMap($(`rm${k}_1`)).set(ch, rh[0], rh[1], 'suyo'); makeMap($(`rm${k}_2`)).set(dk, -dl, dl, 'diferencia');
+    $(`rt${k}_0`).innerHTML = `Nuestro: <span class="mono">${FILES_O[k]}</span> <span>(escala ${rngTxt(ro)})</span>`;
+    $(`rt${k}_1`).innerHTML = `Suyo: <span class="mono">${FILES_H[k]}</span> <span>(escala ${rngTxt(rh)})</span>`;
+    $(`rt${k}_2`).innerHTML = `Diferencia nuestro menos suyo <span>(escala ±${fmt(dl, dl < 10 ? 2 : 1)} nT)</span>`;
+  }
+}
+
+/* ---------- section 4 ---------- */
+function buildToggles() {
+  const T = $('tog');
+  for (let k = 1; k < K; k++) {
+    const lab = el('label', 'on'), cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = true;
+    cb.onchange = () => { state.on[k] = cb.checked; lab.classList.toggle('on', cb.checked); refreshBuilder(); };
+    lab.append(cb, el('span', '', `${NAMES[k]}`)); T.append(lab);
+  }
+}
+function refreshBuilder() {
+  let res = DIFF[0].slice();
+  for (let k = 1; k < K; k++) if (state.on[k]) { const e = corr('e', k); for (let i = 0; i < N; i++) res[i] += e[i]; }
+  const V = symLimit(res);
+  bmap.set(res, -V, V, 'diferencia');
+  const on = state.on.map((v, k) => v && k > 0 ? NAMES[k].split('.')[0] : null).filter(Boolean);
+  $('bt0').innerHTML = `Diferencia = entrada + aportes de los pasos ${on.length ? on.join(', ') : '(ninguno)'} <span>(escala ±${fmt(V, V < 10 ? 2 : 1)} nT)</span>`;
+  let s = 0, s2 = 0, n = 0; for (let i = 0; i < N; i++) if (res[i] === res[i]) { s += res[i]; s2 += res[i] * res[i]; n++; }
+  const mean = s / n, sd = Math.sqrt(Math.max(0, s2 / n - mean * mean));
+  $('metric').innerHTML = `Media de la diferencia: <b>${sgn(mean)} nT</b> · desviación: <b>${fmt(sd, 2)} nT</b> (con todos los aportes activos: ${sgn(st(K - 1).d.mean)} y ${fmt(st(K - 1).d.std, 2)} nT).`;
+  $('bnote').innerHTML = `<li>Con <b>todos</b> los aportes activos, el mapa es la diferencia final.</li><li>Desactiva la <b>micronivelación</b> (8): la desviación de la diferencia baja de ${fmt(st(6).d.std, 2)} a ${fmt(st(5).d.std, 2)} nT. Es el paso responsable de casi toda la diferencia final.</li><li>Deja <b>solo</b> los pasos 3 a 5: es la diferencia de las dos cadenas antes de la nivelación.</li><li>Los aportes pequeños casi no cambian el mapa: mira la media y la desviación de abajo.</li>`;
+}
+
+/* ---------- section 4 ---------- */
+const barW = (p, mx) => Math.max(2, Math.min(100, p / mx * 100));
+function refreshTable() {
+  let mx = 0; for (let k = 1; k < K; k++) mx = Math.max(mx, st(k).ours.p95, st(k).his.p95);
+  let h = '<tr><th>Paso</th><th class="n">Dif. acumulada<br>media (nT)</th><th class="n">Desv. (nT)</th><th class="n">p95 (nT)</th><th style="width:22%">Corrección (p95, nT)<br>nuestra / suya</th><th class="n">Correlación<br>de correcciones</th><th>Estado</th></tr>';
+  for (let k = 0; k < K; k++) {
+    const s = st(k), [cls, label] = STEPS[k].status();
+    const bars = k === 0 ? '<span class="muted small">sin corrección</span>' : `<div class="small">${fmt(s.ours.p95, 2)} / ${fmt(s.his.p95, 2)}</div><div class="bar o"><i style="width:${barW(s.ours.p95, mx)}%"></i></div><div class="bar h"><i style="width:${barW(s.his.p95, mx)}%"></i></div>`;
+    h += `<tr class="row" data-k="${k}"${k === state.step ? ' style="background:#f3f5f7"' : ''}><td>${NAMES[k]}</td><td class="n">${sgn(s.d.mean)}</td><td class="n">${fmt(s.d.std, 2)}</td><td class="n"><b>${fmt(s.d.p95, 2)}</b></td><td>${bars}</td><td class="n">${k === 0 ? '' : fmt(s.corr, 3)}</td><td><span class="pill ${cls}">${label}</span></td></tr>`;
+  }
+  const t = $('tbl'); t.innerHTML = h;
+  t.querySelectorAll('tr.row').forEach(r => r.onclick = () => select(+r.dataset.k));
+  $('tblNote').innerHTML = 'Diferencia acumulada: nuestro estado menos el suyo después de cada paso. En las barras, azul: nuestra corrección; ocre: la suya. En el paso 4 la corrección es la parte que varía en el espacio (sin la constante de ~59 000 nT).';
+}
+
+/* ---------- wiring ---------- */
+function seg(id, key, after) {
+  document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#' + id + ' button').forEach(x => x.classList.toggle('on', x === b));
+    state[key] = b.dataset.v; after();
+  });
+}
+function init() {
+  $('subtitle').textContent = `Campaña ${D.title} · ${(D.n_points / 1000).toFixed(0)} mil puntos emparejados por tiempo · diferencias: nuestro menos suyo`;
+  $('nTxt').textContent = D.n_points.toLocaleString('es'); $('nOursTxt').textContent = D.n_ours.toLocaleString('es'); $('nSpecTxt').textContent = D.n_spec.toLocaleString('es');
+  $('offTxt').textContent = D.offset; $('cellTxt').textContent = D.cell; $('fillTxt').textContent = D.max_fill; $('runTxt').textContent = D.run;
+  for (let i = 0; i < 6; i++) sm.push(makeMap($('m' + i)));
+  bmap = makeMap($('bm0'));
+  buildToggles(); buildAllResults();
+  $('chartA').addEventListener('click', e => { const g = e.target.closest('[data-k]'); if (g) select(+g.dataset.k); });
+  $('chartB').addEventListener('click', e => { const g = e.target.closest('[data-k]'); if (g) select(+g.dataset.k); });
+  seg('stSeg', 'stScale', refreshDetail); seg('dSeg', 'dSc', refreshDetail);
+  $('noMicro').onchange = e => { state.noMicro = e.target.checked; refreshCharts(); };
+  $('prev').onclick = () => select(Math.max(0, state.step - 1));
+  $('next').onclick = () => select(Math.min(K - 1, state.step + 1));
+  const setAll = v => { state.on = state.on.map((x, k) => k > 0 ? v : false); document.querySelectorAll('#tog input').forEach(i => { i.checked = v; i.parentNode.classList.toggle('on', v); }); refreshBuilder(); };
+  $('all').onclick = () => setAll(true); $('none').onclick = () => setAll(false);
+  refreshCharts(); refreshDetail(); refreshBuilder(); refreshTable();
+}
+init();
+</script>
+</body>
+</html>

@@ -140,9 +140,11 @@ script descriptions, and usage examples.
 
 ### Example results
 
-Processed results of real campaigns, with figures and the comparison against Oasis Montaj.
-Each campaign has its own folder.
+Processed results of real campaigns.
 
-| Campaign | Results |
-|---|---|
-| Mongolia 2022 (Nisleg) | [examples/Mongolia_2022_Nisleg](examples/Mongolia_2022_Nisleg/README.md) |
+| Campaign | Interactive viewer | Static figures and comparison against Oasis Montaj |
+|---|---|---|
+| Mongolia 2022 (Nisleg) | [Open the viewer](https://bordonpablo.github.io/airborne-survey-viewer/nisleg_2022/) | [examples/Mongolia_2022_Nisleg](examples/Mongolia_2022_Nisleg/README.md) |
+
+The viewer is built from the results of this repository and lives in
+[airborne-survey-viewer](https://github.com/bordonpablo/airborne-survey-viewer).

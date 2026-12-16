@@ -13,10 +13,17 @@ flight. When no such flight is available, an empirical correction is applied:
 
     1. Classify every survey line by its mean heading direction (E or W).
     2. For each line, compute the mean of Mag1_IGRF (the line DC level).
-    3. Compute the mean DC level for all E-flying lines (μ_E) and all W-flying
-       lines (μ_W).
+    3. Compare each line with the mean of its two neighbours, which fly the opposite
+       way (lines sorted across the flight direction). Neighbouring lines see almost
+       the same geology, so their difference E − W is the heading effect, even when
+       there is a strong regional gradient. The estimate is the mean of these
+       differences over all triplets.
+       (The simple alternative, (mean of all E lines − mean of all W lines), is only
+       used when there are no triplets: with a regional gradient and E and W lines
+       not evenly spread over it, the geology leaks into that difference. In the
+       Mandalgobi campaign it gave +4.6 nT where the neighbour estimate gives +0.5.)
     4. The heading bias is half the difference:
-           bias = (μ_E − μ_W) / 2
+           bias = mean(E − W) / 2
     5. Apply a constant offset per direction:
            E lines: Mag1_IGRF_head = Mag1_IGRF − bias
            W lines: Mag1_IGRF_head = Mag1_IGRF + bias
@@ -95,6 +102,8 @@ def estimate_heading_bias(
         return 0.0
 
     means_e, means_w = [], []
+    lines = []                                    # (position across the lines, direction, line mean)
+    pos_col = 'Ygps' if 'Ygps' in df_all.columns else None
 
     for (fid, lid), seg in df_all.groupby(['flight_id', 'line_id']):
         seg_valid = seg.dropna(subset=['Yaw', col])
@@ -106,6 +115,8 @@ def estimate_heading_bias(
             means_e.append(line_mean)
         elif direction == 'W':
             means_w.append(line_mean)
+        if direction in ('E', 'W') and pos_col:
+            lines.append((float(seg_valid[pos_col].mean()), direction, line_mean))
 
     if not means_e or not means_w:
         print(f"  [HEADING] Not enough E/W lines to estimate bias, correction skipped.")
@@ -113,21 +124,60 @@ def estimate_heading_bias(
 
     mu_e = float(np.mean(means_e))
     mu_w = float(np.mean(means_w))
-    bias = (mu_e - mu_w) / 2.0
+    bias_global = (mu_e - mu_w) / 2.0
 
     print(f"  [HEADING] E lines ({len(means_e)}): mean = {mu_e:.3f} nT")
     print(f"  [HEADING] W lines ({len(means_w)}): mean = {mu_w:.3f} nT")
-    print(f"  [HEADING] Bias (μ_E − μ_W) / 2 = {bias:+.3f} nT")
+    print(f"  [HEADING] Global estimate (μ_E − μ_W) / 2 = {bias_global:+.3f} nT")
 
-    return bias
+    bias_nb = _neighbour_bias(lines)
+    if bias_nb is None:
+        print("  [HEADING] Not enough triplets of neighbouring lines: using the global estimate.")
+        return bias_global
+
+    print(f"  [HEADING] Neighbour estimate = {bias_nb:+.3f} nT  (used; the global estimate differs by "
+          f"{bias_global - bias_nb:+.3f} nT, a large difference means regional geology leaks into it)")
+    return bias_nb
+
+
+def _neighbour_bias(lines: list[tuple[float, str, float]], max_gap_factor: float = 3.0):
+    """
+    Heading bias from each line compared with its two neighbours of opposite direction.
+
+    Lines are sorted by position across the flight direction. A line and the mean of its two
+    neighbours (which fly the opposite way) see almost the same geology, whatever the regional
+    gradient, so their difference is the heading effect only:
+        E line:  d = m(line) − mean(m(neighbours W))     →  E − W
+        W line:  d = mean(m(neighbours E)) − m(line)     →  E − W
+    bias = mean(d) / 2. Triplets whose neighbours are farther than max_gap_factor × the median
+    line spacing are skipped (missing lines). Returns None if there is no valid triplet.
+
+    lines : list of (position, direction 'E'/'W', line mean)
+    """
+    if len(lines) < 3:
+        return None
+    lines = sorted(lines)
+    pos = np.array([p for p, _, _ in lines])
+    max_gap = max_gap_factor * float(np.median(np.diff(pos)))
+    d = []
+    for i in range(1, len(lines) - 1):
+        (p0, d0, m0), (p1, d1, m1), (p2, d2, m2) = lines[i - 1], lines[i], lines[i + 1]
+        if d0 == d1 or d2 == d1 or p2 - p0 > 2 * max_gap:
+            continue
+        diff = m1 - (m0 + m2) / 2
+        d.append(diff if d1 == 'E' else -diff)
+    if not d:
+        return None
+    return float(np.mean(d)) / 2.0
 
 
 def heading_summary(df_all: pd.DataFrame, biases: dict[str, float]) -> str:
     """
     Text table of the E and W line-mean levels before and after the heading
-    correction, per sensor. After the correction both means should coincide
-    (their difference is zero by construction); the table documents the bias
-    removed and the E−W separation that existed before.
+    correction, per sensor. The bias comes from neighbouring lines, so after the
+    correction the global E and W means do not need to coincide: any remaining
+    separation is the geology (E and W lines not evenly spread over a gradient),
+    not the aircraft.
 
     Parameters
     ----------

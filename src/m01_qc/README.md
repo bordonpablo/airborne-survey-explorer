@@ -84,10 +84,41 @@ of points too high passes altitude; one with 25 % of points off the line fails c
 M0's `turn_filter_m` is a different, looser check: it only decides whether a point
 belongs to the line.
 
+## Flying height (informative, not part of pass/fail)
+
+Two heights describe how the aircraft flew:
+
+- **Ground clearance**: distance to the ground below (radar, `Ralt`). Nominally constant. This is what
+  `pass_altitude` checks.
+- **Flying height**: altitude above sea level (dGPS, `Zdgps`). It follows the terrain, so it changes by
+  hundreds of metres over a survey.
+
+The flying height matters for magnetics because the field changes with height. Where two lines cross
+(or where two neighbouring lines are compared) they measure the same ground point only if they flew at the
+same height. If the heights differ by `dh`, the readings differ by about `dh x (vertical gradient of the
+anomaly field)`. The gradient is local: close to zero over a quiet field, large over strong anomalies (the
+regional gradient of the main field is already handled by the IGRF removal, which is evaluated at the
+height of each point). Tie-line levelling (M2, step 7) cannot tell this difference from a line offset.
+
+`run.py` (summary mode) computes from the selected segments, without changing any data:
+
+| Column of `qc_report.csv` | Meaning |
+|---|---|
+| `flying_height_mean_m`, `flying_height_std_m` | mean and variation of the flying height along the line |
+| `height_diff_neighbours_m` | mean absolute height difference to the neighbouring production lines at the same easting |
+| `height_diff_crossings_mean_m`, `height_diff_crossings_max_m` | absolute height difference at the crossings of the line with the tie lines |
+
+`height_crossings.csv` lists every crossing (position, the two lines, the height of each, the difference) and
+`height_map.png` shows flying height, ground clearance and the height difference at the crossings.
+The crossing is the intersection of the straight lines fitted to both segments; each height is the mean of the
+samples within 50 m. GPS dropouts (impossible heights) are discarded before computing. See
+`src/m01_qc/flying_height.py`.
+
 ## Outputs
 
 | Path | Contents |
 |---|---|
-| `runs/<campaign>/<run_name>/m01_qc/step_1_scan/qc_report.csv` (or `<date>_qc_report.csv` / `<date>_<flight>_qc_report.csv` for a narrower scan) | One row per line: `ralt_mean_m`, `cross_track_max_m`, `speed_mean_kmh`, `pct_outside_altitude`, `pct_outside_cross_track`, `pct_outside_speed`, and the 4 pass/fail flags |
+| `runs/<campaign>/<run_name>/m01_qc/step_1_scan/qc_report.csv` (or `<date>_qc_report.csv` / `<date>_<flight>_qc_report.csv` for a narrower scan) | One row per line: `ralt_mean_m`, `cross_track_max_m`, `speed_mean_kmh`, `pct_outside_altitude`, `pct_outside_cross_track`, `pct_outside_speed`, and the 4 pass/fail flags, plus the flying-height columns (informative) |
+| `runs/<campaign>/<run_name>/m01_qc/step_1_scan/height_crossings.csv`, `height_map.png` (same prefix rule as the report) | Flying-height crossings and the three-panel map |
 | `runs/<campaign>/<run_name>/m01_qc/step_2_detail/<date>/flight_X_line_Y/detail.png` | Detail snapshot from step 2 |
 | `runs/<campaign>/<run_name>/m01_qc/step_2_detail/<date>/flight_X_line_Y/README.md` | What the magnetic readouts mean and whether this line's values look normal |

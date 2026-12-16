@@ -48,9 +48,13 @@ def _fourth_difference_noise(x: np.ndarray) -> float:
     return float(np.nanstd(d4) / np.sqrt(70))
 
 
+SENSOR_AVERAGE_MODES = ('auto', 'always', 'mag1', 'mag2')
+
+
 def apply_sensor_average(
     df: pd.DataFrame,
     noise_ratio_threshold: float = 2.0,
+    mode: str = 'auto',
 ) -> pd.DataFrame:
     """
     Combine Mag1_IGRF_head and Mag2_IGRF_head into Mag_IGRF_head.
@@ -58,13 +62,23 @@ def apply_sensor_average(
     Parameters
     ----------
     df                    : flight DataFrame with Mag1_IGRF_head, Mag2_IGRF_head
-    noise_ratio_threshold : if one sensor's noise exceeds this multiple of the
-                            other's, the noisier sensor is discarded (default 2.0)
+    noise_ratio_threshold : in mode 'auto', if one sensor's noise exceeds this multiple
+                            of the other's, the noisier sensor is discarded (default 2.0)
+    mode                  : how the two sensors are combined (config: magnetics.sensor_average)
+                              'auto'   : mean of both, or only the quieter one if the other is
+                                         clearly noisier (default, the original behaviour)
+                              'always' : mean of both sensors, whatever their noise
+                                         (what the Nisleg specialist does)
+                              'mag1'   : Mag1 only
+                              'mag2'   : Mag2 only
+                            If a sensor is missing, the available one is used in every mode.
 
     Returns
     -------
     DataFrame with new columns Mag_IGRF_head and sensor_used.
     """
+    if mode not in SENSOR_AVERAGE_MODES:
+        raise ValueError(f"sensor_average '{mode}' is not valid: use one of {SENSOR_AVERAGE_MODES}")
     df = df.copy()
 
     col1 = 'Mag1_IGRF_head'
@@ -77,7 +91,16 @@ def apply_sensor_average(
         print("  [AVG] Neither Mag1_IGRF_head nor Mag2_IGRF_head found, skipping.")
         return df
 
-    if has1 and has2:
+    if has1 and has2 and mode != 'auto':
+        if mode == 'always':
+            df['Mag_IGRF_head'] = (df[col1] + df[col2]) / 2.0
+            df['sensor_used']   = 'avg'
+        else:
+            only = 'Mag1' if mode == 'mag1' else 'Mag2'
+            df['Mag_IGRF_head'] = df[col1] if mode == 'mag1' else df[col2]
+            df['sensor_used']   = only
+        print(f"  [AVG] Mode '{mode}': {'average of both sensors' if mode == 'always' else only + ' only'}")
+    elif has1 and has2:
         noise1 = _fourth_difference_noise(df[col1].dropna().values)
         noise2 = _fourth_difference_noise(df[col2].dropna().values)
 

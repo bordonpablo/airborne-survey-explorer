@@ -13,10 +13,16 @@ the tie line value gives the local offset for that production line.
 Algorithm (standard crossover levelling)
 -----------------------------------------
 1. Classify all lines by heading: E-W = production, N-S = tie lines.
-2. For each (production_line, tie_line) pair, estimate the crossover location:
-       lon_cross ≈ median longitude of the tie line
-       lat_cross ≈ median latitude of the production line
-3. Interpolate Mag_IGRF_head from both lines at the crossover location.
+2. For each (production_line, tie_line) pair, find the crossover as the intersection
+   of the straight lines fitted to each line in metres (y = a·x + b for the
+   production line, x = c·y + d for the tie line). Tie lines are not exactly N-S
+   (in Nisleg 26 km long and tilted 1.9 degrees, about 880 m of longitude spread),
+   so the median longitude of a tie is NOT its longitude at the crossing: it was
+   a median 275 m off and gave offsets of tens of nT where the field has gradient.
+   Pairs whose intersection falls outside either line (plus 50 m) are skipped.
+3. Value of each line at the crossover = mean of the samples within window_m (50 m)
+   of the intersection (needs at least 3 samples), which also reduces the noise of
+   a single-point reading.
 4. Compute the crossover difference:
        diff = value_production - value_tie
 5. For each production line, the correction is the mean of all its crossover
@@ -85,15 +91,18 @@ def _interpolate_at(seg: pd.DataFrame, coord_col: str, coord_val: float,
 def compute_crossover_offsets(
     df_all: pd.DataFrame,
     col: str = 'Mag_IGRF_head',
+    window_m: float = 50.0,
 ) -> pd.DataFrame:
     """
     Compute per-production-line DC offsets from crossover differences.
 
     Parameters
     ----------
-    df_all : concatenated DataFrame of all lines with columns
-             line_id, flight_id, Xgps, Ygps, Yaw, and col
-    col    : magnetic column to use (default: Mag_IGRF_head)
+    df_all   : concatenated DataFrame of all lines with columns
+               line_id, flight_id, Xgps, Ygps, Yaw, and col
+    col      : magnetic column to use (default: Mag_IGRF_head)
+    window_m : radius (m) around the exact crossing in which the samples of each
+               line are averaged
 
     Returns
     -------
@@ -129,30 +138,43 @@ def compute_crossover_offsets(
         print("  [LEVEL] No tie lines found, levelling cannot proceed.")
         return pd.DataFrame()
 
+    # Local metric coordinates (equirectangular, good enough over a survey area)
+    lat0 = float(df_all['Ygps'].mean())
+    kx = 111320.0 * np.cos(np.radians(lat0))
+    ky = 110574.0
+
+    def _prepare(row):
+        s = df_all[(df_all['flight_id'] == row['flight_id']) &
+                   (df_all['line_id'] == row['line_id'])].dropna(subset=['Xgps', 'Ygps', col])
+        return s[col].values, s['Xgps'].values * kx, s['Ygps'].values * ky
+
+    ew_data = {i: _prepare(r) for i, r in ew_lines.iterrows()}
+    ns_data = {i: _prepare(r) for i, r in ns_lines.iterrows()}
+
     # Compute crossover differences
     records = []
-    for _, ew_row in ew_lines.iterrows():
-        seg_ew = df_all[
-            (df_all['flight_id'] == ew_row['flight_id']) &
-            (df_all['line_id']   == ew_row['line_id'])
-        ].copy()
+    for i_ew, ew_row in ew_lines.iterrows():
+        v_ew, x_ew, y_ew = ew_data[i_ew]
 
         diffs = []
-        for _, ns_row in ns_lines.iterrows():
-            seg_ns = df_all[
-                (df_all['flight_id'] == ns_row['flight_id']) &
-                (df_all['line_id']   == ns_row['line_id'])
-            ].copy()
+        for i_ns, ns_row in ns_lines.iterrows():
+            v_ns, x_ns, y_ns = ns_data[i_ns]
+            if len(v_ew) < 10 or len(v_ns) < 10:
+                continue
 
-            # Crossover location
-            lon_cross = ns_row['lon_med']
-            lat_cross = ew_row['lat_med']
+            # Crossover = intersection of the two fitted straight lines
+            a, b = np.polyfit(x_ew, y_ew, 1)             # production: y = a x + b
+            c, d = np.polyfit(y_ns, x_ns, 1)             # tie:        x = c y + d
+            y_c = (a * d + b) / (1 - a * c)
+            x_c = c * y_c + d
+            if not (x_ew.min() - 50 <= x_c <= x_ew.max() + 50 and
+                    y_ns.min() - 50 <= y_c <= y_ns.max() + 50):
+                continue
 
-            val_ew = _interpolate_at(seg_ew, 'Xgps', lon_cross, col)
-            val_ns = _interpolate_at(seg_ns, 'Ygps', lat_cross, col)
-
-            if val_ew is not None and val_ns is not None:
-                diffs.append(val_ew - val_ns)
+            near_ew = np.hypot(x_ew - x_c, y_ew - y_c) <= window_m
+            near_ns = np.hypot(x_ns - x_c, y_ns - y_c) <= window_m
+            if near_ew.sum() >= 3 and near_ns.sum() >= 3:
+                diffs.append(float(v_ew[near_ew].mean() - v_ns[near_ns].mean()))
 
         if diffs:
             mean_diff = float(np.mean(diffs))
