@@ -184,6 +184,9 @@ def make_grid(
         # 2) where to evaluate: near the data and inside the production area
         reach_m = REACH_FACTOR * line_spacing_m if line_spacing_m else 3 * cell_size_m
         near = ndimage.distance_transform_edt(~occ) * cell_size_m <= reach_m
+        # thin slivers left where a short piece of a line is missing are closed (the outer edge does not grow)
+        k = 2 * int(round(reach_m / cell_size_m)) + 1
+        near = ndimage.binary_closing(np.pad(near, k), structure=np.ones((k, k), bool))[k:-k, k:-k]
         GE, GN = np.meshgrid(grid_e, grid_n)
         if hull is not None:
             near &= inside_hull(GE.ravel(), GN.ravel(), hull, margin_m=cell_size_m).reshape(near.shape)

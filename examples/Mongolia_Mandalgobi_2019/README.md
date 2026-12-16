@@ -51,6 +51,18 @@ field that is removed, the residual after those steps, and the final anomaly.
 
 ![Correction chain](figures/m2_correction_chain.png)
 
+## M4: Gridding and derived products
+
+The final anomaly is interpolated onto a regular grid (minimum curvature) and the standard filters
+are applied: reduction to the pole, analytic signal, horizontal gradient, vertical derivative and
+tilt (what each one shows is explained in the
+[Nisleg page](../Mongolia_2022_Nisleg/README.md#m4-gridding-and-derived-products)). With 100 m
+between lines the cell is 25 m, about a quarter of the line spacing (Nisleg: 60 m for 250 m), and the
+derivatives are smoothed with a 50 m low-pass. The stripes along the lines that remain after the
+micro-levelling are amplified by the derivatives, most of all in the tilt.
+
+![Gridded anomaly and derived products](figures/m4_products.png)
+
 ## Validation against the specialist
 
 The same data were processed by a specialist and compared point by point at the same time stamp

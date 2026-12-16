@@ -31,7 +31,7 @@ qc:
                                       # Only the tolerated share lives here; the limits come from TestSurveyNav.csv
 
 gridding:
-  cell_size_m: 60
+  cell_size_m: 25                    # about a quarter of the line spacing (Nisleg: 60 m for 250 m)
   method: "minimum_curvature"
 
 line_editing:                        # manual, independent of TestSurveyNav's CrossTrack (M1 QC)
