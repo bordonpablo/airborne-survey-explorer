@@ -145,6 +145,7 @@ Processed results of real campaigns.
 | Campaign | Interactive viewer | Static figures and comparison against Oasis Montaj |
 |---|---|---|
 | Mongolia 2022 (Nisleg) | [Open the viewer](https://bordonpablo.github.io/airborne-survey-viewer/nisleg_2022/) | [examples/Mongolia_2022_Nisleg](examples/Mongolia_2022_Nisleg/README.md) |
+| Mongolia 2019 (Mandalgobi) | [Open the viewer](https://bordonpablo.github.io/airborne-survey-viewer/mandalgobi_2019/) | [examples/Mongolia_Mandalgobi_2019](examples/Mongolia_Mandalgobi_2019/README.md) |
 
 The viewer is built from the results of this repository and lives in
 [airborne-survey-viewer](https://github.com/bordonpablo/airborne-survey-viewer).
