@@ -1,19 +1,19 @@
 """
-Module 3: Etapa A: prepare SPC files for GammAn import.
+Module 3, step 3: prepare SPC files for GammAn import.
 
 For each flight generates two CSV files, with ONLY the rows on the selected survey lines (no turns, no transits;
 use --whole-flight for the complete flight), in
-  runs/<campaign>/<run_name>/m03_radiometry/gamman_input/<date>/flight_XXXXX/:
+  runs/<campaign>/<run_name>/m03_radiometry/step_3_gamman_input/<date>/flight_XXXXX/:
 
   SPC_decoded.csv      : todas las columnas SPC + ch000…ch255 (valores originales)
   SPC_gamman_ready.csv : ídem con Sralt/Sbaro/Stemp suavizados (para GammAn)
 
 Usage
 -----
-    python -m src.m03_radiometry.run_a                  # all flights
-    python -m src.m03_radiometry.run_a 02.05.2022       # one day
-    python -m src.m03_radiometry.run_a 02.05.2022 00447 # one flight
-    python -m src.m03_radiometry.run_a --whole-flight   # no clipping
+    python -m src.m03_radiometry.make_gamman_input                  # all flights
+    python -m src.m03_radiometry.make_gamman_input 02.05.2022       # one day
+    python -m src.m03_radiometry.make_gamman_input 02.05.2022 00447 # one flight
+    python -m src.m03_radiometry.make_gamman_input --whole-flight   # no clipping
 """
 
 import argparse
@@ -104,7 +104,7 @@ def main(
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description='M3 Etapa A, prepare SPC for GammAn')
+    parser = argparse.ArgumentParser(description='M3 step 3, prepare SPC for GammAn')
     parser.add_argument('date',   nargs='?', default=None,
                         help='One day only  (DD.MM.YYYY)')
     parser.add_argument('flight', nargs='?', default=None,

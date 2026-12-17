@@ -54,8 +54,10 @@ airborne-survey-explorer/
 │           │   └── step_NN_<name>/     ← per-step GeoPackages and maps
 │           └── m03_radiometry/
 │               ├── step_1_inspect_lines/  ← per-line figures, K/U/Th maps
-│               ├── inspect_flights/       ← per-flight SPC figures
-│               └── gamman_input/, gamman_output/
+│               ├── step_2_inspect_flights/ ← per-flight SPC figures
+│               ├── step_3_gamman_input/   ← CSV files to import in GammAn
+│               ├── step_4_gamman_output/  ← GammAn results (manual)
+│               └── step_5_levelling/      ← despike + levelling (pending)
 └── src/
     ├── m00_preparation/
     ├── m01_qc/

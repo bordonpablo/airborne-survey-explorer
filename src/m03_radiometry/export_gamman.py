@@ -1,5 +1,5 @@
 """
-Generate GammAn-ready CSV files from SPC data (Etapa A).
+Generate GammAn-ready CSV files from SPC data (step 3).
 
 Creates two CSV files per flight:
 

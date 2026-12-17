@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Radiometría: la corrección y GammAn</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  Presentación de la teoría de la corrección radiométrica y del procesamiento con GammAn
+  (general, sirve para cualquier campaña). Archivo autónomo: se abre con doble clic.
+  Navegación: flechas izquierda/derecha, espacio, Inicio/Fin, o los números de abajo.
+  Cada diapositiva se puede enlazar: radiometry_theory_deck.html#s9
+  Fuentes: el curso de Wackerle (Geointrepid, 2014), el readme del especialista y los datos de Nisleg 2022.
+  Lo que es conocimiento general (no consta en esas fuentes) está marcado como tal en la diapositiva.
+  Este archivo lo genera build_radiometry_deck.py a partir de radiometry_deck_template.html.
+-->
+<style>/*__STYLE__*/</style>
+</head>
+<body>
+<div id="wrap"><div id="stage"></div></div>
+<div id="bar"></div>
+<script>
+const IMG = /*__IMG__*/null;
+const FACTS = /*__FACTS__*/null;
+const AC = '#33506b', AM = '#d9a441', GR = '#2f6b45', RD = '#c0392b';
+const SV = (w, h, inner) => `<svg viewBox="0 0 ${w} ${h}" role="img" style="width:100%;height:auto;display:block">${inner}</svg>`;
+const TX = (x, y, s, o = '') => `<text x="${x}" y="${y}" font-size="11.5" ${/text-anchor/.test(o) ? '' : 'text-anchor="middle"'} ${/fill=/.test(o) ? '' : 'fill="#1f2328"'} ${o}>${s}</text>`;
+const BX = (x, y, w, h, lines, kind = '') => {
+  const f = kind === 'a' ? '#fdf6e6' : kind === 'g' ? '#f0f7f2' : kind === 'b' ? '#e8edf2' : '#fff', c = kind === 'a' ? AM : kind === 'g' ? '#9cc3aa' : AC;
+  const y0 = y + h / 2 - (lines.length - 1) * 7 + 4;
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${f}" stroke="${c}"/>` + lines.map((l, i) => TX(x + w / 2, y0 + i * 14, l, i === 0 ? 'font-weight="600"' : '')).join('');
+};
+const AR = (x1, y1, x2, y2, c = AC) => { const a = Math.atan2(y2 - y1, x2 - x1), s = 7; return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="1.5"/><polygon points="${x2},${y2} ${x2 - s * Math.cos(a - .4)},${y2 - s * Math.sin(a - .4)} ${x2 - s * Math.cos(a + .4)},${y2 - s * Math.sin(a + .4)}" fill="${c}"/>`; };
+const PL = (f, x0, x1, c, w = 1.8, dash = '') => { const p = []; for (let x = x0; x <= x1; x += 2) p.push(`${x},${f(x).toFixed(1)}`); return `<polyline points="${p.join(' ')}" fill="none" stroke="${c}" stroke-width="${w}" ${dash ? `stroke-dasharray="${dash}"` : ''}/>`; };
+const tbl = (head, rows, cls = '') => `<table class="${cls}"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+const fm = (x, d = 1) => x.toLocaleString('es', {minimumFractionDigits: d, maximumFractionDigits: d});
+const IM = (keys, maxH = 300, extra = '', col = false) => {
+  const ks = [].concat(keys);
+  const imgs = ks.map(k => `<img src="${IMG[k].src}" alt="${IMG[k].label}" style="max-height:${maxH}px;max-width:100%;min-width:0;flex:1 1 0;object-fit:contain">`).join('');
+  return `<div class="fig"><div style="display:flex;${col ? 'flex-direction:column;' : ''}gap:10px;align-items:center;justify-content:center">${imgs}</div><div class="cap">${[...new Set(ks.map(k => IMG[k].book))].join(' / ')}: ${ks.map(k => IMG[k].label).join(' y ')}${extra}</div></div>`;
+};
+const dl = rows => `<div class="dl">${rows.map(([a, b]) => `<div class="dt">${a}</div><div class="dd">${b}</div>`).join('')}</div>`;
+const EQ = s => `<div class="eq">${s}</div>`;
+const NIS = '../../runs/Nisleg_2022/reference_specialist/chain_corrections_radiometrics.html';
+const TAGS = {sys: 'Respuesta bastante única', mid: 'Depende de una calibración', free: 'Libertad de método'};
+
+/* ---------- figuras ---------- */
+const FIG = {
+  layers: () => {
+    const rows = [['Geología: K, U y Th del suelo', 'lo que interesa', '#fdf6e6', AM, ''],
+      ['Deriva del espectro', '', '#e8edf2', AC, 'calibración en energía'], ['Tiempo muerto del detector', '', '#e8edf2', AC, 'tiempo vivo'],
+      ['Avión y rayos cósmicos', '', '#e8edf2', AC, 'fondo (se resta)'], ['Radón del aire', '', '#e8edf2', AC, 'corrección de radón'],
+      ['Altura, presión y temperatura', '', '#e8edf2', AC, 'STP y altura'], ['Ruido estadístico', '', '#e8edf2', AC, 'espectro completo']];
+    return SV(470, 300, rows.map((r, i) => { const y = 8 + i * 41; return `<rect x="10" y="${y}" width="232" height="33" rx="2" fill="${r[2]}" stroke="${r[3]}"/>` + TX(126, y + 21, r[0], 'font-weight="600"') + (r[4] ? AR(246, y + 16, 264, y + 16) + `<text x="270" y="${y + 20}" font-size="11.5" style="fill:#33506b">${r[4]}</text>` : `<text x="252" y="${y + 20}" font-size="11.5" style="fill:#8a5a12">${r[1]}</text>`); }).join(''));
+  },
+  drift: () => { const pk = (c, h) => x => 150 - h * Math.exp(-((x - c) ** 2) / 90) - 18 * Math.exp(-((x - 60) ** 2) / 900) - 4;
+    return SV(470, 200, `<line x1="30" y1="150" x2="450" y2="150" stroke="#8a949d"/>` + PL(pk(190, 85), 30, 440, AC, 2.2) + PL(pk(224, 85), 30, 440, '#9aa5b0', 2, '5 4') +
+      `<line x1="190" y1="38" x2="190" y2="150" stroke="${GR}" stroke-dasharray="3 3"/>` + AR(224, 52, 196, 52, RD) +
+      TX(190, 28, 'posición correcta del pico de K (1,46 MeV)', 'font-weight="600"') + TX(262, 64, 'el pico se corrió', `fill="${RD}"`) +
+      TX(235, 176, 'azul: espectro calibrado · gris: espectro con deriva') + TX(235, 194, '1 canal = 11,7 keV (curso)', 'font-size="10.5" font-style="italic"')); },
+  height: () => { const f = h => 30 + 110 * Math.exp(-(h - 40) / 95); const pts = [60, 90, 110, 140, 170, 200, 230];
+    return SV(470, 210, `<line x1="40" y1="170" x2="450" y2="170" stroke="#8a949d"/><line x1="40" y1="20" x2="40" y2="170" stroke="#8a949d"/>` + PL(x => 170 - (f(40 + (x - 40) * 0.5) - 30) * 1.0 - 0, 40, 440, AC, 2.4) +
+      pts.map(h => { const x = 40 + (h - 40) * 2; return `<circle cx="${x}" cy="${170 - (f(h) - 30) * 1.0}" r="3" fill="${AM}"/>`; }).join('') +
+      `<line x1="${40 + 60 * 2}" y1="20" x2="${40 + 60 * 2}" y2="170" stroke="${GR}" stroke-dasharray="4 3"/>` + TX(40 + 60 * 2, 14, 'altura nominal H', `fill="${GR}"`) +
+      TX(245, 192, 'altura del detector sobre el suelo →') + `<text transform="translate(14 95) rotate(-90)" font-size="11.5" text-anchor="middle">conteos por segundo</text>` +
+      TX(330, 60, 'n = n₀ · e^(−μ (H − h))', 'font-weight="600"') + TX(330, 78, 'esquema ilustrativo: μ no es el real', 'font-size="10.5" font-style="italic"')); },
+  noise: () => { const G = [['K', [6.3, 7.5, 10.4], '#33506b'], ['U', [12.3, 26.9, 58.0], '#c0392b'], ['Th', [13.7, 16.1, 16.1], '#2f6b45']], names = ['observado', 'sin fondo', 'tras stripping'];
+    return SV(470, 230, `<line x1="40" y1="180" x2="460" y2="180" stroke="#8a949d"/>` + G.map(([n, v, c], gi) => v.map((e, i) => { const x = 56 + gi * 138 + i * 36, h = e * 2.6; return `<rect x="${x}" y="${180 - h}" width="30" height="${h}" fill="${c}" opacity="${.45 + i * .27}"/>` + TX(x + 15, 175 - h, fm(e, 1), 'font-size="10.5"'); }).join('') + TX(56 + gi * 138 + 54, 198, n, 'font-weight="600"')).join('') +
+      TX(250, 222, 'error relativo de cada elemento (%) tras cada corrección', 'font-size="10.5"') + `<text x="46" y="18" font-size="10.5" fill="#5f6870">más claro = antes de corregir · más oscuro = después</text>`); },
+  flow: () => SV(470, 130, BX(4, 30, 140, 70, ['A · Python', 'recorta líneas, suaviza', 'altura, presión, temp.'], 'b') + AR(144, 65, 166, 65) +
+    BX(166, 30, 140, 70, ['B · GammAn', 'FSA, radón, altura,', 'concentraciones'], 'a') + AR(306, 65, 328, 65) + BX(328, 30, 138, 70, ['C · Python', 'picos, nivelación,', 'micronivelación'], 'g') +
+    TX(74, 118, 'hecho') + TX(236, 118, 'manual') + TX(397, 118, 'pendiente')),
+  heightK: () => { const h = FACTS.height_k, W = 470, H = 230, x0 = 40, x1 = 455, lo = Math.min(...h.raw, ...h.corr) - 5, hi = Math.max(...h.raw, ...h.corr) + 5;
+    const X = a => x0 + (a - 40) / (230 - 40) * (x1 - x0), Y = v => 190 - (v - lo) / (hi - lo) * 165, ln = (arr, c) => `<polyline points="${h.alt.map((a, i) => `${X(a).toFixed(1)},${Y(arr[i]).toFixed(1)}`).join(' ')}" fill="none" stroke="${c}" stroke-width="2.4"/>` + h.alt.map((a, i) => `<circle cx="${X(a).toFixed(1)}" cy="${Y(arr[i]).toFixed(1)}" r="2.6" fill="${c}"/>`).join('');
+    return SV(W, H, `<line x1="${x0}" y1="190" x2="${x1}" y2="190" stroke="#8a949d"/><line x1="${x0}" y1="${Y(0)}" x2="${x1}" y2="${Y(0)}" stroke="#c9ced3" stroke-dasharray="4 3"/>` + ln(h.raw, '#8a949d') + ln(h.corr, AC) +
+      `<line x1="${X(160)}" y1="20" x2="${X(160)}" y2="190" stroke="${RD}" stroke-dasharray="4 3"/>` + TX(X(160) + 4, 30, 'límite 160 m', `fill="${RD}" text-anchor="start"`) +
+      [50, 100, 150, 200].map(a => TX(X(a), 205, a)).join('') + TX(250, 224, 'altura del radar (m)') + `<text transform="translate(12 105) rotate(-90)" font-size="11" text-anchor="middle">diferencia con la mediana (%)</text>` +
+      TX(110, Y(h.raw[0]) + 18, 'crudo (conteos)', 'fill="#6b7782" font-weight="600"') + TX(330, Y(h.corr[h.corr.length - 3]) - 10, 'tras GammAn', `fill="${AC}" font-weight="600"`)); }
+};
+
+/* ---------- diapositivas ---------- */
+const W = h => `<div class="fig">${h}</div>`;
+const SLIDES = [
+ { type: 'title', html: `<div class="kicker">Airborne Survey Explorer</div><h1>La corrección radiométrica y GammAn</h1><p>Qué hay que corregir en un espectro de rayos gamma, cómo lo hace el método clásico y cómo lo hace el análisis de espectro completo.</p><p style="font-size:20px">Teoría general, válida para cualquier campaña. Los resultados del especialista en Nisleg están en una <a href="${NIS}">página aparte</a>.</p>` },
+ { kicker: 'El problema', title: 'Lo que cuenta el detector no es solo geología', bullets: ['El detector cuenta rayos gamma de <b>muchas fuentes a la vez</b>: el suelo, el avión, el cosmos y el aire.', 'Lo que interesa es la concentración de <b>K, U y Th en el suelo</b>.', 'Cada corrección quita o aísla una capa. El ruido estadístico es el límite: hay pocos conteos.'], fig: () => FIG.layers(), foot: 'Fuente: curso de Wackerle, diapositivas 134 a 158.' },
+ { kicker: 'Panorama', title: 'Dos caminos para llegar a la concentración', html: `<div class="two"><div><h3>Método clásico: ventanas</h3><ul><li>Se cuentan los rayos en <b>3 o 4 ventanas</b> de energía (K, U, Th, total).</li><li>Se aplican las correcciones una por una sobre esos conteos.</li><li>Cada corrección arrastra y amplifica el ruido.</li></ul></div><div><h3>Espectro completo (GammAn)</h3><ul><li>Se usan <b>los 256 canales</b> del espectro.</li><li>Se ajusta con espectros estándar de cada elemento.</li><li>Calibración, altura, radón y concentraciones salen del mismo ajuste.</li></ul></div></div><div class="note" style="margin-top:30px"><b>En este proyecto</b> se usa GammAn, como el especialista. Aun así conviene conocer el método clásico: explica qué corrige GammAn por dentro.</div>`, foot: 'Fuente: curso de Wackerle, diapositivas 134 y 159.' },
+ { kicker: 'Qué se mide', title: 'Tres elementos, una línea de energía cada uno', html: `<div class="cards"><div class="card"><h3>Potasio (K)</h3><p>El isótopo radiactivo es el <b>⁴⁰K</b> (0,012 % del potasio natural). Emite a <b>1,46 MeV</b>. Se mide directamente.</p></div><div class="card"><h3>Uranio (U)</h3><p>El ²³⁸U no emite gamma. Se mide su hijo <b>²¹⁴Bi</b>, a <b>1,76 MeV</b>.</p></div><div class="card"><h3>Torio (Th)</h3><p>El ²³²Th tampoco. Se mide su hijo <b>²⁰⁸Tl</b>, a <b>2,61 MeV</b>.</p></div></div><div class="note"><b>Corteza media:</b> 2 a 2,5 % K, 2 a 3 ppm U, 8 a 12 ppm Th.</div>`, foot: 'Fuente: curso de Wackerle, diapositivas 110, 111, 127 y 128.' },
+ { kicker: 'Qué se mide', title: 'Por eso se dice «equivalente»', bullets: ['El uranio y el torio se miden por sus <b>hijos</b>, no por ellos mismos.', 'Si la cadena está en equilibrio, el hijo refleja al padre. Por eso se informa <b>eU y eTh</b>, uranio y torio <i>equivalentes</i>.', 'El torio casi siempre está en equilibrio. El <b>uranio no</b>: la cadena puede perder o ganar miembros, y el radón (un gas) se escapa al aire.'], foot: 'Fuente: curso de Wackerle, diapositivas 113 y 114. El radón del aire reaparece como un problema aparte en la corrección de radón.' },
+ { kicker: 'El detector', title: 'El espectro: 256 canales y tres ventanas', bullets: ['El detector registra <b>256 canales</b> entre 0 y 3 MeV: cada canal cubre unos <b>11,7 keV</b>.', 'Las ventanas de K, U y Th son tramos del espectro; el total suma todo.', 'Los picos se montan sobre un continuo por la dispersión Compton.', 'El detector del proyecto es un cristal de <b>CsI de 4,3 litros</b> (Medusa): poco volumen, pocos conteos. El especialista lo compensa usando todo el espectro.'], fig: () => IM('rad_spec', 330), foot: 'Figura: espectro de un segundo con las ventanas (curso, diap. 136). El cristal de Medusa: readme del especialista.' },
+ { kicker: 'Panorama de las correcciones', title: 'Nueve correcciones, de conteos a concentración', html: tbl(['Corrección', 'Qué corrige', 'Cómo se obtiene', 'Tipo'], [
+    ['Calibración en energía', 'deriva del espectro', 'posición de los picos', 'mid'], ['Tiempo muerto', 'pulsos perdidos', 'tiempo vivo medido', 'sys'], ['Fondo del avión', 'radiación del propio avión', 'vuelos a gran altura', 'mid'],
+    ['Fondo cósmico', 'rayos cósmicos', 'ventana cósmica', 'mid'], ['Stripping', 'cruces entre ventanas', 'pads de calibración', 'mid'], ['Presión y temperatura', 'densidad del aire', 'fórmula (STP)', 'sys'],
+    ['Altura', 'distancia al suelo', 'vuelos a varias alturas', 'mid'], ['Sensibilidad', 'cps a concentración', 'rango de calibración', 'mid'], ['Radón', 'gas en el aire', 'razón espectral', 'free']].map(r => [r[0], r[1], r[2], `<span class="tag ${r[3]}" style="position:static">${TAGS[r[3]]}</span>`])),
+   foot: 'Lista y orden: curso de Wackerle, diapositivas 134, 147 y 149. Las primeras ocho dan conteos por segundo corregidos hasta la concentración; el radón se corrige aparte.' },
+ { kicker: 'Corrección 1 · Energía', tag: ['mid', TAGS.mid], title: 'El espectro se corre y hay que volver a centrarlo', bullets: ['La ganancia del fotomultiplicador cambia con la <b>temperatura</b> y el voltaje: los picos se desplazan.', 'Equipos viejos: <b>2 a 4 canales</b> en un día. Los modernos, menos de uno.', 'Se estima la posición de los picos en el espectro <b>sumado de unos 500 s</b> y se corrige cada espectro de 1 s.'], fig: () => FIG.drift(), foot: 'Fuente: curso de Wackerle, diapositivas 135 a 138. Es el paso que ya hizo el especialista antes de los conteos «crudos» de su entrega.' },
+ { kicker: 'Corrección 2 · Tiempo muerto', tag: ['sys', TAGS.sys], title: 'Mientras el detector procesa un pulso, no cuenta', html: `<p style="font-size:24px;line-height:1.4">Tras cada pulso el detector tarda un instante en estar listo. Los gamma que llegan en ese tiempo <b>se pierden</b>. Se mide el <b>tiempo vivo</b> y se compensa.</p>` + EQ('conteos corregidos = conteos medidos × (tiempo real / tiempo vivo)') + `<ul><li>En el cristal de CsI el tiempo muerto es del orden de 10⁻⁹ s: la corrección es pequeña.</li><li>En los datos de Nisleg el tiempo vivo medio es <b>0,998</b>.</li></ul>`, foot: 'Fuente: el tiempo muerto, el curso (diap. 121 y 124). La fórmula es conocimiento general, no consta en el curso. El tiempo vivo de Nisleg: columna LifeTime de la entrega.' },
+ { kicker: 'Corrección 3 · Fondo', tag: ['mid', TAGS.mid], title: 'El avión y el cosmos también emiten', html: `<ul><li>El <b>avión</b> emite un espectro constante: sus materiales y la pintura luminosa de los instrumentos.</li><li>Los <b>rayos cósmicos</b> dependen de la altitud; se miden con una ventana de más de 3 MeV.</li></ul>` + EQ('nᵢ = aᵢ + bᵢ · N_cos') + `<ul><li><b>aᵢ</b>: fondo del avión en el canal i. <b>bᵢ</b>: fondo cósmico normalizado. <b>N_cos</b>: conteos en la ventana cósmica.</li><li>Se calibran con vuelos largos sobre <b>agua</b>, a varias alturas ('high level stack': 500 a 3000 m, 20 a 30 min cada uno).</li></ul>`, foot: 'Fuente: curso de Wackerle, diapositivas 142, 143 y 187.' },
+ { kicker: 'Corrección 4 · Radón', tag: ['free', TAGS.free], title: 'El radón es probablemente la mayor fuente de error', bullets: ['El radón es un <b>gas</b> que escapa del suelo con uranio y sube por los cambios de presión. Sus hijos emiten gamma en el uranio medido.', '<b>Razón espectral:</b> el pico de ²¹⁴Bi a 0,609 MeV se atenúa menos en el aire que el de 1,76 MeV; la razón entre ambos estima el radón.', '<b>Cristal hacia arriba:</b> un segundo detector mira al cielo y distingue radón del suelo.', 'Ambos métodos suponen cómo se reparte el radón: es una hipótesis discutible.'], foot: 'Fuente: curso de Wackerle, diapositivas 150 a 156. Con espectros de calidad y sumados sobre 200 a 600 s.' },
+ { kicker: 'Corrección 5 · Stripping', tag: ['mid', TAGS.mid], title: 'Los gamma del torio también caen en las ventanas de U y K', html: `<ul><li>Los hijos del Th aparecen en las ventanas de <b>U</b> y de <b>K</b>; los del U, en la de <b>K</b>.</li><li>Se quita con coeficientes (α, β, γ) medidos sobre <b>pads de calibración</b>: bloques de hormigón de concentración conocida.</li></ul>` + EQ('U ← U − α · Th<br>K ← K − β · Th − γ · U') + `<ul><li>Forma simplificada; el curso muestra la completa, con un cuarto coeficiente <b>a</b>.</li><li><b>Con espectro completo no hace falta:</b> el ajuste ya separa los elementos.</li></ul>`, foot: 'Fuente: curso de Wackerle, diapositivas 140, 141 y 189. La forma simplificada de las ecuaciones es conocimiento general.' },
+ { kicker: 'Corrección 6 · Presión y temperatura', tag: ['sys', TAGS.sys], title: 'El aire más denso frena más gamma', bullets: ['La altura sobre el suelo se corrige por la <b>densidad del aire</b>, que depende de la presión y de la temperatura.', 'Se calcula la altura equivalente a <b>temperatura y presión estándar</b> (STP).'], html: EQ('H_stp = 273,15 · P · H_obs / ((T + 273,15) · 101,325)') + `<ul><li><b>H_obs</b>: altura medida con el radar. <b>P</b>: presión (kPa). <b>T</b>: temperatura (°C).</li><li>Por eso el flujo de este proyecto <b>suaviza</b> altura, presión y temperatura antes de GammAn.</li></ul>`, foot: 'Fuente: curso de Wackerle, diapositiva 144. El suavizado: README del módulo 3.' },
+ { kicker: 'Corrección 7 · Altura', tag: ['mid', TAGS.mid], title: 'Más alto, menos conteos: se lleva todo a una altura de referencia', bullets: ['Los conteos bajan de forma <b>aproximadamente exponencial</b> con la altura.', 'El coeficiente μ de cada ventana sale de <b>vuelos a varias alturas</b> sobre un mismo terreno (low level stack, 20 a 300 m).', 'La altura se mide con el radar, y por eso importa que sea fiable.'], fig: () => FIG.height(), foot: `Fuente: curso de Wackerle, diapositivas 145, 146 y 188. En Nisleg el terreno oscila unos 600 m; el ${fm(FACTS.pct_over, 1)} % de los puntos de la entrega vuela por encima de 160 m (el especialista habla de cerca del 10 % por encima de la altura máxima adecuada para el sistema).` },
+ { kicker: 'Corrección 8 · Sensibilidad', tag: ['mid', TAGS.mid], title: 'De conteos por segundo a concentración', html: `<p style="font-size:24px;line-height:1.4">Los conteos dependen del equipo y de la altura. Para compararlos entre sistemas se pasa a <b>concentración en el suelo</b>.</p>` + EQ('concentración = conteos corregidos / sensibilidad') + `<ul><li>La sensibilidad de cada ventana sale de un vuelo sobre un <b>rango de calibración</b> cuya concentración se midió en tierra.</li><li>El especialista advierte que los coeficientes de calibración de este sistema son <b>antiguos</b>.</li></ul>`, foot: 'Fuente: curso de Wackerle, diapositiva 148. La advertencia sobre los coeficientes: readme del especialista de Nisleg.' },
+ { kicker: 'Por qué el ruido manda', title: 'Cada corrección amplifica el ruido, sobre todo en el uranio', html: `<div class="body" style="grid-template-columns:1fr 1.1fr"><div><ul><li>Hay pocos conteos, así que el <b>ruido estadístico</b> es el mayor error.</li><li>Al restar fondo y hacer stripping, el error relativo <b>crece</b>: K +65 %, Th +17 %, <b>U +370 %</b>.</li><li>Por eso el uranio es el elemento más ruidoso.</li></ul></div><div class="fig">${FIG.noise()}</div></div>`, foot: 'Ejemplo del curso (cristal de 33 l, 100 m, radón moderado, corteza media): K 6,3 a 10,4 %, U 12,3 a 58,0 %, Th 13,7 a 16,1 %. Fuente: IAEA 2003, diap. 160.' },
+ { kicker: 'Reducir el ruido', tag: ['free', TAGS.free], title: 'Suavizar el espectro antes de procesarlo (NASVD)', bullets: ['Se descompone el espectro en componentes: la <b>señal</b> queda en las primeras, el <b>ruido</b> se reparte en todas.', 'Se reconstruye con las componentes de señal solamente.', 'El especialista aplicó NASVD <b>solo para comparar</b>; no se usó en el procesamiento entregado.'], fig: () => IM(['rad_smooth1', 'rad_smooth2'], 240, '', true), foot: 'Arriba: uranio crudo y final con procesamiento estándar. Abajo: final con NASVD y estándar (curso, diap. 165 y 166). La nota sobre el especialista: su readme.' },
+ { kicker: 'GammAn', title: 'Espectro completo: ajustar en vez de contar ventanas', bullets: ['El espectro medido se reconstruye con <b>espectros estándar</b> de cada elemento, de laboratorio, a varias alturas de aire.', 'Los multiplicadores del ajuste son las <b>concentraciones</b>.', 'Ocupa todo el espectro y no necesita stripping.', 'Cualquier otro radionucleido se puede añadir al modelo.'], fig: () => IM('rad_fsa', 400), foot: 'Figura: espectro observado y sus componentes: radón, K, U y Th (curso, diap. 154). Fuente del texto: diapositivas 159, 167 y 168.' },
+ { kicker: 'GammAn', title: 'Qué reemplaza GammAn y qué no', html: tbl(['Paso', 'Método clásico', 'GammAn'], [['Calibración en energía', 'aparte', 'incluida'], ['Tiempo muerto', 'aparte', 'incluida'], ['Presión y temperatura (STP)', 'aparte', 'incluida'], ['Altura', 'aparte', 'incluida'], ['Sensibilidad', 'aparte', 'incluida'], ['Radón', 'aparte', 'incluida'], ['Stripping', 'necesario', 'no hace falta'], ['Fondo del avión y cósmico', 'necesario', 'solo si hay espectros del avión y del cosmos']], 'big'), foot: 'Fuente: curso de Wackerle, diapositivas 159 y 189.' },
+ { kicker: 'Nuestro flujo', title: 'Dónde está cada cosa en este proyecto', html: `<div class="fig" style="max-width:760px;margin:0 auto 20px">${FIG.flow()}</div>` + dl([['A · Python', 'lee los archivos SPC, deja solo las líneas elegidas, suaviza altura, presión y temperatura, y escribe los CSV con el espectro de 256 canales.'], ['B · GammAn', 'calibración en energía, espectro completo, radón, altura y concentración. Es manual.'], ['C · Python', 'quitar picos, nivelar con tie lines y micronivelar. Todavía no está escrito.']]), foot: 'Detalle: README del módulo 3 (src/m03_radiometry).' },
+ { kicker: 'Después de GammAn', tag: ['free', TAGS.free], title: 'Picos, nivelación y micronivelación', html: `<ul><li><b>Quitar picos:</b> un filtro corto no lineal. En Nisleg, según el especialista, solo cambia el uranio.</li><li><b>Nivelación con tie lines:</b> una constante por línea para que los cruces coincidan. Es el mismo principio que en la magnetometría.</li><li><b>Micronivelación:</b> quita las rayas finas que quedan a lo largo de las líneas.</li></ul><div class="note" style="margin-top:22px">Como pasa en el magnético, aquí hay <b>libertad de método</b>: un filtro distinto da un mapa distinto. En radiometría hay un riesgo extra: la nivelación puede dejar uranio <b>negativo</b>, que no tiene sentido físico.</div>`, foot: 'Fuente: readme del especialista de Nisleg y curso de Wackerle, diapositivas 170 y 171.' },
+ { kicker: 'Lo que muestran los datos', title: 'La corrección de altura, vista en el potasio de Nisleg', html: `<div class="body" style="grid-template-columns:1fr 1.1fr"><div><ul><li>Los conteos <b>crudos</b> caen casi a la mitad entre 50 y 220 m de altura.</li><li>Tras GammAn la dependencia <b>casi desaparece</b>, con una ligera sobrecorrección entre 120 y 200 m.</li><li>Correlación del potasio con la altura: <b>${fm(FACTS.corr_alt.Pot_raw, 2)}</b> antes, <b>${fm(FACTS.corr_alt.Pot_corr, 2)}</b> después.</li></ul></div><div class="fig">${FIG.heightK()}</div></div>`, foot: `Datos del especialista en Nisleg: ${FACTS.n_points.toLocaleString('es')} puntos, ${FACTS.n_lines} líneas, ${FACTS.n_flights} vuelos. El detalle, por elemento y paso, está en la <a href="${NIS}">página de resultados</a>.` },
+ { kicker: 'Lo que muestran los datos', title: 'Tres cosas que sorprenden en los datos del especialista', html: `<div class="cards"><div class="card"><h3>El «crudo» no es crudo</h3><p>Los conteos <i>raw</i> ya vienen del espectro <b>estabilizado</b>. No son los de nuestros archivos SPC.</p></div><div class="card"><h3>Uranio cortado en cero</h3><p>El <b>${fm(FACTS.u_zero_pct, 1)} %</b> de los puntos de eU tras GammAn vale exactamente 0. El valor real, negativo por el ruido, se recortó.</p></div><div class="card"><h3>Uranio negativo al nivelar</h3><p>Tras la nivelación, el <b>${fm(FACTS.u_level_neg_pct, 1)} %</b> de los puntos de eU es negativo.</p></div></div><div class="note">El quitar picos cambia el <b>${fm(FACTS.despike.U, 1)} %</b> de los puntos de uranio, el ${fm(FACTS.despike.K, 1)} % del potasio y el ${fm(FACTS.despike.Th, 1)} % del torio.</div>`, foot: 'Cifras medidas en Radiometrics.dat de Nisleg 2022.' },
+ { kicker: 'Resumen', title: 'Qué decide cada quién', html: `<div class="leg"><div class="sys"><b>Respuesta bastante única.</b> Tiempo muerto, presión y temperatura: hay una medida o una fórmula.</div><div class="mid"><b>Depende de una calibración.</b> Energía, fondo, stripping, altura, sensibilidad. La calidad de las calibraciones manda: las de este sistema son antiguas.</div><div class="free"><b>Libertad de método.</b> Radón, suavizado espectral, quitar picos, nivelación y micronivelación.</div></div><div class="note" style="margin-top:28px"><b>GammAn junta casi todo en un paso.</b> La entrega del especialista trae antes y después, no cada corrección por separado. Para comparar con nuestro resultado, el punto de comparación es la salida de GammAn.</div><p class="links" style="margin-top:20px"><a href="${NIS}">Resultados radiométricos del especialista (Nisleg)</a></p>`, foot: 'Fuentes: curso de Wackerle (Geointrepid, 2014), readme del especialista y datos de Nisleg 2022.' }
+];
+const NUM = {}; SLIDES.forEach((S, i) => { if (S.id) NUM[S.id] = i + 1; });
+const fx = t => t.replace(/\{\{(\w+)\}\}/g, (_, k) => NUM[k]);
+
+const stage = document.getElementById('stage'), bar = document.getElementById('bar');
+SLIDES.forEach((S, i) => {
+  const el = document.createElement('section'); el.className = 'slide' + (S.type === 'title' ? ' title' : ''); el.id = 's' + (i + 1);
+  if (S.type === 'title') el.innerHTML = S.html;
+  else {
+    const hasFig = !!S.fig, one = S.type === 'one' || !hasFig;
+    el.innerHTML = fx(`${S.tag ? `<span class="tag ${S.tag[0]}">${S.tag[1]}</span>` : ''}<div class="kicker">${S.kicker}</div><h1>${S.title}</h1>` +
+      (S.html && !S.bullets && !S.fig ? S.html : `<div class="body${one ? ' one' : ''}"${S.cols ? ` style="grid-template-columns:${S.cols}"` : ''}><div>${S.html || ''}${S.bullets ? `<ul>${S.bullets.map(b => `<li>${b}</li>`).join('')}</ul>` : ''}</div>${hasFig ? `<div>${(() => { const f = S.fig(); return f.startsWith('<div class="fig">') ? f : `<div class="fig">${f}</div>`; })()}</div>` : ''}</div>`) +
+      (S.foot ? `<div class="foot">${S.foot}</div>` : ''));
+  }
+  el.insertAdjacentHTML('beforeend', `<div class="num">${i + 1} / ${SLIDES.length}</div>`);
+  stage.appendChild(el);
+});
+let cur = 0;
+function show(i) {
+  cur = Math.max(0, Math.min(SLIDES.length - 1, i));
+  document.querySelectorAll('.slide').forEach((s, j) => s.classList.toggle('on', j === cur));
+  bar.querySelectorAll('button[data-i]').forEach(b => b.classList.toggle('on', +b.dataset.i === cur));
+  history.replaceState(null, '', '#s' + (cur + 1));
+}
+bar.innerHTML = `<button class="nv" id="pv">←</button>` + SLIDES.map((S, i) => `<button data-i="${i}" title="${(S.title || 'Portada').replace(/"/g, '')}">${i + 1}</button>`).join('') + `<button class="nv" id="nx">→</button>`;
+bar.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'pv') show(cur - 1); else if (b.id === 'nx') show(cur + 1); else show(+b.dataset.i); };
+document.addEventListener('keydown', e => {
+  if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { show(cur + 1); e.preventDefault(); }
+  else if (['ArrowLeft', 'PageUp'].includes(e.key)) { show(cur - 1); e.preventDefault(); }
+  else if (e.key === 'Home') show(0); else if (e.key === 'End') show(SLIDES.length - 1);
+});
+function fit() { const w = document.getElementById('wrap'), k = Math.min(w.clientWidth / 1300, w.clientHeight / 740); stage.style.transform = `scale(${k})`; }
+window.addEventListener('resize', fit); fit();
+const fromHash = () => { const m = /^#s(\d+)$/.exec(location.hash); return m ? +m[1] - 1 : null; };
+window.addEventListener('hashchange', () => { const i = fromHash(); if (i !== null) show(i); });
+const i0 = fromHash(); show(i0 !== null ? i0 : 0);
+</script>
+</body>
+</html>

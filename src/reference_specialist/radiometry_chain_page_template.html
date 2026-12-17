@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resultados radiométricos: campaña Nisleg 2022</title>
+<style>
+:root{--ink:#1f2328;--muted:#5b646d;--line:#d9dde1;--bg:#fbfbf9;--card:#ffffff;--accent:#33506b;--accent-soft:#e8edf2}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif}
+header.top{position:sticky;top:0;z-index:10;background:rgba(251,251,249,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(4px)}
+header.top .in{max-width:1180px;margin:0 auto;padding:10px 24px;display:flex;gap:22px;align-items:center;flex-wrap:wrap;font-size:14px}
+header.top a{color:var(--muted);text-decoration:none}
+header.top a:hover{color:var(--accent)}
+header.top .sp{flex:1}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#fff}
+.seg button{border:0;background:#fff;padding:5px 12px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--accent);color:#fff}
+main{max-width:1180px;margin:0 auto;padding:0 24px 80px}
+h1{font-size:30px;line-height:1.25;font-weight:600;margin:44px 0 6px;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:17px;margin:0 0 18px}
+h2{font-size:21px;font-weight:600;margin:0 0 4px}
+section{padding:38px 0 6px;border-top:1px solid var(--line);margin-top:38px}
+section.first{border-top:0;margin-top:0;padding-top:6px}
+.lead{max-width:780px;color:#2f363d}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+code,.mono{font-family:Consolas,"Cascadia Mono",monospace;font-size:.88em}
+
+/* flow (section 1) */
+.flowhead{font-size:12px;color:var(--muted);margin:22px 0 8px;letter-spacing:.03em}
+.states{display:grid;grid-template-columns:repeat(8,1fr)}
+.snode{position:relative;padding:0 15px}
+.snode .thumb{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:3px;cursor:pointer}
+.snode .thumb:hover{border-color:#9aa6b2}
+.snode canvas{display:block;width:100%;height:auto}
+.snode .nm{font-size:12px;line-height:1.3;margin-top:5px;text-align:center;font-weight:600}
+.snode .col{font-size:10.5px;color:var(--muted);text-align:center}
+.hbar{height:7px;margin-top:5px;border:1px solid var(--line)}
+.hlab{position:relative;height:12px;font-size:10px;color:var(--muted);margin-top:1px}.hlab span{position:absolute;white-space:nowrap}
+.chainwrap{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 0 0}
+.chainwrap svg{cursor:pointer}
+.arr{position:absolute;right:-17px;top:34%;width:34px;text-align:center;z-index:2;line-height:1}
+.arr b{display:inline-block;width:20px;height:20px;line-height:20px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px}
+.arr i{display:block;font-style:normal;color:var(--accent);font-size:17px;margin-top:2px}
+.arr.sel b{outline:3px solid var(--accent-soft)}
+.corrs{display:grid;grid-template-columns:repeat(7,1fr);width:87.5%;margin-left:6.25%;margin-top:6px}
+.ccard{padding:0 4px}
+.ccard .in{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 6px 6px;cursor:pointer;height:100%}
+.ccard .in:hover{border-color:#9aa6b2}
+.ccard.sel .in{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.ccard h4{margin:0 0 2px;font-size:12px;line-height:1.25;font-weight:600}
+.ccard h4 span{display:inline-block;background:var(--accent);color:#fff;border-radius:50%;width:17px;height:17px;line-height:17px;text-align:center;font-size:10px;margin-right:4px}
+.ccard .p95{font-size:12px;margin-top:3px}
+.ccard .p95 small{display:block;color:var(--muted);font-size:10.5px;line-height:1.25}
+.bar{height:6px;background:#eceff2;border-radius:3px;margin:5px 0 0;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:3px}
+svg.plot{width:100%;height:auto;display:block}
+svg.plot text{font-family:"Segoe UI",system-ui,sans-serif;fill:#5b646d}
+
+/* maps */
+.maps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:18px}
+.maps.two{grid-template-columns:repeat(2,1fr)}
+.mapbox{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 10px 8px}
+.maptitle{font-size:13px;font-weight:600;margin-bottom:6px;min-height:20px}
+.maptitle span{font-weight:400;color:var(--muted)}
+.mapbody{display:flex;gap:6px;align-items:stretch}
+.mapbody canvas{min-width:0;height:auto;display:block;align-self:flex-start;width:calc(100% - 58px);cursor:crosshair}
+.cbar{width:52px;display:flex;flex-direction:column;font-size:10.5px;color:var(--muted)}
+.cbar .u{font-size:10.5px;margin-bottom:3px}
+.cbar .row{display:flex;gap:4px;flex:1;min-height:0}
+.cbar .g{width:9px;border:1px solid var(--line)}
+.cbar .l{position:relative;flex:1}
+.cbar .l span{position:absolute;left:0;transform:translateY(50%);line-height:1;white-space:nowrap}
+.cap{font-size:13px;color:#3b434b;margin:8px 2px 0;line-height:1.5}
+.cap b{font-weight:600}
+.readout{font-size:12.5px;color:var(--muted);height:20px;margin-top:8px;font-family:Consolas,monospace}
+.ctrl{display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap;margin-top:16px;font-size:13.5px;color:var(--muted)}
+.help{font-size:13px;color:var(--muted);margin:6px 0 0;max-width:900px}
+.help b{color:var(--ink);font-weight:600}
+
+/* detail text */
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:28px 44px;margin-top:26px}
+.blk h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;margin:0 0 4px}
+.blk p{margin:0 0 8px}
+.nav{display:flex;gap:8px;margin:14px 0 0}
+.btn{border:1px solid var(--line);background:#fff;border-radius:6px;padding:5px 14px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer}
+.btn:hover{border-color:#9aa6b2}
+.btn:disabled{opacity:.45;cursor:default}
+.statlist{font-size:13.5px;margin:0;padding:0;list-style:none}
+.statlist li{margin:0 0 9px;line-height:1.45}
+.statlist b{font-weight:600}
+.statlist .big{display:block;font-size:20px;font-weight:600;color:var(--accent)}
+
+/* builder */
+.tog{display:flex;gap:8px 20px;flex-wrap:wrap;margin-top:16px}
+.tog label{display:flex;gap:7px;align-items:center;font-size:14px;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 11px}
+.tog label.on{border-color:var(--accent);background:var(--accent-soft)}
+.tog input{accent-color:var(--accent)}
+.tog small{color:var(--muted)}
+.metric{font-size:14px;margin-top:12px}
+
+/* table */
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:16px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.row{cursor:pointer}
+tr.row:hover td{background:#f3f5f7}
+td .bar{margin:0;min-width:120px}
+ul.notes{padding-left:20px;margin:12px 0 0}
+ul.notes li{margin:0 0 8px}
+footer{margin-top:50px;border-top:1px solid var(--line);padding-top:16px;color:var(--muted);font-size:13px}
+.chips{display:flex;align-items:stretch;flex-wrap:wrap;gap:6px 0;margin-top:14px}
+.chip{flex:1 1 120px;border:1px solid;border-radius:8px;padding:8px 10px;min-width:120px}
+.chip b{display:block;font-size:13.5px}.chip small{display:block;font-size:12px;color:var(--muted);line-height:1.3;margin-top:2px}
+.chip.sys{background:#f0f7f2;border-color:#9cc3aa}.chip.mid{background:#f4f6f8;border-color:#c3cbd2}.chip.free{background:#fbf5e8;border-color:#dcc08a}
+.chips .arw{align-self:center;color:var(--muted);padding:0 5px}
+.leg{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px;font-size:13px}
+.leg div{border-left:4px solid;padding:2px 10px}
+.leg .sys{border-color:#9cc3aa}.leg .mid{border-color:#c3cbd2}.leg .free{border-color:#dcc08a}
+.stepper{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
+.stp{border:1px solid var(--line);background:#fff;border-radius:16px;padding:3px 12px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.stp b{color:var(--accent)}.stp.on{background:var(--accent);color:#fff;border-color:var(--accent)}.stp.on b{color:#fff}
+.phase{font-size:12px;letter-spacing:.1em;color:var(--accent);font-weight:600;margin:30px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+.theory{display:grid;grid-template-columns:1fr 1.25fr;gap:26px;align-items:center}
+.theory ul{margin:0;padding-left:20px}.theory li{margin:0 0 8px;font-size:16px}
+.fig{background:#fff;border:1px solid var(--line);border-radius:6px;padding:6px}
+.deep .fig{max-width:560px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.two .rd{margin-top:0}
+.know{border:1px solid var(--line);background:#fff;border-radius:6px;padding:10px 16px 6px}
+.know h3,.note h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;margin:0 0 4px}
+.know ul{margin:4px 0;padding-left:20px}.know li{margin:0 0 6px;font-size:14.5px}
+.note{border-left:4px solid var(--accent);background:#f4f7fa;border-radius:0 6px 6px 0;padding:8px 16px 4px;font-size:14.5px}
+.note p{margin:0 0 6px}
+.sizeline{font-size:15.5px;margin:0 0 4px;max-width:900px}
+.kind{display:inline-block;font-size:12px;border:1px solid;border-radius:11px;padding:1px 10px;margin-top:6px}
+.kind.sys{color:#2f6b45;border-color:#9cc3aa;background:#f0f7f2}
+.kind.mid{color:#4a5560;border-color:#c3cbd2;background:#f4f6f8}
+.kind.free{color:#8a5a12;border-color:#dcc08a;background:#fbf5e8}
+.rd{margin-top:22px;border-left:4px solid #d9a441;background:#fdf6e6;border-radius:0 6px 6px 0;padding:10px 16px 8px}
+.rd h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#8a5a12;font-weight:600;margin:0 0 4px}
+.rd p,.rd li{margin:0 0 6px;font-size:14.5px}
+.rd ul{margin:4px 0 4px;padding-left:20px}
+.deep{margin-top:22px;border:1px solid var(--line);background:#fff;border-radius:6px;padding:4px 18px 10px}
+.deep summary{cursor:pointer;font-weight:600;padding:10px 0;font-size:15px}
+.deep h4{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);margin:16px 0 3px}
+.deep p{margin:0 0 8px;font-size:15px;max-width:900px}
+.deep .eq{font-family:Consolas,monospace;background:#f4f6f8;border:1px solid var(--line);border-radius:4px;padding:8px 12px;font-size:13.5px;margin:6px 0 10px;max-width:900px}
+.grp{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px}
+.grp>div{border:1px solid var(--line);background:#fff;border-radius:6px;padding:12px 16px}
+.grp h3{margin:0 0 4px;font-size:15px}
+.grp p{margin:0 0 6px;font-size:14px}
+.legend{display:inline-block;border-left:4px solid #d9a441;background:#fdf6e6;padding:2px 10px;font-size:13px;border-radius:0 4px 4px 0}
+@media (max-width:1000px){.theory,.two,.leg{grid-template-columns:1fr}.grp{grid-template-columns:1fr}.maps,.maps.two,.cols{grid-template-columns:1fr}.states{grid-template-columns:repeat(4,1fr);row-gap:20px}.corrs{grid-template-columns:repeat(4,1fr);width:100%;margin-left:0;row-gap:10px}.arr{display:none}}
+
+.thumbs{display:flex;gap:0;align-items:stretch;margin-top:10px}
+.thumbs .tn{flex:1;position:relative;padding:0 16px 0 0}
+.thumbs .tn:last-child{padding-right:0}
+.tn .thumb{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:3px;cursor:pointer}
+.tn .thumb:hover{border-color:#9aa6b2}
+.tn canvas{display:block;width:100%;height:auto}
+.tn .nm{font-size:12px;line-height:1.3;margin-top:5px;text-align:center;font-weight:600}
+.tn .col{font-size:10.5px;color:var(--muted);text-align:center}
+.thumbs .arrow{position:absolute;right:-6px;top:38%;z-index:2;background:var(--accent);color:#fff;border-radius:50%;width:22px;height:22px;line-height:22px;text-align:center;font-size:11px}
+.stcards{display:grid;gap:10px;margin-top:12px}
+.stc{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;cursor:pointer}
+.stc:hover{border-color:#9aa6b2}.stc.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.stc h4{margin:0 0 3px;font-size:13px;line-height:1.3}
+.stc h4 span{display:inline-block;background:var(--accent);color:#fff;border-radius:50%;width:18px;height:18px;line-height:18px;text-align:center;font-size:10.5px;margin-right:5px}
+.stc .v{font-size:19px;font-weight:600;color:var(--accent)}.stc small{display:block;color:var(--muted);font-size:11.5px;line-height:1.35}
+.stc.unit .v{font-size:15px;color:#8a5a12}
+.legline{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin:6px 2px 0}
+.legline i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
+td.mono{font-family:Consolas,monospace}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="in">
+  <strong>Radiometría: cadena de procesamiento</strong>
+  <a href="#antes">Antes de empezar</a><a href="#cadena">La cadena</a><a href="#paso">Un paso en detalle</a><a href="#altura">La altura</a><a href="#linea">Una línea</a><a href="#magnitudes">Magnitudes</a><a href="#limites">Límites</a>
+  <span class="sp"></span>
+  <span class="muted">Elemento</span>
+  <span class="seg" id="elSeg"></span>
+</div></header>
+
+<main>
+<h1>Resultados radiométricos: campaña Nisleg 2022</h1>
+<p class="sub" id="subtitle"></p>
+<p class="small muted">La teoría de cada corrección está en la <a href="../../../src/reference_specialist/radiometry_theory_deck.html" target="_blank">presentación de radiometría</a>. Los resultados magnéticos, en <a href="chain_corrections.html">otra página</a>.</p>
+
+<section class="first" id="antes">
+  <h2>Antes de empezar: qué hizo cada etapa</h2>
+  <div class="chips">
+    <div class="chip mid"><b>Crudo</b><small>conteos por segundo en las ventanas del espectro ya calibrado en energía</small></div><span class="arw">→</span>
+    <div class="chip mid"><b>GammAn (FSA)</b><small>concentración en el suelo: fondo, altura, radón, presión y temperatura, sensibilidad</small></div><span class="arw">→</span>
+    <div class="chip free"><b>Sin picos</b><small>filtro corto no lineal</small></div><span class="arw">→</span>
+    <div class="chip free"><b>Nivelación</b><small>cruces con tie lines</small></div><span class="arw">→</span>
+    <div class="chip free"><b>Micronivelación</b><small>filtro elegido</small></div>
+  </div>
+  <div class="leg">
+    <div class="sys"><b>Respuesta bastante única.</b> Hay una medida o un modelo que dice cuánto restar.</div>
+    <div class="mid"><b>Depende de una calibración.</b> Hay una física detrás, pero el resultado depende de las calibraciones del sistema (algunas, según el especialista, antiguas).</div>
+    <div class="free"><b>Libertad de método.</b> Dos personas razonables llegan a resultados distintos.</div>
+  </div>
+  <p class="lead" style="margin-top:14px"><b>Una diferencia importante con la magnetometría:</b> casi toda la corrección radiométrica ocurre dentro de un solo paso, el análisis de espectro completo de GammAn. La entrega no trae los pasos intermedios (fondo, altura, radón, etc. por separado): solo antes y después. Lo que sí se puede ver es el efecto del conjunto.</p>
+  <p class="small muted">Los datos «crudos» de la entrega no son los conteos del instrumento: ya pasaron por la calibración en energía (estabilización del espectro). Ver «Límites».</p>
+</section>
+
+<section id="cadena">
+  <h2>1. La cadena, paso a paso</h2>
+  <p class="muted" style="margin:0;max-width:860px">Arriba, el <b>estado de los datos</b> tras cada paso (mapa relleno, escala propia de cada mapa). Abajo, <b>cuánto cambia el dato</b> en cada paso. Haz clic en un mapa o en una tarjeta para abrir el paso.</p>
+  <div class="flowhead" id="flowhead"></div>
+  <div class="thumbs" id="thumbs"></div>
+  <div class="flowhead" style="margin-top:16px" id="sizehead"></div>
+  <div class="stcards" id="stcards"></div>
+  <ul class="notes" style="margin-top:10px">
+    <li><b>«p95»</b>: de todos los puntos, el 95 % cambia en ese paso menos que ese valor, sin contar el signo.</li>
+    <li><b>En K, eU y eTh el primer paso cambia de unidad</b> (de cps a % o ppm), por eso no se puede restar: se compara de otra forma (sección 3). El conteo total sigue en cps.</li>
+    <li>Los <b>valores</b> de cada columna están en la sección 5.</li>
+  </ul>
+</section>
+
+<section id="paso">
+  <h2 id="detTitle"></h2>
+  <div class="stepper" id="stepper"></div>
+  <div class="muted small" id="detSub"></div><div id="detKind"></div><div id="plainBox"></div>
+  <p class="sizeline" id="sizeLine"></p>
+  <div class="maps">
+    <div><div class="mapbox"><div class="maptitle" id="t0"></div><div id="m0"></div></div><div class="cap" id="c0"></div></div>
+    <div><div class="mapbox"><div class="maptitle" id="t1"></div><div id="m1"></div></div><div class="cap" id="c1"></div></div>
+    <div><div class="mapbox"><div class="maptitle" id="t2"></div><div id="m2"></div></div><div class="cap" id="c2"></div></div>
+  </div>
+  <div class="readout" id="readout">Pasa el cursor sobre un mapa para leer el valor y la posición.</div>
+  <div class="maps" style="margin-top:6px">
+    <div class="mapbox"><div class="maptitle" id="hTitle"></div><div id="histBig"></div><div class="cap" id="ch"></div></div>
+    <div class="mapbox"><div class="maptitle" id="scTitle"></div><div id="scBig"></div><div class="cap" id="cs"></div></div>
+    <div class="mapbox"><div class="maptitle">Los números</div><ul class="statlist" id="statlist"></ul></div>
+  </div>
+  <div class="two" style="margin-top:18px"><div id="watchBox"></div><div id="oursBox"></div></div>
+</section>
+
+<section id="altura">
+  <h2>3. Por qué importa la altura</h2>
+  <p class="lead">Los rayos gamma se atenúan en el aire: cuanto más alto vuela el avión, menos conteos recibe del mismo suelo. Por eso una parte esencial de GammAn es llevar el dato a una altura de referencia. El gráfico muestra cuánto se aleja el valor de su mediana según la altura del radar, <b>antes</b> y <b>después</b> de GammAn.</p>
+  <div class="two">
+    <div><div class="mapbox"><div class="maptitle" id="htTitle"></div><div id="heightPlot"></div><div class="legline"><span><i style="background:#8a949d"></i>crudo (conteos)</span><span><i style="background:#33506b"></i>tras GammAn</span></div><div class="cap" id="htCap"></div></div></div>
+    <div><div class="mapbox"><div class="maptitle">Correlación con la altura del radar, todos los puntos</div><table id="corrTbl" style="margin-top:6px"></table><div class="cap" id="corrCap"></div></div></div>
+  </div>
+</section>
+
+<section id="linea">
+  <h2>4. Una línea completa</h2>
+  <p class="lead">Todas las etapas sobre una misma línea de producción. Se eligieron líneas de vuelos distintos con mucha variación de altura, donde las correcciones se ven mejor.</p>
+  <div class="ctrl"><span>Línea</span><span class="seg" id="lnSeg"></span></div>
+  <div class="mapbox" style="margin-top:12px"><div id="lineAlt"></div></div>
+  <div class="maps two" style="margin-top:12px">
+    <div class="mapbox"><div class="maptitle" id="lrTitle"></div><div id="lineRaw"></div></div>
+    <div class="mapbox"><div class="maptitle" id="lcTitle"></div><div id="lineCorr"></div><div class="legline" id="lcLeg"></div></div>
+  </div>
+  <div class="cap" id="lnCap"></div>
+</section>
+
+<section id="magnitudes">
+  <h2>5. Magnitudes: cuánto vale cada columna</h2>
+  <p class="muted small" style="max-width:900px">Cada columna de <span class="mono">Radiometrics.dat</span> tal cual, sobre todos los puntos de la entrega: media, mediana, el 2.º y el 98.º percentil, mínimo y máximo.</p>
+  <table id="tblv"></table>
+  <p class="muted small" id="valNote"></p>
+</section>
+
+<section id="limites">
+  <h2>6. Límites de esta página</h2>
+  <ul class="notes">
+    <li><b>«Crudo» no es lo que midió el instrumento.</b> Según el readme del especialista, <span class="mono">*_raw</span> son los conteos de ventana del espectro ya estabilizado (calibrado en energía), antes de cualquier corrección. Los conteos originales de las ventanas son los <span class="mono">Sk</span>, <span class="mono">Su</span> y <span class="mono">Sth</span> de nuestros archivos SPC, y no tienen por qué coincidir con estos.</li>
+    <li><b>GammAn es una caja cerrada en la entrega.</b> No se sabe cuánto aporta cada corrección interna (fondo, altura, radón, presión y temperatura, sensibilidad): solo se ve el resultado conjunto.</li>
+    <li><b>Los mapas son una ayuda visual.</b> Se promedian los puntos en celdas de <span id="cellTxt"></span> m y se interpola entre líneas, solo hasta <span id="fillTxt"></span> m de una muestra. No es el gridding del módulo 4.</li>
+    <li><b>La tasa de dosis</b> solo viene nivelada y micronivelada; el readme no la describe (la identificación por el nombre es una inferencia).</li>
+    <li><b>Las líneas que se ven</b> son las 101 de su entrega; no son las mismas que las seleccionadas en nuestro flujo, y no hay datos de tie lines orientales artificiales aquí.</li>
+    <li><b>Dispersiones y perfiles</b> usan una muestra de puntos (<span id="scN"></span>) o un punto de cada pocos; los números de las tablas y los histogramas usan todos los puntos.</li>
+  </ul>
+</section>
+
+<footer>Fuente: entrega del especialista (<span class="mono">Radiometrics.dat</span> con su <span class="mono">.ddf</span> y su readme). <span id="nptsTxt"></span> puntos. Página generada por <span class="mono">build_radiometry_chain_page.py</span>.</footer>
+</main>
+
+<script>
+const D = /*__DATA__*/null;
+const NX = D.nx, NY = D.ny, N = NX * NY;
+const fmt = (x, d = 1) => x.toLocaleString('es', {minimumFractionDigits: d, maximumFractionDigits: d});
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
+const $ = id => document.getElementById(id);
+const COL = ['#8a949d', '#33506b', '#d9a441', '#2f6b45', '#c0392b'];   // raw, GammAn, despiked, levelled, final
+
+/* ---------- data ---------- */
+function decode(c) {
+  const bin = atob(c.data), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const q = new Int16Array(u8.buffer), out = new Float64Array(N);
+  for (let i = 0; i < N; i++) out[i] = q[i] === -32768 ? NaN : q[i] * c.scale + c.centre;
+  return out;
+}
+const G = {};
+for (const k in D.columns) G[k] = decode(D.columns[k]);
+const _srt = new WeakMap();
+function sorted(arr) {
+  if (!_srt.has(arr)) { const f = []; for (let i = 0; i < arr.length; i++) if (arr[i] === arr[i]) f.push(arr[i]); _srt.set(arr, Float64Array.from(f).sort()); }
+  return _srt.get(arr);
+}
+const pct = (arr, p) => { const s = sorted(arr); return s[Math.min(s.length - 1, Math.floor(p / 100 * s.length))]; };
+const diff = (a, b) => a.map((v, i) => v - b[i]);
+const pearson = (a, b) => { let n = 0, sa = 0, sb = 0; for (let i = 0; i < a.length; i++) { sa += a[i]; sb += b[i]; n++; } const ma = sa / n, mb = sb / n; let c = 0, va = 0, vb = 0; for (let i = 0; i < a.length; i++) { c += (a[i] - ma) * (b[i] - mb); va += (a[i] - ma) ** 2; vb += (b[i] - mb) ** 2; } return c / Math.sqrt(va * vb); };
+
+const state = {el: 0, step: 0, line: 0};
+const E = () => D.elements[state.el];
+const ST = () => E().states;
+const sameUnit = k => ST()[k][2] === ST()[k + 1][2];
+
+/* ---------- nice ticks ---------- */
+function niceTicks(lo, hi, n = 5) {
+  const raw = (hi - lo) / Math.max(1, n - 1), mag = Math.pow(10, Math.floor(Math.log10(raw))), nm = raw / mag;
+  const step = (nm < 1.5 ? 1 : nm < 3 ? 2 : nm < 7 ? 5 : 10) * mag, t = [];
+  for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + step * 1e-6; v += step) t.push(Math.abs(v) < step * 1e-6 ? 0 : v);
+  return {ticks: t, step};
+}
+const tickFmt = (v, step) => Math.abs(v) >= 10000 ? String(Math.round(v)) : fmt(Math.round(v * 1e6) / 1e6 || 0, step >= 1 ? 0 : Math.min(3, Math.ceil(-Math.log10(step) - 1e-9)));
+const fv = (v, unit) => (Math.abs(v) >= 100 ? fmt(v, 0) : Math.abs(v) >= 10 ? fmt(v, 1) : fmt(v, 2)) + ' ' + unit;
+
+/* ---------- SVG plots ---------- */
+function histSVG(h, st, W, H, unit) {
+  const m = {l: 8, r: 8, t: 8, b: 40}, iw = W - m.l - m.r, ih = H - m.t - m.b, fs = 11;
+  const x = v => m.l + (v - h.lo) / (h.hi - h.lo) * iw, mx = Math.max(...h.counts), bw = iw / h.counts.length;
+  const a = Math.max(-st.p95, h.lo), b = Math.min(st.p95, h.hi);
+  let s = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img">`;
+  s += `<rect x="${x(a)}" y="${m.t}" width="${Math.max(0, x(b) - x(a))}" height="${ih}" fill="#33506b" opacity=".12"/>`;
+  h.counts.forEach((c, i) => { const bh = c / mx * ih; s += `<rect x="${m.l + i * bw + .3}" y="${m.t + ih - bh}" width="${Math.max(.5, bw - .6)}" height="${bh}" fill="#33506b" opacity=".85"/>`; });
+  s += `<line x1="${m.l}" y1="${m.t + ih}" x2="${m.l + iw}" y2="${m.t + ih}" stroke="#8a949d" stroke-width=".8"/><line x1="${x(0)}" y1="${m.t}" x2="${x(0)}" y2="${m.t + ih}" stroke="#8a949d" stroke-width=".6"/>`;
+  if (st.mean >= h.lo && st.mean <= h.hi) s += `<line x1="${x(st.mean)}" y1="${m.t}" x2="${x(st.mean)}" y2="${m.t + ih}" stroke="#c0392b" stroke-width="1.2" stroke-dasharray="3 2"/>`;
+  const nt = niceTicks(h.lo, h.hi, 7);
+  nt.ticks.forEach(v => { s += `<line x1="${x(v)}" y1="${m.t + ih}" x2="${x(v)}" y2="${m.t + ih + 3}" stroke="#8a949d" stroke-width=".8"/><text x="${x(v)}" y="${m.t + ih + 3 + fs + 1}" font-size="${fs}" text-anchor="middle">${tickFmt(v, nt.step)}</text>`; });
+  return s + `<text x="${m.l + iw / 2}" y="${H - 3}" font-size="${fs}" text-anchor="middle">cambio de cada punto (${unit}): salida menos entrada</text></svg>`;
+}
+function scatterSVG(xs, ys, W, H, lx, ly, one) {
+  const m = {l: 50, r: 10, t: 10, b: 42}, iw = W - m.l - m.r, ih = H - m.t - m.b, fs = 11;
+  const rng = a => { const s = Float64Array.from(a).sort(); return [s[Math.floor(s.length * .005)], s[Math.floor(s.length * .995)]]; };
+  let [xl, xh] = rng(xs), [yl, yh] = rng(ys);
+  if (one) { xl = yl = Math.min(xl, yl); xh = yh = Math.max(xh, yh); }
+  const px = (xh - xl) * .04, py = (yh - yl) * .04; xl -= px; xh += px; yl -= py; yh += py;
+  const X = v => m.l + (v - xl) / (xh - xl) * iw, Y = v => m.t + ih - (v - yl) / (yh - yl) * ih;
+  let s = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img">`;
+  const tx = niceTicks(xl, xh, 6), ty = niceTicks(yl, yh, 6);
+  tx.ticks.forEach(v => { s += `<line x1="${X(v)}" y1="${m.t}" x2="${X(v)}" y2="${m.t + ih}" stroke="#eceff2"/><text x="${X(v)}" y="${m.t + ih + 15}" font-size="${fs}" text-anchor="middle">${tickFmt(v, tx.step)}</text>`; });
+  ty.ticks.forEach(v => { s += `<line x1="${m.l}" y1="${Y(v)}" x2="${m.l + iw}" y2="${Y(v)}" stroke="#eceff2"/><text x="${m.l - 6}" y="${Y(v) + 4}" font-size="${fs}" text-anchor="end">${tickFmt(v, ty.step)}</text>`; });
+  s += `<rect x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="none" stroke="#8a949d" stroke-width=".8"/>`;
+  if (one) s += `<line x1="${X(xl)}" y1="${Y(yl)}" x2="${X(xh)}" y2="${Y(yh)}" stroke="#c0392b" stroke-width="1" stroke-dasharray="4 3"/>`;
+  for (let i = 0; i < xs.length; i++) { if (xs[i] < xl || xs[i] > xh || ys[i] < yl || ys[i] > yh) continue; s += `<circle cx="${X(xs[i]).toFixed(1)}" cy="${Y(ys[i]).toFixed(1)}" r="1.5" fill="#33506b" opacity=".35"/>`; }
+  s += `<text x="${m.l + iw / 2}" y="${H - 6}" font-size="${fs}" text-anchor="middle">${lx}</text>`;
+  return s + `<text transform="translate(12 ${m.t + ih / 2}) rotate(-90)" font-size="${fs}" text-anchor="middle">${ly}</text></svg>`;
+}
+/* lines: series = [{x, y, color, label, w}] */
+function linesSVG(series, W, H, xl, yl, opts = {}) {
+  const m = {l: 54, r: 12, t: 10, b: 38}, iw = W - m.l - m.r, ih = H - m.t - m.b, fs = 11;
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  series.forEach(s => s.x.forEach((v, i) => { const y = s.y[i]; if (y === null || y !== y) return; x0 = Math.min(x0, v); x1 = Math.max(x1, v); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }));
+  if (opts.y0 !== undefined) y0 = Math.min(y0, opts.y0);
+  const pad = (y1 - y0 || 1) * .06; y0 -= pad; y1 += pad;
+  const X = v => m.l + (v - x0) / (x1 - x0 || 1) * iw, Y = v => m.t + ih - (v - y0) / (y1 - y0) * ih;
+  let s = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img">`;
+  const ty = niceTicks(y0, y1, 5), tx = niceTicks(x0, x1, 7);
+  ty.ticks.forEach(v => { s += `<line x1="${m.l}" y1="${Y(v)}" x2="${m.l + iw}" y2="${Y(v)}" stroke="#eceff2"/><text x="${m.l - 6}" y="${Y(v) + 4}" font-size="${fs}" text-anchor="end">${tickFmt(v, ty.step)}</text>`; });
+  tx.ticks.forEach(v => { s += `<text x="${X(v)}" y="${m.t + ih + 15}" font-size="${fs}" text-anchor="middle">${tickFmt(v, tx.step)}</text>`; });
+  s += `<rect x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="none" stroke="#8a949d" stroke-width=".8"/>`;
+  (opts.vlines || []).forEach(([v, lab, c]) => { if (v < x0 || v > x1) return; s += `<line x1="${X(v)}" y1="${m.t}" x2="${X(v)}" y2="${m.t + ih}" stroke="${c}" stroke-width="1" stroke-dasharray="4 3"/><text x="${X(v) + 4}" y="${m.t + 12}" font-size="10.5" style="fill:${c}">${lab}</text>`; });
+  (opts.hlines || []).forEach(([v, c]) => { s += `<line x1="${m.l}" y1="${Y(v)}" x2="${m.l + iw}" y2="${Y(v)}" stroke="${c}" stroke-width="1" stroke-dasharray="4 3"/>`; });
+  series.forEach(se => {
+    const pts = []; se.x.forEach((v, i) => { const y = se.y[i]; if (y !== null && y === y) pts.push(`${X(v).toFixed(1)},${Y(y).toFixed(1)}`); });
+    s += `<polyline points="${pts.join(' ')}" fill="none" stroke="${se.color}" stroke-width="${se.w || 1.6}" stroke-linejoin="round"/>`;
+    if (opts.dots) se.x.forEach((v, i) => { const y = se.y[i]; if (y !== null && y === y) s += `<circle cx="${X(v).toFixed(1)}" cy="${Y(y).toFixed(1)}" r="2.6" fill="${se.color}"/>`; });
+  });
+  s += `<text x="${m.l + iw / 2}" y="${H - 5}" font-size="${fs}" text-anchor="middle">${xl}</text><text transform="translate(12 ${m.t + ih / 2}) rotate(-90)" font-size="${fs}" text-anchor="middle">${yl}</text>`;
+  return s + '</svg>';
+}
+
+/* ---------- map widget ---------- */
+const LUT_CSS = dir => `linear-gradient(${dir},` + [0, 32, 64, 96, 128, 160, 192, 224, 255].map(i => { const c = D.lut[i]; return `rgb(${c[0]},${c[1]},${c[2]}) ${Math.round(i / 255 * 100)}%`; }).join(',') + ')';
+function paint(cv, arr, vmin, vmax) {
+  cv.width = NX; cv.height = NY;
+  const ctx = cv.getContext('2d'), img = ctx.createImageData(NX, NY), d = img.data, span = (vmax - vmin) || 1;
+  for (let r = 0; r < NY; r++) {
+    const gr = NY - 1 - r;
+    for (let c = 0; c < NX; c++) {
+      const v = arr[gr * NX + c], o = (r * NX + c) * 4;
+      if (v !== v) continue;
+      let t = (v - vmin) / span; t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const l = D.lut[Math.round(t * 255)];
+      d[o] = l[0]; d[o + 1] = l[1]; d[o + 2] = l[2]; d[o + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+function makeMap(parent, thumb) {
+  parent.innerHTML = '';
+  const body = el('div', 'mapbody'), cv = document.createElement('canvas');
+  const cb = el('div', 'cbar'), u = el('div', 'u', ''), row = el('div', 'row'), g = el('div', 'g'), lab = el('div', 'l');
+  g.style.background = LUT_CSS('to top'); row.append(g, lab); cb.append(u, row); body.append(cv);
+  const hbar = el('div', 'hbar'), hlab = el('div', 'hlab', '');
+  hbar.style.background = LUT_CSS('to right');
+  if (!thumb) body.append(cb); else { body.style.display = 'block'; cv.style.width = '100%'; cv.style.cursor = 'pointer'; }
+  parent.append(body);
+  if (thumb) parent.append(hbar, hlab);
+  const m = {cv, arr: null, name: '', unit: '', set(arr, vmin, vmax, name, unit) {
+    m.arr = arr; m.name = name || ''; m.unit = unit || ''; paint(cv, arr, vmin, vmax);
+    if (thumb) {
+      const dec = (vmax - vmin) < 10 ? 1 : 0, f = v => Math.abs(v) >= 10000 ? String(Math.round(v)) : fmt(Math.round(v * 10 ** dec) / 10 ** dec || 0, dec);
+      const tk = [vmin, vmax]; if (vmin < 0 && vmax > 0 && -vmin / (vmax - vmin) > .25 && vmax / (vmax - vmin) > .25) tk.splice(1, 0, 0);
+      hlab.innerHTML = tk.map(v => { const q = (v - vmin) / (vmax - vmin) * 100; return `<span style="left:${q}%;transform:translateX(-${q}%)">${f(v)}</span>`; }).join('');
+      return;
+    }
+    u.textContent = unit || '';
+    const nt = niceTicks(vmin, vmax, 6);
+    lab.innerHTML = nt.ticks.map(v => `<span style="bottom:${(v - vmin) / (vmax - vmin) * 100}%">${tickFmt(v, nt.step)}</span>`).join('');
+  }};
+  if (!thumb) cv.addEventListener('mousemove', e => {
+    if (!m.arr) return;
+    const r = cv.getBoundingClientRect();
+    const c = Math.min(NX - 1, Math.max(0, Math.floor((e.clientX - r.left) / r.width * NX)));
+    const row = Math.min(NY - 1, Math.max(0, Math.floor((e.clientY - r.top) / r.height * NY)));
+    const v = m.arr[(NY - 1 - row) * NX + c];
+    const Ee = D.extent[0] + (c + .5) * D.cell, Nn = D.extent[2] + (NY - 1 - row + .5) * D.cell;
+    $('readout').textContent = (v === v ? `${m.name}: ${fmt(v, 2)} ${m.unit}` : `${m.name}: sin dato (más de ${D.max_fill} m de una línea)`) + `   |   E ${fmt(Ee, 0)}  N ${fmt(Nn, 0)}`;
+  });
+  return m;
+}
+const range2 = arr => [pct(arr, 2), pct(arr, 98)];
+
+/* ---------- texts of the steps (by what the output column is) ---------- */
+const F = D.facts;
+const KIND = {gamman: ['mid', 'Depende de una calibración'], clean: ['free', 'Libertad de método'], level: ['free', 'Libertad de método'], micro: ['free', 'Libertad de método']};
+function kindOf(k) {
+  const lab = ST()[k + 1][1];
+  return /GammAn/.test(lab) ? 'gamman' : /picos/.test(lab) ? 'clean' : /tie lines/.test(lab) ? 'level' : 'micro';
+}
+const TEXT = {
+  gamman: {title: 'Análisis de espectro completo (GammAn)',
+    plain: 'GammAn no cuenta solo ventanas: ajusta el espectro medido (256 canales) con espectros estándar de cada elemento. En ese mismo paso se corrigen el fondo del avión y cósmico, la altura de vuelo, el radón, la presión y la temperatura, y se pasa de conteos por segundo a concentración en el suelo.',
+    watch: ['Los conteos crudos bajan al subir la altura; la concentración no debería depender de ella (sección 3).', 'El resultado cambia de unidad: de cps a % K, ppm eU o ppm eTh.', 'El uranio es el más ruidoso: sus conteos son pocos y cada corrección amplifica el ruido.'],
+    ours: 'Este paso lo hace GammAn, no Python. Nuestro flujo le entrega el espectro de 256 canales con altura, presión y temperatura suavizadas.'},
+  clean: {title: 'Eliminación de picos',
+    plain: 'Un filtro corto no lineal quita valores aislados que no son geología (ruido de una muestra). Según el especialista, solo el uranio cambia de forma apreciable.',
+    watch: ['El mapa de cambio debería ser casi plano, con puntos sueltos.', 'En potasio y torio casi no hay diferencia.'],
+    ours: 'Pendiente: es parte de la etapa C de M3 (todavía no escrita).'},
+  level: {title: 'Nivelación con tie lines',
+    plain: 'Se suma una constante a cada línea para que, en los cruces con las tie lines, ambas den el mismo valor. Es el mismo principio que en la magnetometría.',
+    watch: ['El mapa de cambio debería ser rayado a lo largo de las líneas: una constante por línea.', 'La nivelación puede producir valores negativos de uranio, que no tienen sentido físico.'],
+    ours: 'Pendiente: etapa C de M3. El código de nivelación de M2 funciona con un valor por punto y podría reutilizarse (sin probar).'},
+  micro: {title: 'Micronivelación',
+    plain: 'Se quitan las rayas finas que quedan a lo largo de las líneas después de nivelar, con un filtro. Es un paso de libertad de método.',
+    watch: ['Cambia menos que la nivelación, pero afina el aspecto del mapa.', 'Cuidado con anomalías estrechas que cruzan las líneas: un filtro puede confundirlas con rayas.'],
+    ours: 'Pendiente: etapa C de M3.'}
+};
+
+/* ---------- section 1: thumbs and cards ---------- */
+let thumbMaps = [];
+function buildThumbs() {
+  const box = $('thumbs'); box.innerHTML = ''; thumbMaps = [];
+  ST().forEach((s, i) => {
+    const d = el('div', 'tn'), th = el('div', 'thumb'), mp = el('div'); th.append(mp);
+    d.append(th, el('div', 'nm', s[1]), el('div', 'col', s[0] + ' (' + s[2] + ')'));
+    if (i < ST().length - 1) d.append(el('div', 'arrow', '→'));
+    th.onclick = () => select(Math.min(i, ST().length - 2));
+    box.append(d);
+    const tm = makeMap(mp, true); thumbMaps.push(tm);
+  });
+}
+function refreshThumbs() {
+  ST().forEach((s, i) => { const a = G[s[0]], r = range2(a); thumbMaps[i].set(a, r[0], r[1], s[1], s[2]); });
+  $('flowhead').textContent = `ESTADO DE LOS DATOS TRAS CADA PASO: ${E().name.toUpperCase()}`;
+}
+function refreshCards() {
+  const box = $('stcards'); box.style.gridTemplateColumns = `repeat(${ST().length - 1},1fr)`; box.innerHTML = '';
+  $('sizehead').textContent = `CUÁNTO CAMBIA EL DATO EN CADA PASO (${E().unit})`;
+  for (let k = 0; k < ST().length - 1; k++) {
+    const st = D.stats[E().key + '_' + k], u = !sameUnit(k), c = el('div', 'stc' + (u ? ' unit' : '') + (k === state.step ? ' sel' : ''));
+    c.innerHTML = `<h4><span>${k + 1}</span>${ST()[k][1]} → ${ST()[k + 1][1]}</h4>` +
+      (u ? `<div class="v">cambia de unidad</div><small>${ST()[k][2]} → ${ST()[k + 1][2]}<br>correlación entre ambos: ${fmt(st.corr, 2)}</small>`
+         : `<div class="v">p95 ${fv(st.p95, ST()[k + 1][2])}</div><small>cambio medio ${fmt(st.mean, 2)}<br>desviación ${fmt(st.std, 2)} · correlación ${fmt(st.corr, 3)}</small>`);
+    c.onclick = () => select(k); box.append(c);
+  }
+}
+
+/* ---------- section 2: detail ---------- */
+let dm0, dm1, dm2;
+function refreshDetail() {
+  const k = state.step, A = ST()[k], B = ST()[k + 1], kind = kindOf(k), st = D.stats[E().key + '_' + k], same = sameUnit(k);
+  let T = TEXT[kind];
+  if (kind === 'gamman' && E().key === 'Tot') T = Object.assign({}, T, {
+    plain: 'El conteo total también pasa por GammAn: se le quitan el fondo del avión y cósmico, se corrige por altura, presión y temperatura, y queda como una tasa de conteo corregida, todavía en cps.',
+    watch: ['Los conteos crudos bajan al subir la altura; el conteo corregido no debería depender de ella (sección 3).', 'Sube en promedio: la mediana pasa de unos 505 a unos 688 cps. La entrega no explica por qué (no se puede saber qué corrección interna lo produce).', 'No cambia de unidad: se puede restar y ver el mapa del cambio.']});
+  if (kind === 'gamman' && E().key !== 'U' && E().key !== 'Tot') T = Object.assign({}, T, {watch: T.watch.filter(t => !/uranio/.test(t))});
+  $('detTitle').textContent = `2. Un paso en detalle: ${k + 1}. ${T.title}`;
+  $('stepper').innerHTML = ST().slice(0, -1).map((s, i) => `<button class="stp ${i === k ? 'on' : ''}" data-k="${i}"><b>${i + 1}</b> ${TEXT[kindOf(i)].title}</button>`).join('');
+  $('detSub').textContent = `${E().name}: de «${A[1]}» (${A[0]}) a «${B[1]}» (${B[0]})`;
+  $('detKind').innerHTML = `<span class="kind ${KIND[kind][0]}">${KIND[kind][1]}</span>`;
+  $('plainBox').innerHTML = `<p class="lead" style="margin:10px 0 0">${T.plain}</p>`;
+  $('sizeLine').innerHTML = same ? `En este paso, el 95 % de los puntos cambia menos de <b>${fv(st.p95, B[2])}</b>; el cambio medio es ${fmt(st.mean, 3)} y la desviación ${fmt(st.std, 3)}.`
+    : `Este paso cambia la unidad: de <b>${A[2]}</b> a <b>${B[2]}</b>. La mediana pasa de ${fv(D.colstats[A[0]].median, A[2])} a ${fv(D.colstats[B[0]].median, B[2])}.`;
+  const a0 = G[A[0]], a1 = G[B[0]], r0 = range2(a0), r1 = range2(a1);
+  $('t0').innerHTML = `Antes: ${A[1]} <span>(${A[0]})</span>`; $('t1').innerHTML = `Después: ${B[1]} <span>(${B[0]})</span>`;
+  dm0.set(a0, r0[0], r0[1], A[1], A[2]); dm1.set(a1, r1[0], r1[1], B[1], B[2]);
+  $('c0').innerHTML = `Escala propia: ${fmt(r0[0], 1)} a ${fmt(r0[1], 1)} ${A[2]} (2.º a 98.º percentil).`; $('c1').innerHTML = `Escala propia: ${fmt(r1[0], 1)} a ${fmt(r1[1], 1)} ${B[2]}.`;
+  if (same) {
+    const d = diff(a1, a0), v = Math.max(pct(d.map(Math.abs), 98), 1e-9);
+    $('t2').innerHTML = `Cambio en este paso <span>(después menos antes)</span>`; dm2.set(d, -v, v, 'Cambio', B[2]);
+    $('c2').innerHTML = `Escala simétrica ±${fmt(v, 2)} ${B[2]}: lo que el paso suma o resta en cada celda.`;
+  } else {
+    const al = G['Rad_Alt'], ra = range2(al);
+    $('t2').innerHTML = `Altura del radar <span>(Rad_Alt)</span>`; dm2.set(al, ra[0], ra[1], 'Altura', 'm');
+    $('c2').innerHTML = `No se puede restar (unidades distintas). Se muestra la altura, que es el factor que más explica el cambio: compárala con el mapa «antes».`;
+  }
+  if (same) {
+    $('hTitle').textContent = 'Histograma del cambio'; $('histBig').innerHTML = histSVG(st.hist, st, 460, 300, B[2]);
+    $('ch').innerHTML = 'Cada barra cuenta puntos. Banda gris: el 95 % central; línea roja: cambio medio.';
+    $('scTitle').textContent = 'Dispersión: antes contra después'; $('scBig').innerHTML = scatterSVG(D.scatter[A[0]], D.scatter[B[0]], 460, 300, `antes: ${A[1]} (${A[2]})`, `después (${B[2]})`, true);
+    $('cs').innerHTML = `Una muestra de ${D.scatter_n.toLocaleString('es')} puntos. Sobre la diagonal roja, el paso no cambió nada.`;
+  } else {
+    $('hTitle').textContent = `Antes: ${E().key === 'Tot' ? 'conteos' : 'conteos'} contra altura`;
+    $('histBig').innerHTML = scatterSVG(D.scatter['Rad_Alt'], D.scatter[A[0]], 460, 300, 'altura del radar (m)', `${A[1]} (${A[2]})`, false);
+    $('ch').innerHTML = `Correlación con la altura: <b>${fmt(pearson(D.scatter['Rad_Alt'], D.scatter[A[0]]), 2)}</b>. Más altura, menos conteos.`;
+    $('scTitle').textContent = 'Después: concentración contra altura';
+    $('scBig').innerHTML = scatterSVG(D.scatter['Rad_Alt'], D.scatter[B[0]], 460, 300, 'altura del radar (m)', `${B[1]} (${B[2]})`, false);
+    $('cs').innerHTML = `Correlación con la altura: <b>${fmt(pearson(D.scatter['Rad_Alt'], D.scatter[B[0]]), 2)}</b>. Más cerca de cero que antes: la altura dejó de dominar.`;
+  }
+  const sl = $('statlist'); sl.innerHTML = '';
+  const li = (b, t) => sl.append(el('li', '', `<span class="big">${b}</span>${t}`));
+  if (same) { li(fv(st.p95, B[2]), 'el 95 % de los puntos cambia menos que esto'); li(fmt(st.mean, 3), 'cambio medio (con signo)'); li(fmt(st.std, 3), 'desviación del cambio'); li(fmt(st.corr, 3), 'correlación antes-después'); }
+  else { li(fmt(st.corr, 2), `correlación entre ${A[0]} y ${B[0]}`); li(fv(D.colstats[A[0]].median, A[2]), 'mediana antes'); li(fv(D.colstats[B[0]].median, B[2]), 'mediana después'); }
+  li(st.n.toLocaleString('es'), 'puntos');
+  $('watchBox').innerHTML = `<div class="know"><h3>Qué mirar en este paso</h3><ul>${T.watch.map(t => `<li>${t}</li>`).join('')}</ul></div>`;
+  let extra = '';
+  if (kind === 'clean' && E().key !== 'Tot' && E().key !== 'Dose') extra = `<p>En los datos: el filtro cambia el <b>${fmt(F.despike_changed[E().key], 1)} %</b> de los puntos de ${E().name}.</p>`;
+  if (kind === 'gamman' && E().key === 'U') extra = `<p>En los datos: el <b>${fmt(F.u_corr_zero_pct, 1)} %</b> de los puntos de <span class="mono">Ura_corr</span> vale exactamente cero. GammAn no entrega uranio negativo; el valor real, ruidoso, quedó recortado.</p>`;
+  if (kind === 'level' && E().key === 'U') extra = `<p>En los datos: tras la nivelación, el <b>${fmt(F.u_level_neg_pct, 1)} %</b> de los puntos de uranio es negativo.</p>`;
+  $('oursBox').innerHTML = `<div class="note"><h3>En nuestro flujo</h3><p>${T.ours}</p>${extra}</div>`;
+  refreshCards();
+}
+function select(k) { state.step = k; refreshDetail(); $('paso').scrollIntoView({behavior: 'smooth'}); }
+
+/* ---------- section 3: height ---------- */
+function refreshHeight() {
+  const key = E().key, ok = key !== 'Dose';
+  $('htTitle').textContent = ok ? `${E().name}: valor frente a la mediana, por altura del radar` : 'La tasa de dosis solo se entrega ya nivelada: no hay dato «antes de GammAn»';
+  if (!ok) { $('heightPlot').innerHTML = ''; $('htCap').textContent = 'Elige otro elemento arriba.'; }
+  else {
+    const h = D.height[key];
+    $('heightPlot').innerHTML = linesSVG([{x: h.alt, y: h.raw, color: '#8a949d', w: 2.2}, {x: h.alt, y: h.corr, color: '#33506b', w: 2.2}], 560, 320, 'altura del radar (m), grupos de 10 m', 'diferencia con la mediana (%)',
+      {dots: true, hlines: [[0, '#c9ced3']], vlines: [[100, 'altura nominal', '#2f6b45'], [F.alt_limit, 'límite', '#c0392b']]});
+    $('htCap').innerHTML = `Cada punto es la mediana de un grupo de alturas (solo grupos con 150 puntos o más). Si la corrección de altura fuera perfecta, la línea azul quedaría plana. El <b>${fmt(F.pct_over_limit, 1)} %</b> de los puntos vuela por encima de ${F.alt_limit} m, el límite del proyecto.`;
+  }
+  const rows = [['Pot_raw', 'Pot_corr', 'Potasio'], ['Ura_raw', 'Ura_corr', 'Uranio'], ['Tho_raw', 'Tho_corr', 'Torio'], ['Tot_raw', 'Tot_corr', 'Conteo total']];
+  $('corrTbl').innerHTML = '<tr><th>Elemento</th><th class="n">Crudo</th><th class="n">Tras GammAn</th></tr>' + rows.map(r => `<tr><td>${r[2]}</td><td class="n">${fmt(F.corr_alt[r[0]], 2)}</td><td class="n">${fmt(F.corr_alt[r[1]], 2)}</td></tr>`).join('');
+  $('corrCap').innerHTML = 'Correlación de Pearson con la altura del radar. Negativa antes: más altura, menos conteos. Después de GammAn queda cerca de cero o pasa a ligeramente positiva, es decir, la corrección va, si acaso, un poco más allá del efecto de la altura (también puede ser geología: las zonas altas del terreno no son al azar).';
+}
+
+/* ---------- section 4: whole line ---------- */
+function refreshLine() {
+  const ln = D.lines[state.line], cols = ln.cols, states = ST(), dose = E().key === 'Dose';
+  document.querySelectorAll('#lnSeg button').forEach((b, i) => b.classList.toggle('on', i === state.line));
+  $('lineAlt').innerHTML = linesSVG([{x: ln.dist, y: cols['Rad_Alt'], color: '#2f6b45', w: 1.8}], 1120, 170, 'distancia a lo largo de la línea (km)', 'altura del radar (m)', {hlines: [[F.alt_limit, '#c0392b']], y0: 0});
+  const comp = states.slice(dose ? 0 : 1);
+  $('lrTitle').textContent = dose ? 'Radón' : `Crudo: ${states[0][1]} (${states[0][2]})`;
+  $('lineRaw').innerHTML = dose ? linesSVG([{x: ln.dist, y: cols['Radon'], color: '#8a949d'}], 540, 260, 'distancia (km)', 'Radón (sin unidad en la entrega)')
+    : linesSVG([{x: ln.dist, y: cols[states[0][0]], color: COL[0]}], 540, 260, 'distancia (km)', states[0][2]);
+  $('lcTitle').textContent = `Concentración tras cada paso (${comp[0][2]})`;
+  const base = dose ? 3 : 1;
+  $('lineCorr').innerHTML = linesSVG(comp.map((s, i) => ({x: ln.dist, y: cols[s[0]], color: COL[base + i - (dose ? 0 : 0)] || COL[4], w: i === 0 ? 1.4 : 1.8})), 540, 260, 'distancia (km)', comp[0][2]);
+  $('lcLeg').innerHTML = comp.map((s, i) => `<span><i style="background:${COL[base + i] || COL[4]}"></i>${s[1]}</span>`).join('');
+  $('lnCap').innerHTML = `Línea ${ln.line}, vuelo ${ln.flight}, ${String(ln.date).replace(/(\d{4})(\d\d)(\d\d)/, '$3/$2/$1')}, ${ln.n.toLocaleString('es')} puntos (se dibuja uno de cada pocos). El crudo sube y baja con la altura de arriba; la concentración, no debería.`;
+}
+
+/* ---------- section 5: values ---------- */
+function refreshValues() {
+  const cols = [...ST().map(s => [s[0], s[1], s[2]]), ...D.env.map(c => [c, 'Ambiente', ''])];
+  $('tblv').innerHTML = '<tr><th>Columna</th><th>Qué es</th><th class="n">Media</th><th class="n">Mediana</th><th class="n">2.º perc.</th><th class="n">98.º perc.</th><th class="n">Mín.</th><th class="n">Máx.</th></tr>' +
+    cols.map(([c, l, u]) => { const s = D.colstats[c]; return `<tr><td class="mono">${c}</td><td>${l}${u ? ' (' + u + ')' : ''}</td><td class="n">${fmt(s.mean, 2)}</td><td class="n">${fmt(s.median, 2)}</td><td class="n">${fmt(s.p2, 2)}</td><td class="n">${fmt(s.p98, 2)}</td><td class="n">${fmt(s.min, 2)}</td><td class="n">${fmt(s.max, 2)}</td></tr>`; }).join('');
+  $('valNote').innerHTML = `Las columnas de ambiente son comunes a todos los elementos: altura del radar (m), radón (sin unidad), cósmicos (cps), presión (mbar), temperatura (°C) y tiempo vivo (cerca de 1).`;
+}
+
+/* ---------- init ---------- */
+function refreshAll() { buildThumbs(); refreshThumbs(); refreshDetail(); refreshHeight(); refreshLine(); refreshValues(); }
+function init() {
+  $('subtitle').textContent = `Campaña ${D.title} · del dato crudo al mapa final · ${(F.n_points / 1000).toFixed(0)} mil puntos en ${F.n_lines} líneas y ${F.n_flights} vuelos`;
+  $('cellTxt').textContent = D.cell; $('fillTxt').textContent = D.max_fill; $('scN').textContent = D.scatter_n.toLocaleString('es'); $('nptsTxt').textContent = F.n_points.toLocaleString('es');
+  $('elSeg').innerHTML = D.elements.map((e, i) => `<button data-i="${i}" class="${i === 0 ? 'on' : ''}">${e.key === 'Tot' ? 'Total' : e.key === 'Dose' ? 'Dosis' : e.key === 'K' ? 'K' : e.key === 'U' ? 'eU' : 'eTh'}</button>`).join('');
+  $('elSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; state.el = +b.dataset.i; state.step = 0; document.querySelectorAll('#elSeg button').forEach(x => x.classList.toggle('on', x === b)); refreshAll(); };
+  $('lnSeg').innerHTML = D.lines.map((l, i) => `<button data-i="${i}">${l.line}</button>`).join('');
+  $('lnSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; state.line = +b.dataset.i; refreshLine(); };
+  dm0 = makeMap($('m0')); dm1 = makeMap($('m1')); dm2 = makeMap($('m2'));
+  $('stepper').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) select(+b.dataset.k); });
+  refreshAll();
+}
+init();
+</script>
+</body>
+</html>

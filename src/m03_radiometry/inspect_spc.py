@@ -472,9 +472,9 @@ def save_spc_csvs(
     window_env: int,
 ) -> None:
     """
-    Save raw and smoothed SPC scalar data as CSV files, in inspect_flights/<date>/tables/.
+    Save raw and smoothed SPC scalar data as CSV files, in step_2_inspect_flights/<date>/tables/.
     These are for LOOKING at the smoothing only; they are NOT the input of GammAn
-    (that is gamman_input/<date>/flight_X/SPC_gamman_ready.csv, written by run_a.py).
+    (that is step_3_gamman_input/<date>/flight_X/SPC_gamman_ready.csv, written by make_gamman_input.py).
 
     Two files per flight:
       _spc_raw.csv    : scalar columns as they come out of read_spc

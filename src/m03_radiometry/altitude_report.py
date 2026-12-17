@@ -13,7 +13,7 @@ Height used: Sralt (radar altimeter, recorded in FEET, converted to metres) smoo
 that is written to SPC_gamman_ready.csv (radiometry.smooth_window_sralt), computed on the whole flight. The count
 with the raw (unsmoothed) Sralt is given too.
 
-Output: runs/<campaign>/<run_name>/m03_radiometry/inspect_flights/points_above_altitude.csv
+Output: runs/<campaign>/<run_name>/m03_radiometry/step_2_inspect_flights/points_above_altitude.csv
 
 Usage
 -----
@@ -69,7 +69,7 @@ def main() -> None:
             df = read_spc(spc_path)
             if df.empty:
                 continue
-            df = smooth_env(df, win_alt, win_env)                      # on the whole flight, as in run_a
+            df = smooth_env(df, win_alt, win_env)                      # on the whole flight, as in make_gamman_input
             df['alt_m'] = df['Sralt_smooth'] * RALT_TO_M
             df['alt_raw_m'] = df['Sralt'] * RALT_TO_M
             n_lines = int(len(sel[(sel['date'] == date_dir.name) & (sel['flight_id'] == fid)]['line_id'].unique()))

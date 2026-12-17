@@ -23,9 +23,10 @@ and one subfolder per step (numbered like the README of the module):
     │   └── step_<NN>_<name>/               results of each correction step
     ├── m03_radiometry/
     │   ├── step_1_inspect_lines/           per-line figures, summary, K/U/Th maps
-    │   ├── inspect_flights/                per-flight SPC figures
-    │   ├── gamman_input/<date>/            files to import in GammAn
-    │   └── gamman_output/                  GammAn results (manual)
+    │   ├── step_2_inspect_flights/         per-flight SPC figures
+    │   ├── step_3_gamman_input/<date>/     files to import in GammAn
+    │   ├── step_4_gamman_output/           GammAn results (manual)
+    │   └── step_5_levelling/               despike + levelling (pending)
     └── m04_gridding/
         ├── step_1_grid/                    Mag_Final.tif (the gridded anomaly) + grid_info.json
         └── step_2_products/                RTP, analytic signal, gradients, tilt (.tif) + quick-look map
@@ -65,9 +66,9 @@ M1_SCAN = 'step_1_scan'
 M1_DETAIL = 'step_2_detail'
 M2_DATA = 'data'                       # parquets of M2 (one per flight, updated by every step)
 M3_INSPECT_LINES = 'step_1_inspect_lines'
-M3_INSPECT_FLIGHTS = 'inspect_flights'
-M3_GAMMAN_INPUT = 'gamman_input'
-M3_GAMMAN_OUTPUT = 'gamman_output'
+M3_INSPECT_FLIGHTS = 'step_2_inspect_flights'
+M3_GAMMAN_INPUT = 'step_3_gamman_input'
+M3_GAMMAN_OUTPUT = 'step_4_gamman_output'
 M4_GRID = 'step_1_grid'                # Mag_Final.tif + grid_info.json
 M4_PRODUCTS = 'step_2_products'        # derived products (.tif) + quick-look map
 

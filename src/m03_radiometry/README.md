@@ -4,36 +4,42 @@ Gamma-ray spectrometry (Medusa 4.3 L CsI crystal). The module prepares the data 
 GammAn for the spectral processing, and takes them back for levelling.
 
 ```
- raw SPC files        Stage A (Python)         Stage B (GammAn)           Stage C (Python)
- 256-channel   ──>   clip to lines, smooth ──>  calibrate, FSA, radon ──>  despike, level,
- spectra              height/pressure/temp,      K %, eU ppm, eTh ppm       micro-level
-                      export CSV                 (manual)                   (pending)
+ raw SPC files      step 1-2         step 3                step 4                 step 5
+ 256-channel   ──>  inspect      ──>  export CSV       ──>  GammAn: calibrate, ──>  despike, level,
+ spectra            (figures)         for GammAn           FSA, radon:            micro-level
+                                      (Python)             K %, eU ppm, eTh ppm   (Python, pending)
+                                                           (manual)
 ```
 
-## Who does what
+## The steps, in order
 
-| Stage | Tool | What happens | Status |
-|---|---|---|---|
-| **A** | Python | Read the spectra, keep the selected lines, smooth the environment channels, write the files for GammAn, make inspection figures | done |
-| **B** | GammAn (manual) | Energy calibration, full spectrum analysis (FSA), radon removal, height and pressure/temperature correction, concentrations | manual, not run yet |
-| **C** | Python | Despike, tie-line levelling, micro-levelling of K, eU, eTh | pending |
+Each step has its own folder in the run, with the same number as here. Steps 1 to 3 are done, step 4 is manual and
+step 5 is pending.
+
+| Step | Folder in the run | Tool | What happens | Status |
+|---|---|---|---|---|
+| **1** | `step_1_inspect_lines/` | Python | Figures and count maps of each selected line | done |
+| **2** | `step_2_inspect_flights/` | Python | Figures of the raw spectrometer data, per flight and campaign | done |
+| **3** | `step_3_gamman_input/` | Python | Keep the selected lines, smooth the environment channels, write the two CSV for GammAn | done |
+| **4** | `step_4_gamman_output/` | GammAn (manual) | Energy calibration, full spectrum analysis (FSA), radon removal, height and pressure/temperature correction, concentrations | manual, not run yet |
+| **5** | `step_5_levelling/` | Python | Despike, tie-line levelling, micro-levelling of K, eU, eTh | pending |
 
 Everything is saved in `runs/<campaign>/<run_name>/m03_radiometry/`.
 
 ---
 
-## Stage A: preparing the data (Python)
+## Steps 1 to 3: inspecting and preparing the data (Python)
 
 ### Commands
 
 | I want to... | Command |
 |---|---|
-| Look at each selected line (figures and maps) | `python -m src.m03_radiometry.inspect_lines` |
-| Check the raw spectrometer data of one flight | `python -m src.m03_radiometry.inspect_spc 02.05.2022 00447` |
-| Make the files for GammAn, one flight | `python -m src.m03_radiometry.run_a 02.05.2022 00447` |
-| Make the files for GammAn, whole campaign | `python -m src.m03_radiometry.run_a` |
-| Only the campaign maps (skip per-flight figures) | `python -m src.m03_radiometry.inspect_spc --maps-only` |
-| Count the points above the height limit | `python -m src.m03_radiometry.altitude_report` |
+| Step 1: look at each selected line (figures and maps) | `python -m src.m03_radiometry.inspect_lines` |
+| Step 2: check the raw spectrometer data of one flight | `python -m src.m03_radiometry.inspect_spc 02.05.2022 00447` |
+| Step 3: make the files for GammAn, one flight | `python -m src.m03_radiometry.make_gamman_input 02.05.2022 00447` |
+| Step 3: make the files for GammAn, whole campaign | `python -m src.m03_radiometry.make_gamman_input` |
+| Step 2: only the campaign maps (skip per-flight figures) | `python -m src.m03_radiometry.inspect_spc --maps-only` |
+| Step 2: count the points above the height limit | `python -m src.m03_radiometry.altitude_report` |
 
 `inspect_lines` also accepts a day, a flight and a line: `... inspect_lines 22.04.2022 00427 10010`.
 To run another campaign without editing `config/project.yaml`, set `PROJECT_CONFIG`, for example
@@ -47,10 +53,10 @@ To run another campaign without editing `config/project.yaml`, set `PROJECT_CONF
 | `line_clip.py` | Keeps only the rows on the selected survey lines |
 | `smooth_env.py` | Smooths height, pressure and temperature (rolling median) |
 | `export_gamman.py` | Writes the two CSV files for GammAn |
-| `run_a.py` | Runs the steps above in order |
-| `inspect_spc.py` | Figures of the raw data, per flight and for the campaign |
-| `inspect_lines.py` | Figures of each selected line and campaign maps |
-| `altitude_report.py` | Points above the height limit, per flight |
+| `make_gamman_input.py` | Step 3: runs the four scripts above in order |
+| `inspect_spc.py` | Step 2: figures of the raw data, per flight and for the campaign |
+| `inspect_lines.py` | Step 1: figures of each selected line and campaign maps |
+| `altitude_report.py` | Step 2: points above the height limit, per flight |
 
 ### Which data are used
 
@@ -59,10 +65,10 @@ To run another campaign without editing `config/project.yaml`, set `PROJECT_CONF
 - **Matched by time, never by position.** The SPC rows are joined to the M0 result by `M2clk` (`line_clip.py`).
 - **Smooth first, clip after.** The smoothing runs on the whole flight and the rows are clipped afterwards, so the
   edges of each line are not distorted.
-- Flights with no selected line are skipped. `--whole-flight` (in `run_a.py` and `inspect_spc.py`) turns the
+- Flights with no selected line are skipped. `--whole-flight` (in `make_gamman_input.py` and `inspect_spc.py`) turns the
   clipping off.
 
-### What `inspect_lines` makes
+### Step 1: what `inspect_lines` makes
 
 Folder `step_1_inspect_lines/`:
 
@@ -85,9 +91,9 @@ windows are `radiometry.smooth_window_sralt` and `smooth_window_env` (5 s by def
 > altitude, radon or calibration correction yet, and they are integers of a few counts per second, so the maps
 > look noisy. That is the data, not the interpolation. The first real K, eU and eTh maps come after GammAn.
 
-### What `inspect_spc` makes
+### Step 2: what `inspect_spc` makes
 
-Folder `inspect_flights/`:
+Folder `step_2_inspect_flights/`:
 
 | Output | Content |
 |---|---|
@@ -99,9 +105,9 @@ Folder `inspect_flights/`:
 
 The radar altimeter records feet: the 160 m limit is 525 ft.
 
-### The files for GammAn
+### Step 3: the files for GammAn
 
-Folder `gamman_input/<date>/flight_XXXXX/`. Both files have one row per second, the same rows (the selected
+Folder `step_3_gamman_input/<date>/flight_XXXXX/`. Both files have one row per second, the same rows (the selected
 lines of the flight), the scalar fields of the SPC file and the 256 channels `ch000` to `ch255`.
 
 | File | Height, pressure, temperature | Time label | Use |
@@ -128,21 +134,23 @@ Two things to know:
 ```
 m03_radiometry/
 ├── step_1_inspect_lines/        figures and maps of the selected lines
-├── inspect_flights/             figures and maps of the raw data (to look at; nothing goes into GammAn)
+├── step_2_inspect_flights/      figures and maps of the raw data (to look at; nothing goes into GammAn)
 │   ├── <date>/                  flight figures and tables/
 │   ├── maps_points/  maps_filled/
 │   └── points_above_altitude.csv
-└── gamman_input/                what goes INTO GammAn
-    └── <date>/flight_XXXXX/     SPC_decoded.csv, SPC_gamman_ready.csv
+├── step_3_gamman_input/         what goes INTO GammAn
+│   └── <date>/flight_XXXXX/     SPC_decoded.csv, SPC_gamman_ready.csv
+├── step_4_gamman_output/        what comes OUT of GammAn (manual)
+└── step_5_levelling/            levelled K, eU, eTh (pending)
 ```
 
 ---
 
-## Stage B: GammAn (manual)
+## Step 4: GammAn (manual)
 
 1. Import `SPC_gamman_ready.csv` into GammAn.
 2. Energy calibration, FSA and radon correction (**9-sample** window).
-3. Export to `runs/<campaign>/<run_name>/m03_radiometry/gamman_output/`.
+3. Export to `runs/<campaign>/<run_name>/m03_radiometry/step_4_gamman_output/`.
 
 FSA (full spectrum analysis) uses the whole 256-channel spectrum instead of three windows, which suits a small
 crystal with few counts. The output is the ground concentration of K (%), eU (ppm) and eTh (ppm), with the
@@ -150,9 +158,9 @@ background, height, radon and temperature/pressure corrections already included.
 
 ---
 
-## Stage C: levelling the GammAn output (Python, pending)
+## Step 5: levelling the GammAn output (Python, pending)
 
-Nothing of this is written yet. It follows what the specialist did to his own data, in the same order:
+Nothing of this is written yet; the output will go to `step_5_levelling/`. It follows what the specialist did to his own data, in the same order:
 
 | Step | What it does | In the specialist's delivery |
 |---|---|---|
@@ -160,12 +168,12 @@ Nothing of this is written yet. It follows what the specialist did to his own da
 | 2. Tie-line levelling | One constant per line, so that production and tie lines agree at their crossings | `*_level` |
 | 3. Micro-levelling | Removes the faint stripes along the lines | `*_final` |
 
-- **Input:** the K, eU and eTh concentrations exported by GammAn into `gamman_output/`.
+- **Input:** the K, eU and eTh concentrations exported by GammAn into `step_4_gamman_output/`.
 - **Output:** levelled K, eU and eTh per point, the input of the gridding (module 4: maps, ternary K-eTh-eU,
   ratios, dose rate).
 - **Reuse:** the levelling and micro-levelling of the magnetic module (`src/m02_magnetics/`) work on a value per
   point along each line, so the same code can be tried here.
-- **Testing before GammAn:** the specialist delivers his GammAn output (`*_corr`), so the stage can be written and
+- **Testing before GammAn:** the specialist delivers his GammAn output (`*_corr`), so the step can be written and
   checked with it as input. His `*_corr_clean`, `*_level` and `*_final` are the reference to compare with, as was
   done in M2. His data and the analysis of each column are in
   `runs/<campaign>/reference_specialist/radiometrics/`.

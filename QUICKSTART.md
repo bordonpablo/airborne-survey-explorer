@@ -122,8 +122,8 @@ runs/<campaign>/<run_name>/                    ← everything of one run in one 
 │   ├── data/<date>/flight_XXXXX_m02.parquet        ← output of M2 (Mag_Final inside)
 │   └── step_NN_<name>/  per-step GeoPackages and maps
 └── m03_radiometry/
-    ├── step_1_inspect_lines/, inspect_flights/     SPC inspection, maps
-    └── gamman_input/, gamman_output/               files for / from GammAn
+    ├── step_1_inspect_lines/, step_2_inspect_flights/     SPC inspection, maps
+    └── step_3_gamman_input/, step_4_gamman_output/   files for / from GammAn
 ```
 
 M4 (`m04/`) and the specialist `reference/` still write to `outputs/<campaign>/<run_name>/`
