@@ -30,17 +30,37 @@ The figures follow one line, 10320 of flight 00443, through the modules.
 
 The sensors write their own clocks, so they are joined **by time, never by position**. Each point
 gets the number of the survey line it was flown on, and the part outside the planned start and end
-(turns, navigation armed early or late) is flagged `line_valid = False` (grey). Nothing is deleted.
+(turns, navigation armed early or late) is flagged `line_valid = False`. Nothing is deleted.
 
-![Untrimmed and trimmed line](figures/m0_line_trim.png)
+M0 step 3 then draws every segment against the values of the survey file `TestSurveyNav.csv`:
+radar altitude against `RadarMin`, `RadarMax` and `RadarHeight`, the distance to the planned line
+against `CrossTrack`, ground speed against `GroundSpeedMin` and `GroundSpeedMax`, and the angle to
+the planned line against `CrossAngle`, plus the attitude of the aircraft. This is the figure the
+pipeline writes for line 10320 (`m00_preparation/step_3_inspect/`).
+
+![M0 inspection of line 10320 against the survey file](figures/m0_inspect_line.png)
 
 ## M1: Quality control
 
-Each selected line is compared with the limits of the survey file for altitude, distance to the
-planned line (cross-track) and ground speed. A line fails a metric when more than 20 % of its points
-are outside. It is only a report: the decision stays with the user.
+Each selected line is checked against three limits of the survey file: altitude, cross-track and
+ground speed. A line fails a metric when more than 20 % of its points are outside
+(`qc.max_outside_pct`). It is only a report: the decision stays with the user. Line 10320 in
+`m01_qc/step_1_scan/qc_report.csv`:
 
-![QC summary](figures/m1_qc_summary.png)
+| Metric | Limit in TestSurveyNav.csv | Measured on line 10320 | Points outside | Result |
+|---|---|---|---|---|
+| Radar altitude | 82 to 101 m | mean 114.1 m | 69.6 % | fail |
+| Cross-track | ±25 m | max 42.9 m | 13.3 % | pass |
+| Ground speed | 110 to 130 km/h | mean 160.0 km/h | 100 % | fail |
+
+With the limits exactly as written in the file, almost no line passes altitude and speed (0 and 1 of
+the 101 selected lines; cross-track: 92). The file itself calls the speed limits placeholders.
+That is why M1 reports and does not decide.
+
+The per-line detail (`m01_qc/step_2_detail/`) adds what has no limit in the file: the magnetic noise
+of both sensors, and a check that the spectrometer (SPC) and VLF channels are recording.
+
+![M1 detail of line 10320](figures/m1_qc_detail.png)
 
 ## M2: Magnetic corrections
 
