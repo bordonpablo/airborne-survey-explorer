@@ -9,7 +9,7 @@ Se ejecuta a mano solo cuando se cambia la lista FIGS. Necesita PyMuPDF (pip ins
 que no es dependencia del proyecto.
 
 Uso:
-    python src/reference_specialist/extract_book_figures.py <Reeves.pdf> <Airborne_Mag_Rad_Training_Course_Introduction.pdf>
+    python src/reference_specialist/theory/extract_book_figures.py <Reeves.pdf> <Airborne_Mag_Rad_Training_Course_Introduction.pdf>
     ... --preview <carpeta>   (guarda los PNG para revisarlos)
 """
 import argparse

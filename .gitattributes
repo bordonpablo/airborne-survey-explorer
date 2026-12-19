@@ -1,0 +1,3 @@
+# GitHub language bar (linguist): the HTML files are presentations and result pages, several with the
+# figures embedded as base64 (theory_deck.html alone is ~2.5 MB). Counted as code they hide the Python.
+*.html linguist-documentation

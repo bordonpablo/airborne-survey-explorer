@@ -23,10 +23,10 @@ All maps and the QGIS styles use the same colour scale: SURVEY_CMAP (blue = low 
 yellow, orange, red, magenta = high values).
 
 Usage (from the project root):
-    python src/reference_specialist/plot_specialist_magnetics.py                    # all campaigns
-    python src/reference_specialist/plot_specialist_magnetics.py Nisleg_2022
-    python src/reference_specialist/plot_specialist_magnetics.py Mandalgobi_2019
-    python src/reference_specialist/plot_specialist_magnetics.py Nisleg_2022 --maps-only   # skip impact and GIS
+    python src/reference_specialist/specialist_maps/plot_specialist_magnetics.py                    # all campaigns
+    python src/reference_specialist/specialist_maps/plot_specialist_magnetics.py Nisleg_2022
+    python src/reference_specialist/specialist_maps/plot_specialist_magnetics.py Mandalgobi_2019
+    python src/reference_specialist/specialist_maps/plot_specialist_magnetics.py Nisleg_2022 --maps-only   # skip impact and GIS
 """
 
 import re
@@ -44,7 +44,7 @@ from matplotlib.colors import LinearSegmentedColormap   # only for the type hint
 from mpl_toolkits.axes_grid1 import make_axes_locatable
 import geopandas as gpd
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.m00_preparation import export_qgis as eq    # reuse the .qgs helpers of M0

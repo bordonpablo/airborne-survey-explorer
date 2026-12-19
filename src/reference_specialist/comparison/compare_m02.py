@@ -26,7 +26,7 @@ shared by every step of the same kind (total field, or residual field), so the m
 can be compared with each other.
 
 Usage (from the project root, after running M2 for the run in config/project.yaml):
-    python src/reference_specialist/compare_m02.py
+    python src/reference_specialist/comparison/compare_m02.py
 """
 
 import sys
@@ -39,13 +39,12 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from mpl_toolkits.axes_grid1 import make_axes_locatable
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(PROJECT_ROOT))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from src.utils import paths
 from src.utils.colormaps import SURVEY_CMAP
-from plot_specialist_magnetics import read_dat, normalise_ids, REF_ROOT, RUNS_ROOT
+from src.reference_specialist.specialist_maps.plot_specialist_magnetics import read_dat, normalise_ids, REF_ROOT, RUNS_ROOT
 
 GRID_CELL_M = 50.0          # cell of the filled maps (visual aid only; the real gridding is module 4)
 MATCH_TOL_S = 0.06         # max time difference to call two samples "the same point" (10 Hz data)

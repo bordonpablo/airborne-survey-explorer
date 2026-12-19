@@ -20,7 +20,7 @@ Input : runs/<campaign>/<run_name>/m02_magnetics/data/ (ours), data/reference/<a
 Output: runs/<campaign>/comparison_specialist/<run_name>/comparacion_pasos.html
 
 Usage (from the project root):
-    python src/reference_specialist/build_comparison_page.py Nisleg_2022 [run_name]
+    python src/reference_specialist/comparison/build_comparison_page.py Nisleg_2022 [run_name]
 """
 
 import base64
@@ -31,13 +31,12 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(PROJECT_ROOT))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from src.utils.colormaps import SURVEY_CMAP
-from plot_specialist_magnetics import read_dat, normalise_ids, REF_ROOT, RUNS_ROOT
-from compare_m02 import fill_grids, load_ours, match_points, CAMPAIGNS
+from src.reference_specialist.specialist_maps.plot_specialist_magnetics import read_dat, normalise_ids, REF_ROOT, RUNS_ROOT
+from src.reference_specialist.comparison.compare_m02 import fill_grids, load_ours, match_points, CAMPAIGNS
 
 CELL_M = 80.0
 MAX_FILL_M = 300.0

@@ -195,12 +195,14 @@ footer{margin-top:50px;border-top:1px solid var(--line);padding-top:16px;color:v
     <li><b>Qué es una corrección.</b> Salida menos entrada de cada paso. En el IGRF se le quita la constante de ~59 000 nT para ver solo la parte que varía en el espacio.</li>
     <li><b>Corrida usada:</b> <span class="mono" id="runTxt"></span>. El especialista es una referencia, no la verdad: una diferencia con él no prueba por sí sola que nuestro resultado esté mal. Donde se dice que algo es un error nuestro es porque se verificó por el método, no por la coincidencia con él.</li>
   </ul>
-  <footer>Página generada por <span class="mono">src/reference_specialist/build_comparison_page.py</span>. Cadena del especialista explicada en <span class="mono">chain_corrections.html</span>.</footer>
+  <footer>Página generada por <span class="mono">src/reference_specialist/comparison/build_comparison_page.py</span>. Cadena del especialista explicada en <span class="mono">chain_corrections.html</span>.</footer>
 </section>
 </main>
 
 <script>
 const D = /*__DATA__*/null;
+// Opened directly (template without data): say where the real page is, and stop.
+if (D === null) { document.body.innerHTML = '<div style="font:16px/1.6 system-ui,sans-serif;max-width:720px;margin:60px auto;padding:0 20px"><h2>Plantilla, no la página · Template, not the page</h2><p>Este archivo es la plantilla con los textos: todavía no tiene datos, estilo ni funcionamiento. La página terminada está en:</p><p>This file is the template with the texts: it has no data, style or behaviour yet. The finished page is:</p><p><code>runs/&lt;campaign&gt;/comparison_specialist/&lt;run_name&gt;/comparacion_pasos.html</code></p><p>Se regenera con · Regenerate it with: <code>python src/reference_specialist/comparison/build_comparison_page.py Nisleg_2022</code></p></div>'; throw new Error('Template opened directly: open the generated page instead.'); }
 const NX = D.nx, NY = D.ny, N = NX * NY, K = 7;
 const fmt = (x, d = 1) => (x === 0 || Math.abs(x) < Math.pow(10, -d) / 2 ? 0 : x).toLocaleString('es', {minimumFractionDigits: d, maximumFractionDigits: d});
 const sgn = (x, d = 2) => (x > 0 ? '+' : '') + fmt(x, d);

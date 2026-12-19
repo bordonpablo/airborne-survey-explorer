@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Results: Mandalgobi 2019 campaign</title>
+<!-- Template of build_chain_page.py (Mandalgobi, English), one for both deliveries (RT and PMC: D.variant).
+     Style: chain_page.css. Behaviour: chain_page_engine.js. The Spanish version is chain_page_mandalgobi_es.html. -->
+<style>
+/*__CSS__*/
+</style>
+</head>
+<body>
+
+<header class="top"><div class="in">
+  <strong>Correction chain</strong>
+  <a href="#antes">Before starting</a><a href="#cadena">The chain</a><a href="#paso">One step in detail</a><a href="#magnitudes">Magnitudes</a><a href="#limites">Limits</a><a href="#anexo">Appendix</a><a id="otherLink" href="#"></a><a id="langLink" href="#">Español</a>
+  <span class="sp"></span>
+  <span style="display:inline-flex;gap:10px;align-items:center;white-space:nowrap"><span class="muted">Map scale</span><span class="seg" id="stSeg"><button data-v="real" class="on">Real values</button><button data-v="own">Own (median removed)</button><button data-v="common">Common (median removed)</button><button data-v="full">Full range (median removed)</button></span></span>
+  <span class="muted">Sensor</span>
+  <span class="seg" id="sensorSeg"><button data-s="1" class="on">Mag1</button><button data-s="2">Mag2</button></span>
+</div></header>
+
+<main>
+<h1 id="h1"></h1>
+<p class="sub" id="subtitle"></p>
+<p class="small muted">The theory of each correction is in the <a href="../../../src/reference_specialist/theory/theory_deck_en.html" target="_blank">slides</a>. <span id="variantNote"></span></p>
+
+<section class="first" id="antes">
+  <h2>Before starting: what kind of correction each one is</h2>
+  <div class="chips" id="chips"></div>
+  <div class="leg">
+    <div class="sys"><b>Fairly unique answer.</b> A measurement or a model says how much to subtract: two people reach almost the same result.</div>
+    <div class="mid"><b>Depends on a calibration or estimate.</b> There is physics behind it, but the result depends on how good it is.</div>
+    <div class="free"><b>Freedom of method.</b> There is no single model: two reasonable people reach different results.</div>
+  </div>
+  <p class="lead" style="margin-top:14px"><b>The specialist is a reference, not the truth.</b> A difference with him does not prove ours is wrong. In the steps with freedom of method, what matters is explaining the difference and deciding with judgement.</p>
+  <p class="lead"><b>The order is not the one of Nisleg.</b> Here the two sensors are averaged right after the IGRF, and before the heading there is one more step: moving the data to an ideal flight surface.</p>
+  <p class="small muted">All the notes of the specialist’s readme, together, are in the appendix.</p>
+</section>
+
+<section id="cadena">
+  <h2>1. The chain, step by step</h2>
+  <p class="muted" style="margin:0;max-width:860px">Top: the <b>state of the data</b> after each step. Bottom: <b>how much the data change in each step</b>: one bar per step, longer the more it changes. Click a map or a bar to open the step.</p>
+  <div class="flowhead" id="flowhead"></div>
+  <div class="states" id="states"></div>
+  <div class="flowhead" style="margin-top:14px">HOW MUCH THE DATA CHANGE IN EACH STEP (nT)</div>
+  <div class="chainwrap"><div id="chainPlot"></div></div>
+  <ul class="notes" style="margin-top:8px">
+    <li><b>Size (bar, “p95”)</b>: of all the points, 95 % change in this step by less than that value, ignoring the sign. It says how much the data move.</li>
+    <li><b>Mean change (on the right, signed)</b>: the average of (output − input). Some points go up and others down, so it can be much smaller than the size, or even zero.</li>
+    <li id="chainEx"></li>
+    <li>The bar of step <span class="igrfN"></span> (IGRF) is cut: its real value is written inside the bar and, drawn in full, it would flatten the others. The colour of the bar is the kind of correction from “Before starting”.</li>
+    <li>The <b>values</b> of the data at each step (mean, median, minimum, maximum) are in section 3.</li>
+  </ul>
+</section>
+
+<section id="paso">
+  <h2 id="detTitle"></h2>
+  <div class="stepper" id="stepper"></div>
+  <div class="muted small" id="detSub"></div><div id="detKind"></div><div id="plainBox"></div>
+
+  <p class="small" id="theoryLink" style="margin:10px 0 0"></p>
+
+  <p class="sizeline" id="sizeLine"></p>
+  <div class="ctrl" style="margin-top:0"><span>Scale of the before and after maps</span><span class="seg" id="stSeg2"><button data-v="real" class="on">Real values (each map with its own scale)</button><button data-v="own">Own (median removed)</button><button data-v="common">Common (median removed)</button><button data-v="full">Full range (median removed)</button></span></div>
+  <div class="maps">
+    <div><div class="mapbox"><div class="maptitle" id="t0"></div><div id="m0"></div></div><div class="cap" id="c0"></div></div>
+    <div><div class="mapbox"><div class="maptitle" id="t1"></div><div id="m1"></div></div><div class="cap" id="c1"></div></div>
+    <div><div class="mapbox"><div class="maptitle" id="t2"></div><div id="m2"></div></div><div class="cap" id="c2"></div></div>
+  </div>
+  <div class="readout" id="readout"></div>
+  <div class="ctrl">
+    <span>Scale of the correction</span><span class="seg" id="coSeg"><button data-v="own" class="on">Own</button><button data-v="1">±1 nT</button><button data-v="5">±5 nT</button><button data-v="20">±20 nT</button></span>
+  </div>
+  <details class="deep" style="margin-top:8px"><summary>How to read the map scales</summary>
+    <p><b>State maps</b> (selector in the header): <b>Common</b>, the same range for all (±<span class="fieldV"></span> nT, the one containing 98 % of the area), so they can be compared; <b>Full range</b>, from the real minimum to the real maximum; <b>Own</b>, each map stretches its colours (the pattern is clearer, amplitudes cannot be compared).</p>
+    <p><b>Real values</b>: the data as they are, nothing removed, each map with its own scale (the colour bar shows real nT).</p>
+    <p><b>Why the median is removed in the other modes.</b> The first states are ~58,000 nT (total field) and the next ones, after the IGRF removal, a few hundred (anomaly): on one scale the first ones would be a single colour. Besides, the absolute level depends on chosen constants (the 58,690 of the diurnal, the date of the IGRF model), which say nothing about the geology. Removing the median shows the pattern and how much the data vary; “Real values” shows the level.</p>
+    <p><b>Scale of the correction:</b> own fits that step; ±1, ±5, ±20 nT allow comparing steps with each other.</p></details>
+  <div class="maps" style="margin-top:18px">
+    <div class="mapbox"><div class="maptitle">Histogram of the correction</div><div id="histBig"></div><div class="cap" id="ch"></div></div>
+    <div class="mapbox"><div class="maptitle" id="scTitle"></div><div id="scBig"></div><div class="cap" id="cs"></div></div>
+    <div class="mapbox"><div class="maptitle">The numbers</div><ul class="statlist" id="statlist"></ul></div>
+  </div>
+  <div class="two" style="margin-top:18px"><div id="watchBox"></div><div id="oursBox"></div></div>
+</section>
+
+<section id="magnitudes">
+  <h2>3. Orders of magnitude, correction by correction</h2>
+  <h3 style="margin:14px 0 4px">A. Values of the data after each step (nT, nothing removed)</h3>
+  <p class="muted small" style="max-width:900px">Each column of <span class="mono" id="datName"></span> is taken as it is, and its mean, median, minimum, maximum and standard deviation are computed over the <span id="valN"></span> points that have all <span class="nCols"></span> columns (the same in every row, so the rows are comparable). The last column is how much the mean changed from the previous row.</p>
+  <table id="tblv"></table>
+  <p class="muted small" id="valNote"></p>
+  <h3 style="margin:22px 0 4px">B. How much each step changes (output minus input)</h3>
+  <p class="lead">For each step, <b>output minus input</b> is computed at every point. <b>Mean</b>: average of those signed changes. <b>Std</b>: how much they vary from point to point. <b>p95</b>: 95 % of the points change by less than that value (in absolute value). Click a row to open the step.</p>
+  <table id="tbl"></table>
+  <p class="muted small" id="tblNote"></p>
+</section>
+
+<section id="limites">
+  <h2>4. What to keep in mind</h2>
+  <ul class="notes">
+    <li><b>What the specialist documents and what he does not.</b> His readme describes the order of the steps, the ideal surface, the heading values from the cloverleaf, the base value of the diurnal and the lag of 2 fiducials applied to the coordinates. It does not describe the levelling or micro-levelling algorithms: what is said about them here comes from the data, and is marked as a hypothesis when it is one.</li>
+    <li><b>Two deliveries of the same flights.</b> RT (real-time compensation, old coefficients, already filtered) and PMC (re-compensated afterwards with coefficients from the cloverleaf, unfiltered; the specialist applies a shorter filter to it). From the diurnal onwards the chain is the same, with its own heading values.</li>
+    <li><b>The flight heights are not equal.</b> According to the readme, strong wind and turbulence made vertical navigation difficult: there are large height differences between neighbouring lines and at the crossings with the tie lines. The ideal surface tries to remove that effect, but the specialist himself warns that artefacts remain, especially between the tie lines.</li>
+    <li><b>Main area only.</b> This delivery covers flights 375 to 403 (main area, UTM 48N). Area 1 (flights 404 to 412) is not in these files.</li>
+    <li><b>Filled maps.</b> The maps of this page average the points in cells of <span class="cellTxt"></span> m and interpolate between lines, only up to <span class="fillTxt"></span> m from a sample. Between lines the value is interpolated, not measured. It is not the final grid of the project. The histograms, the scatter and the numbers come from the points, not from the maps.</li>
+    <li><b>After the chain.</b> The derived products (first vertical derivative, analytic signal, tilt, reduction to the pole) are computed from the grid of the final data. They are not on this page.</li>
+  </ul>
+</section>
+
+<section id="anexo">
+  <h2>Appendix: what the specialist’s readme says</h2>
+  <p class="muted" style="margin:0;max-width:860px">Bullet summary of the notes of his readme on the magnetic processing, with no interpretation added. Original text: <span class="mono">data/reference/Mandalgobi/Readme_Especialista_01.txt</span>.</p>
+  <ul class="notes">
+    <li>Survey with east-west lines every 100 m and north-south tie lines, at 100 m above the ground. Main area: flights 375 to 403, 1108 line kilometres.</li>
+    <li>Moderate terrain, but strong wind and turbulence made line keeping difficult, especially in height: there are sometimes large height differences between neighbouring lines and at the crossings.</li>
+    <li>No magnetic storms during production. A high-quality compensation flight could not be flown before the survey, so an older compensation had to be used.</li>
+    <li>Geointrepid processed the raw data to final line data and grids with industry standard techniques. Every effort was made to cope with the height differences, but artefacts remain, especially between the tie lines.</li>
+    <li><b>Two versions:</b> the first uses the coefficients stored in the acquisition system in real time. The second (PMC) uses new coefficients computed from a cloverleaf flight done after the survey was completed; the data were re-compensated and reprocessed. The only difference is that the real-time compensation applies a smoothing filter, while PMC outputs unfiltered data, which Geointrepid smoothed with a much shorter filter (non-linear and Fuller low-pass).</li>
+    <li>Two magnetometers, in pods on the wingtips.</li>
+    <li>The compensated data are corrected for diurnal variation and the IGRF is removed. Then the two sensors are averaged.</li>
+    <li><b>Ideal surface:</b> the average is computed for an idealised drape surface (a smoothed average of the flown heights) to remove height effects, by variable upward and downward continuation. Downward continuation over larger distances can be unstable: spikes were removed with a short non-linear filter followed by an equally short Fuller low-pass filter.</li>
+    <li><b>Lag:</b> a lag of 2 fiducials was established empirically and applied to the coordinates (<span class="mono">East_mag</span>, <span class="mono">North_mag</span>).</li>
+    <li><b>Heading:</b> from a cloverleaf flight on 6 May (flight 402). It differs slightly between the two versions.
+      <table style="max-width:460px"><tr><th></th><th class="n">North</th><th class="n">West</th><th class="n">South</th><th class="n">East</th></tr>
+      <tr><td>Real time (nT)</td><td class="n">1.55</td><td class="n">−0.13</td><td class="n">−1.42</td><td class="n">0.01</td></tr>
+      <tr><td>PMC (nT)</td><td class="n">1.04</td><td class="n">−0.40</td><td class="n">−0.71</td><td class="n">0.07</td></tr></table></li>
+    <li>The heading-corrected data are tie-line levelled and micro-levelled to produce the final data.</li>
+    <li><b>Diurnal:</b> a static magnetometer records the variation; the base station data are filtered so their noise is not carried over. Base value: 58,690 nT.</li>
+    <li><b>IGRF:</b> computed for the time and position of each sample.</li>
+  </ul>
+</section>
+
+<footer>Source: the specialist’s delivery (<span class="mono" id="datName2"></span> with its <span class="mono">.ddf</span> and his readme). <span class="nPts"></span> points. Page generated by <span class="mono">src/reference_specialist/results_pages/build_chain_page.py</span>.</footer>
+</main>
+
+<script>
+const D = /*__DATA__*/null;
+// Opened directly (template without data): say where the real page is, and stop.
+if (D === null) { document.body.innerHTML = '<div style="font:16px/1.6 system-ui,sans-serif;max-width:720px;margin:60px auto;padding:0 20px"><h2>Plantilla, no la página · Template, not the page</h2><p>Este archivo es la plantilla con los textos: todavía no tiene datos, estilo ni funcionamiento. La página terminada está en:</p><p>This file is the template with the texts: it has no data, style or behaviour yet. The finished page is:</p><p><code>runs/Mandalgobi_2019/reference_specialist/chain_corrections_RT_en.html (and _PMC_en)</code></p><p>Se regenera con · Regenerate it with: <code>python src/reference_specialist/results_pages/build_chain_page.py Mandalgobi_2019</code></p></div>'; throw new Error('Template opened directly: open the generated page instead.'); }
+const LANG = 'en';
+const PMC = D.variant === 'PMC';
+const nT = (id, d = 1) => fmt(statOf(CH.steps.findIndex(s => s.id === id)).p95, d);   // p95 of one step, by its id
+/* Texts of the campaign. The theory of each step is in theory_deck_en.html; slide says which slide belongs to each step. */
+const CH = {
+  deck: '../../../src/reference_specialist/theory/theory_deck_en.html',
+  stateNames: ['Raw data', 'Compensated', ...(PMC ? ['Filtered'] : []), 'Diurnal removed', 'IGRF removed', 'Sensor average', 'On the ideal surface', 'Heading corrected', 'Tie-line levelled', 'Final (micro-levelled)'],
+  tblNote: c => `For the IGRF removal the mean and the std are those of the varying part (the constant of ${c} nT was removed). The average step is computed against the sensor chosen above. From the average onwards the steps are the same for both sensors.`,
+  valNote: 'The first rows are ~58,000 nT (total field). After the IGRF removal anomaly values remain with a median of about 350 nT, not near zero: here no constant is added (in Nisleg 55 nT were added) and his IGRF looks computed with a 2013 date (our inference). Minimum and maximum are extreme values of a single point: they can come from an isolated spike, not from the geology.',
+  steps: [
+ { id: 'comp', name: 'Compensation', short: 'Compensation', kind: ['mid', 'Depends on a calibration'], slide: 'comp',
+   plain: PMC ? `<p>The aircraft has an engine, iron and electrical equipment that create their own magnetic field, which changes with the direction the aircraft points to. Compensation estimates it with calibration coefficients and removes it.</p><p>In this version (<b>PMC</b>) the compensation was redone after the survey, with new coefficients computed from the cloverleaf flight. It comes out unfiltered: the filter is the next step.</p>`
+              : `<p>The aircraft has an engine, iron and electrical equipment that create their own magnetic field, which changes with the direction the aircraft points to. Compensation estimates it with calibration coefficients and removes it.</p><p>In this version (<b>RT</b>) the aircraft system did it in real time, with the coefficients it had stored (old ones: a high-quality compensation could not be flown before the survey), and it already applies a low-pass filter.</p>`,
+   size: () => `It corrects <b>p95 ${fmt(D.stats['1_0'].p95, 1)} nT in Mag1 and ${fmt(D.stats['2_0'].p95, 1)} nT in Mag2</b>.`,
+   watch: `It is the input of the whole chain: any error here is carried along. Comparing this page with the one of the other version (${PMC ? 'RT' : 'PMC'}) shows how much the result depends on the calibration.`,
+   ours: `We start from the real-time compensated data stored by the system; we do not redo the compensation. What is comparable with our processing is the RT version.`,
+   readCorr: `The aircraft field depends on the heading: if stripes per line with alternating sign appear, that is it (neighbouring lines are flown in opposite directions).` },
+ ...(PMC ? [{ id: 'filter', name: 'Filter of the compensated data', short: 'Filter', kind: ['free', 'Chosen filter'], slide: 'lowpass',
+   size: () => `It changes <b>p95 ${nT('filter', 2)} nT</b>: very little compared with the other steps.`,
+   watch: `A low-pass filter also removes short-wavelength signal. Here it is shorter than the real-time one, so it smooths less.`,
+   ours: `We do not have this step: we start from the real-time data, already filtered by the system.`,
+   readCorr: `Point-to-point noise, with no geological structure: it is what the filter removes. If the shape of the anomalies appeared, the filter would be removing signal.` }] : []),
+ { id: 'diurnal', name: 'Diurnal correction', short: 'Diurnal', kind: ['sys', 'Fairly unique answer'], slide: 'diurnal',
+   size: () => `It corrects <b>p95 ${nT('diurnal')} nT</b>, the same in both sensors. Checked on the data: <span class="mono">Diurnal = 58690 − BaseMag</span> and <span class="mono">Mag_Diurnal = Mag_comp + Diurnal</span>. No magnetic storms.`,
+   watch: `The 58,690 is a chosen constant: what matters is the variation in time. Interpolation errors show up as bands between lines.`,
+   ours: `Step 3 of module 2: we read the base station files (Tagesgang) and interpolate them in time; base value 58,694 nT (the mean of the base).`,
+   readCorr: `Each stripe is a line flown at another time. <b>Red</b>: the field was below 58,690 nT, the correction adds. <b>Blue</b>: above, it subtracts. It is a variation in time, not geology.` },
+ { id: 'igrf', name: 'IGRF removal', short: 'IGRF', kind: ['sys', 'Fairly unique answer (model)'], slide: 'igrf',
+   size: () => `On average <b>${fmt(Math.abs(statOf(D.igrf_step).constant), 0)} nT</b> are subtracted, and it also varies from north to south (p95 ${nT('igrf', 1)} nT): the main field grows towards the pole. Checked: <span class="mono">Mag_IGRF = Mag_Diurnal − IGRF</span>, with no constant added.`,
+   watch: `It depends on the model, not on the data: version, height used and date change the result by nT.`,
+   ours: `Step 4: IGRF-13 at the position, GPS height and flight date (2019). His IGRF column looks computed with a 2013 date: about 240 nT of difference (our inference, not documented by him).`,
+   readCorr: `Blue in the north, red in the south: the main field is stronger towards the pole, so more is subtracted there. It is the regional gradient, not geology.` },
+ { id: 'average', name: 'Average of the two sensors', short: 'Average', kind: ['free', 'Method decision'], slide: 'average',
+   size: () => `It is not a correction but an effect: it measures how much the sensors disagree (<b>p95 ${nT('average')} nT</b>). Checked: <span class="mono">Mag_IGRF = (Mag1_IGRF + Mag2_IGRF) / 2</span>.`,
+   watch: `Here the average comes <b>before</b> the heading, so the heading is corrected only once, on the average. A plain average is not ideal if one sensor is clearly noisier.`,
+   ours: `Step 6, optional in <span class="mono">project.yaml</span> (<span class="mono">magnetics.sensor_average</span>). In our module the average comes after the heading.`,
+   readCorr: `Almost uniform background: the mean offset between sensors. The largest differences appear over the strong anomalies (hypothesis: they do not see the same field where the gradient is high).` },
+ { id: 'drape', name: 'Continuation to the ideal surface', short: 'Ideal surface', kind: ['free', 'Method decision'], slide: 'drape',
+   plain: `<p>The measured field depends on the height of the sensor. With wind and turbulence, each line was flown at a slightly different height. An <b>ideal surface</b> is built (<span class="mono">Idealised_Drape</span>, a smoothed version of the flown height <span class="mono">GPS_Alt_clean</span>) and what would have been measured on it is computed: upwards where the line was flown lower, downwards where it was flown higher. Then the spikes left by the downward continuation are removed.</p>`,
+   size: () => `It changes <b>p95 ${nT('drape')} nT</b>. The flown height departed from the ideal surface by −13 to +19 m (5th and 95th percentiles).`,
+   watch: `Downward continuation is unstable, and the result depends on how much the surface is smoothed: it is a method decision. The change is not explained by the height difference alone (correlation −0.04): it also depends on the vertical gradient of the field at that point.`,
+   ours: `We do not have this step.`,
+   readCorr: `The change is large where the line was flown far from the ideal surface <b>and</b> the field has a gradient (over the anomalies). Where the field is quiet it hardly changes, even if the height difference is large.` },
+ { id: 'heading', name: 'Heading correction', short: 'Heading', kind: ['mid', 'Measured with the cloverleaf'], slide: 'heading',
+   size: () => `It changes <b>p95 ${nT('heading', 2)} nT</b>. ` + (PMC
+     ? `Mean per line on the data: east −0.07, west +0.38, south +0.71, north −0.92 nT. They are the readme values (E 0.07; W −0.40; S −0.71; N 1.04) with the sign changed: they are subtracted.`
+     : `Mean per line on the data: east −0.01, west +0.03, south −1.42, north +0.22 nT. They do not fully match the readme (E 0.01; W −0.13; S −1.42; N 1.55): on the southbound lines the value is added, not subtracted. Not investigated.`),
+   watch: `It is applied after the ideal surface and the average: one set of values per version (RT and PMC), because each compensation leaves a different residual. There are few tie lines (north-south): 11 lines.`,
+   ours: `Step 5: we compare each line with its two neighbours flown in the opposite direction; we do not use the cloverleaf.`,
+   readCorr: `One constant per flight direction. The production lines (east-west) change by less than half a nT; the tie lines (north-south), more.` },
+ { id: 'level', name: 'Tie-line levelling', short: 'Levelling', kind: ['free', 'Much freedom of method'], slide: 'level',
+   size: () => `It corrects <b>p95 ${nT('level')} nT</b>. It is not a constant per line: it varies along each line (standard deviation within a line ~0.9 nT, median of all lines).`,
+   watch: `A crossing is only comparable if both lines were flown at the same height; here there were large differences at the crossings (readme). The ideal surface reduces them before levelling.`,
+   ours: `Step 7: exact crossing of each pair of lines, samples less than 50 m apart, one constant per line.`,
+   readCorr: `Bands along the production lines whose value changes smoothly within each line. The method is not described.` },
+ { id: 'micro', name: 'Micro-levelling', short: 'Micro-levelling', kind: ['free', 'Much freedom of method'], slide: 'micro',
+   size: () => `It corrects <b>p95 ${nT('micro')} nT</b>, about three times the levelling.`,
+   watch: `It is worth checking that the map of the correction does not repeat the shape of the anomalies: if it does, it is a warning sign, not a proof of error.`,
+   ours: `Step 8, under review: our method removed geology. In Mandalgobi the limit that works best (<span class="mono">microlevel_clip_sigma</span>) is not the same as in Nisleg.`,
+   readCorr: `Unlike levelling, the change varies a lot along the line. Check whether it concentrates over the strong anomalies.` }
+  ]
+};
+/* parts of the page that depend on the version (RT or PMC) */
+(() => {
+  const other = PMC ? 'RT' : 'PMC', dat = PMC ? 'magnetics_PMC.dat' : 'magnetics.dat';
+  document.title = `Results: ${D.title} campaign`;
+  document.getElementById('h1').textContent = `Results: ${D.title} campaign`;
+  document.getElementById('otherLink').textContent = `See the ${other} version`;
+  document.getElementById('otherLink').href = `chain_corrections_${other}_en.html`;
+  document.getElementById('langLink').href = `chain_corrections_${D.variant}.html`;
+  document.getElementById('variantNote').innerHTML = PMC ? '<b>PMC</b> version: compensation recomputed after the survey with the cloverleaf flight.' : '<b>RT</b> version: real-time compensation of the aircraft system.';
+  document.getElementById('datName').textContent = dat; document.getElementById('datName2').textContent = dat;
+  document.querySelectorAll('.igrfN').forEach(e => e.textContent = D.igrf_step + 1);
+  document.getElementById('chips').style.flexWrap = 'nowrap';
+  document.getElementById('chips').innerHTML = CH.steps.map((s, i) => `<div class="chip ${s.kind[0]}" style="min-width:0"><b>${i + 1} ${s.short}</b><small>${s.kind[1].toLowerCase()}</small></div>`).join('<span class="arw">→</span>');
+})();
+</script>
+<script>
+/*__ENGINE__*/
+</script>
+</body>
+</html>

@@ -17,7 +17,7 @@ Input : data/reference/<area>/Radiometrics.dat + Radiometrics.ddf   (not in git)
 Output: runs/<campaign>/reference_specialist/chain_corrections_radiometrics.html
 
 Usage (from the project root):
-    python src/reference_specialist/build_radiometry_chain_page.py Nisleg_2022
+    python src/reference_specialist/results_pages/build_radiometry_chain_page.py Nisleg_2022
 """
 
 import base64
@@ -28,13 +28,12 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(PROJECT_ROOT))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from src.utils.colormaps import SURVEY_CMAP
-from plot_specialist_magnetics import read_dat, normalise_ids, REF_ROOT, RUNS_ROOT
-from compare_m02 import fill_grids
+from src.reference_specialist.specialist_maps.plot_specialist_magnetics import read_dat, normalise_ids, REF_ROOT, RUNS_ROOT
+from src.reference_specialist.comparison.compare_m02 import fill_grids
 
 CELL_M = 80.0            # cell of the page maps
 MAX_FILL_M = 300.0       # cells farther than this from any sample stay empty

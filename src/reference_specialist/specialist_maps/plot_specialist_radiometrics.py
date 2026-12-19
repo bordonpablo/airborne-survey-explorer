@@ -26,9 +26,9 @@ Output (not in git: runs/ is ignored) in runs/<campaign>/reference_specialist/ra
 All maps use the colour scale of the project (src/utils/colormaps.py).
 
 Usage (from the project root):
-    python src/reference_specialist/plot_specialist_radiometrics.py                  # all campaigns
-    python src/reference_specialist/plot_specialist_radiometrics.py Nisleg_2022
-    python src/reference_specialist/plot_specialist_radiometrics.py Nisleg_2022 --maps-only   # maps only
+    python src/reference_specialist/specialist_maps/plot_specialist_radiometrics.py                  # all campaigns
+    python src/reference_specialist/specialist_maps/plot_specialist_radiometrics.py Nisleg_2022
+    python src/reference_specialist/specialist_maps/plot_specialist_radiometrics.py Nisleg_2022 --maps-only   # maps only
 """
 
 import sys
@@ -42,13 +42,13 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import geopandas as gpd
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.m00_preparation import export_qgis as eq
 from src.utils.colormaps import SURVEY_CMAP
 from src.utils.grid_fill import fill_grid
-from src.reference_specialist import plot_specialist_magnetics as pm   # same reader of the Geosoft files
+from src.reference_specialist.specialist_maps import plot_specialist_magnetics as pm   # same reader of the Geosoft files
 
 REF_ROOT = pm.REF_ROOT
 RUNS_ROOT = pm.RUNS_ROOT
@@ -499,7 +499,7 @@ def write_readme(df: pd.DataFrame, groups: dict, out_dir: Path, campaign: str) -
          f'Everything here comes from `data/reference/<area>/{DAT_NAME}` (+ `{DDF_NAME}`) and the specialist\'s delivery readme. '
          'It shows, step by step, what the specialist did to the radiometric data, to compare with our processing (M3). '
          'Regenerate it with:', '', '```powershell',
-         f'python src/reference_specialist/plot_specialist_radiometrics.py {campaign}', '```', '',
+         f'python src/reference_specialist/specialist_maps/plot_specialist_radiometrics.py {campaign}', '```', '',
          '## What is in this folder', '',
          '| Folder | Content |', '|---|---|',
          '| `maps_points/` | one map per column, every sample drawn as a point, + `README.md` |',

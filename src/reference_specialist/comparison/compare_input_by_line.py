@@ -21,7 +21,7 @@ Output: runs/<campaign>/comparison_specialist/<run_name>/input_by_line/
             input_points_map.png   where the points with a raw difference above FLAG_MAX_NT are
 
 Usage (from the project root):
-    python src/reference_specialist/compare_input_by_line.py Nisleg_2022 [run_name]
+    python src/reference_specialist/comparison/compare_input_by_line.py Nisleg_2022 [run_name]
 """
 
 import sys
@@ -33,13 +33,12 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(PROJECT_ROOT))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from plot_specialist_magnetics import read_dat, normalise_ids, REF_ROOT, RUNS_ROOT
-from compare_m02 import load_ours, match_points, CAMPAIGNS
-from build_comparison_page import find_run
+from src.reference_specialist.specialist_maps.plot_specialist_magnetics import read_dat, normalise_ids, REF_ROOT, RUNS_ROOT
+from src.reference_specialist.comparison.compare_m02 import load_ours, match_points, CAMPAIGNS
+from src.reference_specialist.comparison.build_comparison_page import find_run
 
 FLAG_P95_NT = 0.5      # a line is flagged if 95 % of its points differ by more than this
 FLAG_MAX_NT = 5.0      # ... or if any point differs by more than this

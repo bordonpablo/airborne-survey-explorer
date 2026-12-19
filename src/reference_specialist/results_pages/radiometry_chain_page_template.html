@@ -191,7 +191,7 @@ td.mono{font-family:Consolas,monospace}
 <main>
 <h1>Resultados radiométricos: campaña Nisleg 2022</h1>
 <p class="sub" id="subtitle"></p>
-<p class="small muted">La teoría de cada corrección está en la <a href="../../../src/reference_specialist/radiometry_theory_deck.html" target="_blank">presentación de radiometría</a>. Los resultados magnéticos, en <a href="chain_corrections.html">otra página</a>.</p>
+<p class="small muted">La teoría de cada corrección está en la <a href="../../../src/reference_specialist/theory/radiometry_theory_deck.html" target="_blank">presentación de radiometría</a>. Los resultados magnéticos, en <a href="chain_corrections.html">otra página</a>.</p>
 
 <section class="first" id="antes">
   <h2>Antes de empezar: qué hizo cada etapa</h2>
@@ -289,6 +289,8 @@ td.mono{font-family:Consolas,monospace}
 
 <script>
 const D = /*__DATA__*/null;
+// Opened directly (template without data): say where the real page is, and stop.
+if (D === null) { document.body.innerHTML = '<div style="font:16px/1.6 system-ui,sans-serif;max-width:720px;margin:60px auto;padding:0 20px"><h2>Plantilla, no la página · Template, not the page</h2><p>Este archivo es la plantilla con los textos: todavía no tiene datos, estilo ni funcionamiento. La página terminada está en:</p><p>This file is the template with the texts: it has no data, style or behaviour yet. The finished page is:</p><p><code>runs/Nisleg_2022/reference_specialist/chain_corrections_radiometrics.html</code></p><p>Se regenera con · Regenerate it with: <code>python src/reference_specialist/results_pages/build_radiometry_chain_page.py Nisleg_2022</code></p></div>'; throw new Error('Template opened directly: open the generated page instead.'); }
 const NX = D.nx, NY = D.ny, N = NX * NY;
 const fmt = (x, d = 1) => x.toLocaleString('es', {minimumFractionDigits: d, maximumFractionDigits: d});
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };

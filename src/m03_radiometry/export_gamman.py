@@ -10,7 +10,10 @@ Creates two CSV files per flight:
 
   SPC_gamman_ready.csv : para importar en GammAn:
       Idéntico al anterior pero con Sralt, Sbaro y Stemp reemplazados
-      por sus versiones suavizadas (rolling median).
+      por sus versiones suavizadas (rolling median), DateTime sin saltos
+      hacia atrás y una columna extra Sralt_m: la altura radar suavizada
+      en metros (Sralt queda en pies, como la graba el instrumento).
+      GammAn trabaja en metros: usar Sralt_m como columna de elevación.
 
 Timestamp OLE2: float donde parte entera = días desde 30/12/1899
 y parte fraccionaria = fracción del día (1 segundo = 1/86400).
@@ -23,6 +26,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from src.m00_preparation.read_survey_nav import RALT_TO_M
 from src.m03_radiometry.read_spc import read_spc
 from src.m03_radiometry.smooth_env import smooth_env
 
@@ -160,6 +164,8 @@ def export_gamman(
     df_out = df[cols].copy()
     df_out['DateTime'] = time_fixed[keep].values if keep_clocks is not None else time_fixed.values
     df_out['Sralt'] = df_smooth['Sralt_smooth'].values
+    # Sralt is in feet; GammAn works in metres. Same smoothed value, converted, right after Sralt.
+    df_out.insert(df_out.columns.get_loc('Sralt') + 1, 'Sralt_m', df_out['Sralt'] * RALT_TO_M)
     df_out['Sbaro'] = df_smooth['Sbaro_smooth'].values
     df_out['Stemp'] = df_smooth['Stemp_smooth'].values
 

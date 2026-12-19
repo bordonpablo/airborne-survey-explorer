@@ -10,9 +10,6 @@ Second campaign run through the pipeline. It shows that the same code, driven on
 - Processing run: `test_002 - matching specialist line selection`, the same lines the specialist used,
   so that the comparison is fair
 
-**Interactive version:** the same process animated step by step, on a satellite basemap, at
-<https://bordonpablo.github.io/airborne-survey-viewer/mandalgobi_2019/>.
-
 ## What is different from Nisleg
 
 - **Repeated lines.** Some lines were flown on several days. A segment is identified by flight and line

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resultados: campaña Mandalgobi 2019</title>
+<!-- Plantilla de build_chain_page.py (Mandalgobi, español), una para las dos entregas (RT y PMC: D.variant).
+     Estilo: chain_page.css. Funcionamiento: chain_page_engine.js. La versión en inglés es chain_page_mandalgobi_en.html. -->
+<style>
+/*__CSS__*/
+</style>
+</head>
+<body>
+
+<header class="top"><div class="in">
+  <strong>Cadena de corrección</strong>
+  <a href="#antes">Antes de empezar</a><a href="#cadena">La cadena</a><a href="#paso">Un paso en detalle</a><a href="#magnitudes">Magnitudes</a><a href="#limites">Límites</a><a href="#anexo">Anexo</a><a id="otherLink" href="#"></a><a id="langLink" href="#">English</a>
+  <span class="sp"></span>
+  <span style="display:inline-flex;gap:10px;align-items:center;white-space:nowrap"><span class="muted">Escala de los mapas</span><span class="seg" id="stSeg"><button data-v="real" class="on">Valores reales</button><button data-v="own">Propia (sin mediana)</button><button data-v="common">Común (sin mediana)</button><button data-v="full">Rango completo (sin mediana)</button></span></span>
+  <span class="muted">Sensor</span>
+  <span class="seg" id="sensorSeg"><button data-s="1" class="on">Mag1</button><button data-s="2">Mag2</button></span>
+</div></header>
+
+<main>
+<h1 id="h1"></h1>
+<p class="sub" id="subtitle"></p>
+<p class="small muted">La teoría de cada corrección está en la <a href="../../../src/reference_specialist/theory/theory_deck.html" target="_blank">presentación</a>. <span id="variantNote"></span></p>
+
+<section class="first" id="antes">
+  <h2>Antes de empezar: qué tipo de corrección es cada una</h2>
+  <div class="chips" id="chips"></div>
+  <div class="leg">
+    <div class="sys"><b>Respuesta bastante única.</b> Hay una medida o un modelo que dice cuánto restar: dos personas llegan casi a lo mismo.</div>
+    <div class="mid"><b>Depende de una calibración o estimación.</b> Hay una física detrás, pero el resultado depende de qué tan buena sea.</div>
+    <div class="free"><b>Libertad de método.</b> No hay un modelo único: dos personas razonables llegan a resultados distintos.</div>
+  </div>
+  <p class="lead" style="margin-top:14px"><b>El especialista es una referencia, no la verdad.</b> Una diferencia con él no prueba que el nuestro esté mal. En los pasos de libertad de método lo que importa es explicar la diferencia y decidir con criterio.</p>
+  <p class="lead"><b>El orden no es el de Nisleg.</b> Aquí los dos sensores se promedian enseguida después del IGRF, y antes del rumbo hay un paso más: llevar el dato a una superficie de vuelo ideal.</p>
+  <p class="small muted">Todas las notas del readme del especialista, juntas, están en el anexo.</p>
+</section>
+
+<section id="cadena">
+  <h2>1. La cadena, paso a paso</h2>
+  <p class="muted" style="margin:0;max-width:860px">Arriba, el <b>estado de los datos</b> tras cada paso. Abajo, <b>cuánto cambia el dato en cada paso</b>: una barra por paso, tanto más larga cuanto más cambia. Haz clic en un mapa o en una barra para abrir el paso.</p>
+  <div class="flowhead" id="flowhead"></div>
+  <div class="states" id="states"></div>
+  <div class="flowhead" style="margin-top:14px">CUÁNTO CAMBIA EL DATO EN CADA PASO (nT)</div>
+  <div class="chainwrap"><div id="chainPlot"></div></div>
+  <ul class="notes" style="margin-top:8px">
+    <li><b>Tamaño (barra, «p95»)</b>: de todos los puntos, el 95 % cambia en este paso menos que ese valor, sin contar el signo. Dice cuánto se mueve el dato.</li>
+    <li><b>Cambio medio (a la derecha, con signo)</b>: el promedio de (salida − entrada). Unos puntos suben y otros bajan, así que puede ser mucho menor que el tamaño, o incluso cero.</li>
+    <li id="chainEx"></li>
+    <li>La barra del paso <span class="igrfN"></span> (IGRF) está cortada: su valor real figura dentro de la barra y, dibujado completo, aplastaría a las demás. El color de la barra es el tipo de corrección de «Antes de empezar».</li>
+    <li>Los <b>valores</b> de los datos en cada paso (media, mediana, mínimo, máximo) están en la sección 3.</li>
+  </ul>
+</section>
+
+<section id="paso">
+  <h2 id="detTitle"></h2>
+  <div class="stepper" id="stepper"></div>
+  <div class="muted small" id="detSub"></div><div id="detKind"></div><div id="plainBox"></div>
+
+  <p class="small" id="theoryLink" style="margin:10px 0 0"></p>
+
+  <p class="sizeline" id="sizeLine"></p>
+  <div class="ctrl" style="margin-top:0"><span>Escala de los mapas antes y después</span><span class="seg" id="stSeg2"><button data-v="real" class="on">Valores reales (cada mapa con su escala)</button><button data-v="own">Propia (sin mediana)</button><button data-v="common">Común (sin mediana)</button><button data-v="full">Rango completo (sin mediana)</button></span></div>
+  <div class="maps">
+    <div><div class="mapbox"><div class="maptitle" id="t0"></div><div id="m0"></div></div><div class="cap" id="c0"></div></div>
+    <div><div class="mapbox"><div class="maptitle" id="t1"></div><div id="m1"></div></div><div class="cap" id="c1"></div></div>
+    <div><div class="mapbox"><div class="maptitle" id="t2"></div><div id="m2"></div></div><div class="cap" id="c2"></div></div>
+  </div>
+  <div class="readout" id="readout"></div>
+  <div class="ctrl">
+    <span>Escala de la corrección</span><span class="seg" id="coSeg"><button data-v="own" class="on">Propia</button><button data-v="1">±1 nT</button><button data-v="5">±5 nT</button><button data-v="20">±20 nT</button></span>
+  </div>
+  <details class="deep" style="margin-top:8px"><summary>Cómo leer las escalas de los mapas</summary>
+    <p><b>Mapas de estado</b> (selector de la cabecera): <b>Común</b>, el mismo rango para todos (±<span class="fieldV"></span> nT, el que contiene al 98 % del área), para poder compararlos; <b>Rango completo</b>, del mínimo al máximo real; <b>Propia</b>, cada mapa estira sus colores (se ve mejor el patrón, no se comparan amplitudes).</p>
+    <p><b>Valores reales</b>: los datos tal cual, sin quitar nada, cada mapa con su propia escala (la barra de colores muestra nT reales).</p>
+    <p><b>Por qué en los otros modos se quita la mediana.</b> Los primeros estados valen ~58 000 nT (campo total) y los siguientes, tras restar el IGRF, unos cientos (anomalía): en una misma escala los primeros serían un solo color. Además el nivel absoluto depende de constantes elegidas (el 58 690 de la diurna, la fecha del modelo IGRF), que no dicen nada de la geología. Quitar la mediana deja ver el patrón y cuánto varía el dato; «Valores reales» muestra el nivel.</p>
+    <p><b>Escala de la corrección:</b> propia ajusta a ese paso; ±1, ±5, ±20 nT permiten comparar pasos entre sí.</p></details>
+  <div class="maps" style="margin-top:18px">
+    <div class="mapbox"><div class="maptitle">Histograma de la corrección</div><div id="histBig"></div><div class="cap" id="ch"></div></div>
+    <div class="mapbox"><div class="maptitle" id="scTitle"></div><div id="scBig"></div><div class="cap" id="cs"></div></div>
+    <div class="mapbox"><div class="maptitle">Los números</div><ul class="statlist" id="statlist"></ul></div>
+  </div>
+  <div class="two" style="margin-top:18px"><div id="watchBox"></div><div id="oursBox"></div></div>
+</section>
+
+<section id="magnitudes">
+  <h2>3. Órdenes de magnitud, corrección por corrección</h2>
+  <h3 style="margin:14px 0 4px">A. Valores de los datos tras cada paso (nT, sin quitar nada)</h3>
+  <p class="muted small" style="max-width:900px">Se toma cada columna de <span class="mono" id="datName"></span> tal cual y se calcula su media, mediana, mínimo, máximo y desviación, sobre los <span id="valN"></span> puntos que tienen las <span class="nCols"></span> columnas (los mismos en todas las filas, así que las filas son comparables). La última columna es lo que cambió la media respecto de la fila anterior.</p>
+  <table id="tblv"></table>
+  <p class="muted small" id="valNote"></p>
+  <h3 style="margin:22px 0 4px">B. Cuánto cambia cada paso (salida menos entrada)</h3>
+  <p class="lead">Para cada paso se calcula, en cada punto, <b>salida menos entrada</b>. <b>Media</b>: promedio de esos cambios con signo. <b>Desviación</b>: cuánto varían de un punto a otro. <b>p95</b>: el 95 % de los puntos cambia menos que ese valor (en valor absoluto). Hacé clic en una fila para abrir el paso.</p>
+  <table id="tbl"></table>
+  <p class="muted small" id="tblNote"></p>
+</section>
+
+<section id="limites">
+  <h2>4. Lo que hay que tener presente</h2>
+  <ul class="notes">
+    <li><b>Lo que el especialista documenta y lo que no.</b> Su readme describe el orden de los pasos, la superficie ideal, los valores de rumbo del trébol, el valor base de la diurna y el desfase de 2 fiduciales aplicado a las coordenadas. No describe los algoritmos de nivelación ni de micronivelación: lo que se dice de ellos aquí sale de los datos, y se marca como hipótesis cuando lo es.</li>
+    <li><b>Dos entregas del mismo vuelo.</b> RT (compensación en tiempo real, coeficientes antiguos, ya filtrada) y PMC (recompensada después con coeficientes del trébol, sin filtrar; el especialista le aplica un filtro más corto). Desde la diurna en adelante la cadena es la misma, con sus propios valores de rumbo.</li>
+    <li><b>Las alturas de vuelo no son iguales.</b> Según el readme, el viento fuerte y la turbulencia complicaron la navegación vertical: hay diferencias de altura grandes entre líneas vecinas y en los cruces con las tie lines. La superficie ideal intenta quitar ese efecto, pero el propio especialista avisa de que quedan artefactos, sobre todo entre las tie lines.</li>
+    <li><b>Solo el área principal.</b> Esta entrega cubre los vuelos 375 a 403 (área principal, UTM 48N). El área 1 (vuelos 404 a 412) no está en estos archivos.</li>
+    <li><b>Mapas rellenos.</b> Los mapas de esta página promedian los puntos en celdas de <span class="cellTxt"></span> m e interpolan entre líneas, solo hasta <span class="fillTxt"></span> m de un dato. Entre líneas el valor es interpolado, no medido. No es la grilla final del proyecto. Los histogramas, la dispersión y los números salen de los puntos, no de los mapas.</li>
+    <li><b>Después de la cadena.</b> Los productos derivados (primera derivada vertical, señal analítica, tilt, reducción al polo) se calculan a partir de la grilla del dato final. No están en esta página.</li>
+  </ul>
+</section>
+
+<section id="anexo">
+  <h2>Anexo: lo que dice el readme del especialista</h2>
+  <p class="muted" style="margin:0;max-width:860px">Resumen en viñetas de las notas de su readme sobre el procesamiento magnético, sin agregar interpretación. Texto original: <span class="mono">data/reference/Mandalgobi/Readme_Especialista_01.txt</span>.</p>
+  <ul class="notes">
+    <li>Levantamiento con líneas este-oeste cada 100 m y tie lines norte-sur, a 100 m sobre el terreno. Área principal: vuelos 375 a 403, 1108 km de línea.</li>
+    <li>Terreno moderado, pero viento fuerte y turbulencia dificultaron mantener las líneas, sobre todo en altura: a veces hay diferencias de altura grandes entre líneas vecinas y en los cruces.</li>
+    <li>No hubo tormentas magnéticas durante la producción. No se pudo hacer un vuelo de compensación de calidad antes del levantamiento, así que se usó una compensación antigua.</li>
+    <li>Geointrepid procesó los datos crudos hasta datos de línea finales y grillas con técnicas estándar de la industria. Se hizo todo lo posible por manejar las diferencias de altura, pero quedan artefactos, sobre todo entre las tie lines.</li>
+    <li><b>Dos versiones:</b> la primera usa los coeficientes guardados en el sistema en tiempo real. La segunda (PMC) usa coeficientes nuevos calculados con un vuelo en trébol hecho al terminar el levantamiento; los datos se recompensaron y se reprocesaron. La única diferencia es que la compensación en tiempo real aplica un filtro de suavizado y la PMC entrega datos sin filtrar, que Geointrepid suavizó con un filtro mucho más corto (no lineal y pasa bajos Fuller).</li>
+    <li>Dos magnetómetros, en cápsulas en las puntas de las alas.</li>
+    <li>Los datos compensados se corrigen por variación diurna y se les resta el IGRF. Después se promedian los dos sensores.</li>
+    <li><b>Superficie ideal:</b> el promedio se calcula sobre una superficie de vuelo ideal (un promedio suavizado de las alturas voladas) para quitar el efecto de la altura, con continuación variable hacia arriba y hacia abajo. Bajar el dato grandes distancias puede ser inestable: se quitaron picos con un filtro no lineal corto y un pasa bajos Fuller igual de corto.</li>
+    <li><b>Desfase:</b> se estableció empíricamente un desfase de 2 fiduciales y se aplicó a las coordenadas (<span class="mono">East_mag</span>, <span class="mono">North_mag</span>).</li>
+    <li><b>Rumbo:</b> del vuelo en trébol del 6 de mayo (vuelo 402). Difiere un poco entre las dos versiones.
+      <table style="max-width:460px"><tr><th></th><th class="n">Norte</th><th class="n">Oeste</th><th class="n">Sur</th><th class="n">Este</th></tr>
+      <tr><td>Tiempo real (nT)</td><td class="n">1,55</td><td class="n">−0,13</td><td class="n">−1,42</td><td class="n">0,01</td></tr>
+      <tr><td>PMC (nT)</td><td class="n">1,04</td><td class="n">−0,40</td><td class="n">−0,71</td><td class="n">0,07</td></tr></table></li>
+    <li>Los datos con rumbo corregido se nivelan con tie lines y se micronivelan para producir el dato final.</li>
+    <li><b>Diurna:</b> un magnetómetro estático registra la variación; los datos de la base se filtran para no trasladar su ruido. Valor base: 58 690 nT.</li>
+    <li><b>IGRF:</b> se calcula para el tiempo y la posición de cada dato.</li>
+  </ul>
+</section>
+
+<footer>Fuente: entrega del especialista (<span class="mono" id="datName2"></span> con su <span class="mono">.ddf</span> y su readme). <span class="nPts"></span> puntos. Página generada por <span class="mono">src/reference_specialist/results_pages/build_chain_page.py</span>.</footer>
+</main>
+
+<script>
+const D = /*__DATA__*/null;
+// Opened directly (template without data): say where the real page is, and stop.
+if (D === null) { document.body.innerHTML = '<div style="font:16px/1.6 system-ui,sans-serif;max-width:720px;margin:60px auto;padding:0 20px"><h2>Plantilla, no la página · Template, not the page</h2><p>Este archivo es la plantilla con los textos: todavía no tiene datos, estilo ni funcionamiento. La página terminada está en:</p><p>This file is the template with the texts: it has no data, style or behaviour yet. The finished page is:</p><p><code>runs/Mandalgobi_2019/reference_specialist/chain_corrections_RT.html (y _PMC)</code></p><p>Se regenera con · Regenerate it with: <code>python src/reference_specialist/results_pages/build_chain_page.py Mandalgobi_2019</code></p></div>'; throw new Error('Template opened directly: open the generated page instead.'); }
+const LANG = 'es';
+const PMC = D.variant === 'PMC';
+const nT = (id, d = 1) => fmt(statOf(CH.steps.findIndex(s => s.id === id)).p95, d);   // p95 of one step, by its id
+/* Textos de la campaña. La teoría de cada paso está en theory_deck.html; slide dice qué diapositiva corresponde. */
+const CH = {
+  deck: '../../../src/reference_specialist/theory/theory_deck.html',
+  stateNames: ['Datos crudos', 'Compensado', ...(PMC ? ['Filtrado'] : []), 'Sin variación diurna', 'Sin campo IGRF', 'Promedio de sensores', 'En la superficie ideal', 'Rumbo corregido', 'Nivelado con tie lines', 'Final (micronivelado)'],
+  tblNote: c => `En la resta del IGRF la media y la desviación son de la parte que varía (se quitó la constante de ${c} nT). El paso del promedio se calcula respecto del sensor elegido arriba. Desde el promedio en adelante los pasos son iguales para los dos sensores.`,
+  valNote: 'Las primeras filas valen ~58 000 nT (campo total). Tras restar el IGRF quedan valores de anomalía con mediana de unos 350 nT, no cerca de cero: aquí no se suma ninguna constante (en Nisleg se sumaban 55 nT) y su IGRF parece calculado con fecha 2013 (inferencia nuestra). Mínimo y máximo son valores extremos de un solo punto: pueden venir de un pico aislado, no de la geología.',
+  steps: [
+ { id: 'comp', name: 'Compensación', short: 'Compensación', kind: ['mid', 'Depende de una calibración'], slide: 'comp',
+   plain: PMC ? `<p>El avión tiene motor, hierro y aparatos eléctricos que crean su propio campo magnético, que cambia según hacia dónde apunta. La compensación lo estima con coeficientes de calibración y lo quita.</p><p>En esta versión (<b>PMC</b>) la compensación se rehízo después del levantamiento, con coeficientes nuevos calculados a partir del vuelo en trébol. Sale sin filtrar: el filtro es el paso siguiente.</p>`
+              : `<p>El avión tiene motor, hierro y aparatos eléctricos que crean su propio campo magnético, que cambia según hacia dónde apunta. La compensación lo estima con coeficientes de calibración y lo quita.</p><p>En esta versión (<b>RT</b>) la hizo el sistema del avión en tiempo real, con los coeficientes que tenía guardados (antiguos: no se pudo volar una compensación de calidad antes del levantamiento), y ya aplica un filtro pasa bajos.</p>`,
+   size: () => `Corrige <b>p95 ${fmt(D.stats['1_0'].p95, 1)} nT en Mag1 y ${fmt(D.stats['2_0'].p95, 1)} nT en Mag2</b>.`,
+   watch: `Es la entrada de toda la cadena: el error de aquí se arrastra. Comparar esta página con la de la otra versión (${PMC ? 'RT' : 'PMC'}) muestra cuánto depende el resultado de la calibración.`,
+   ours: `Partimos del dato compensado en tiempo real que guarda el sistema; no rehacemos la compensación. Lo comparable con nuestro procesamiento es la versión RT.`,
+   readCorr: `El campo del avión depende del rumbo: si aparecen rayas por línea con signo alternado, es eso (las líneas vecinas se vuelan en sentidos opuestos).` },
+ ...(PMC ? [{ id: 'filter', name: 'Filtro del dato compensado', short: 'Filtro', kind: ['free', 'Filtro elegido'], slide: 'lowpass',
+   size: () => `Cambia <b>p95 ${nT('filter', 2)} nT</b>: muy poco frente a los demás pasos.`,
+   watch: `Un filtro pasa bajos quita también señal de longitud de onda corta. Aquí es más corto que el del tiempo real, así que suaviza menos.`,
+   ours: `No tenemos este paso: partimos del dato del tiempo real, que ya viene filtrado por el sistema.`,
+   readCorr: `Ruido de punto a punto, sin estructura geológica: es lo que el filtro quita. Si apareciera la forma de las anomalías, el filtro estaría quitando señal.` }] : []),
+ { id: 'diurnal', name: 'Corrección diurna', short: 'Diurna', kind: ['sys', 'Respuesta bastante única'], slide: 'diurnal',
+   size: () => `Corrige <b>p95 ${nT('diurnal')} nT</b>, igual en los dos sensores. Comprobado en los datos: <span class="mono">Diurnal = 58690 − BaseMag</span> y <span class="mono">Mag_Diurnal = Mag_comp + Diurnal</span>. No hubo tormentas magnéticas.`,
+   watch: `El 58 690 es una constante elegida: lo que importa es la variación en el tiempo. Los errores de interpolación aparecen como franjas entre líneas.`,
+   ours: `Paso 3 del módulo 2: leemos los archivos de la estación base (Tagesgang) y los interpolamos en el tiempo; valor base 58 694 nT (la media de la base).`,
+   readCorr: `Cada raya es una línea volada a otra hora. <b>Rojo</b>: el campo estaba por debajo de 58 690 nT, la corrección suma. <b>Azul</b>: por encima, resta. Es variación temporal, no geología.` },
+ { id: 'igrf', name: 'Resta del campo IGRF', short: 'IGRF', kind: ['sys', 'Respuesta bastante única (modelo)'], slide: 'igrf',
+   size: () => `Se resta en promedio <b>${fmt(Math.abs(statOf(D.igrf_step).constant), 0)} nT</b>, y además varía de norte a sur (p95 ${nT('igrf', 1)} nT): el campo principal crece hacia el polo. Comprobado: <span class="mono">Mag_IGRF = Mag_Diurnal − IGRF</span>, sin constante agregada.`,
+   watch: `Depende del modelo, no del dato: versión, altura usada y fecha cambian el resultado en nT.`,
+   ours: `Paso 4: IGRF-13 con posición, altura GPS y fecha de vuelo (2019). Su columna IGRF parece calculada con fecha 2013: unos 240 nT de diferencia (inferencia nuestra, no documentada por él).`,
+   readCorr: `Azul al norte, rojo al sur: el campo principal es más intenso hacia el polo, así que ahí se resta más. Es el gradiente regional, no geología.` },
+ { id: 'average', name: 'Promedio de los dos sensores', short: 'Promedio', kind: ['free', 'Decisión de método'], slide: 'average',
+   size: () => `No es una corrección sino un efecto: mide cuánto discrepan los sensores (<b>p95 ${nT('average')} nT</b>). Comprobado: <span class="mono">Mag_IGRF = (Mag1_IGRF + Mag2_IGRF) / 2</span>.`,
+   watch: `Aquí se promedia <b>antes</b> del rumbo, así que el rumbo se corrige una sola vez, sobre el promedio. Un promedio simple no es lo ideal si un sensor es claramente más ruidoso.`,
+   ours: `Paso 6, opcional en <span class="mono">project.yaml</span> (<span class="mono">magnetics.sensor_average</span>). En nuestro módulo el promedio va después del rumbo.`,
+   readCorr: `Fondo casi uniforme: el desnivel medio entre sensores. Las mayores diferencias aparecen sobre las anomalías fuertes (hipótesis: no ven el mismo campo donde el gradiente es alto).` },
+ { id: 'drape', name: 'Continuación a la superficie ideal', short: 'Superficie ideal', kind: ['free', 'Decisión de método'], slide: 'drape',
+   plain: `<p>El campo medido depende de la altura del sensor. Con viento y turbulencia, cada línea se voló a una altura algo distinta. Se construye una <b>superficie ideal</b> (<span class="mono">Idealised_Drape</span>, un suavizado de la altura volada <span class="mono">GPS_Alt_clean</span>) y se calcula qué se habría medido sobre ella: hacia arriba donde se voló más bajo, hacia abajo donde se voló más alto. Después se quitan los picos que deja la continuación hacia abajo.</p>`,
+   size: () => `Cambia <b>p95 ${nT('drape')} nT</b>. La altura volada se apartó de la superficie ideal entre −13 y +19 m (percentiles 5 y 95).`,
+   watch: `La continuación hacia abajo es inestable, y el resultado depende de cuánto se suavice la superficie: es una decisión de método. El cambio no se explica solo por la diferencia de altura (correlación −0,04): depende también del gradiente vertical del campo en ese punto.`,
+   ours: `No tenemos este paso.`,
+   readCorr: `El cambio es grande donde la línea voló lejos de la superficie ideal <b>y</b> el campo tiene gradiente (sobre las anomalías). Donde el campo es tranquilo casi no cambia, aunque la diferencia de altura sea grande.` },
+ { id: 'heading', name: 'Corrección de rumbo', short: 'Rumbo', kind: ['mid', 'Medida con el trébol'], slide: 'heading',
+   size: () => `Cambia <b>p95 ${nT('heading', 2)} nT</b>. ` + (PMC
+     ? `Promedio por línea en los datos: este −0,07, oeste +0,38, sur +0,71, norte −0,92 nT. Son los valores del readme (E 0,07; O −0,40; S −0,71; N 1,04) con el signo cambiado: se restan.`
+     : `Promedio por línea en los datos: este −0,01, oeste +0,03, sur −1,42, norte +0,22 nT. No coinciden del todo con el readme (E 0,01; O −0,13; S −1,42; N 1,55): en las líneas al sur el valor está sumado y no restado. No investigado.`),
+   watch: `Se aplica después de la superficie ideal y del promedio: un juego de valores por versión (RT y PMC), porque cada compensación deja un residuo distinto. Las tie lines (norte-sur) son pocas: 11 líneas.`,
+   ours: `Paso 5: comparamos cada línea con sus dos vecinas de sentido opuesto; no usamos el trébol.`,
+   readCorr: `Una constante por sentido de vuelo. Las líneas de producción (este-oeste) cambian menos de medio nT; las tie lines (norte-sur), más.` },
+ { id: 'level', name: 'Nivelación con líneas de control', short: 'Nivelación', kind: ['free', 'Mucha libertad de método'], slide: 'level',
+   size: () => `Corrige <b>p95 ${nT('level')} nT</b>. No es una constante por línea: varía a lo largo de cada línea (desviación típica dentro de una línea ~0,9 nT, mediana de todas).`,
+   watch: `Un cruce solo es comparable si las dos líneas volaron a la misma altura; aquí hubo diferencias grandes en los cruces (readme). La superficie ideal las reduce antes de nivelar.`,
+   ours: `Paso 7: cruce exacto de cada par de líneas, muestras a menos de 50 m, una constante por línea.`,
+   readCorr: `Bandas a lo largo de las líneas de producción cuyo valor cambia suavemente dentro de cada línea. No describe el método.` },
+ { id: 'micro', name: 'Micronivelación', short: 'Micronivelación', kind: ['free', 'Mucha libertad de método'], slide: 'micro',
+   size: () => `Corrige <b>p95 ${nT('micro')} nT</b>, unas tres veces la nivelación.`,
+   watch: `Conviene comprobar que el mapa de la corrección no repita la forma de las anomalías: si se parece, es señal de alerta, no prueba de error.`,
+   ours: `Paso 8, en revisión: nuestro método quitaba geología. En Mandalgobi el límite que mejor funciona (<span class="mono">microlevel_clip_sigma</span>) no es el mismo que en Nisleg.`,
+   readCorr: `A diferencia de la nivelación, el cambio varía mucho a lo largo de la línea. Mira si se concentra sobre las anomalías fuertes.` }
+  ]
+};
+/* partes de la página que dependen de la versión (RT o PMC) */
+(() => {
+  const other = PMC ? 'RT' : 'PMC', dat = PMC ? 'magnetics_PMC.dat' : 'magnetics.dat';
+  document.title = `Resultados: campaña ${D.title}`;
+  document.getElementById('h1').textContent = `Resultados: campaña ${D.title}`;
+  document.getElementById('otherLink').textContent = `Ver la versión ${other}`;
+  document.getElementById('otherLink').href = `chain_corrections_${other}.html`;
+  document.getElementById('langLink').href = `chain_corrections_${D.variant}_en.html`;
+  document.getElementById('variantNote').innerHTML = PMC ? 'Versión <b>PMC</b>: compensación recalculada después del levantamiento con el vuelo en trébol.' : 'Versión <b>RT</b>: compensación en tiempo real del sistema del avión.';
+  document.getElementById('datName').textContent = dat; document.getElementById('datName2').textContent = dat;
+  document.querySelectorAll('.igrfN').forEach(e => e.textContent = D.igrf_step + 1);
+  document.getElementById('chips').style.flexWrap = 'nowrap';
+  document.getElementById('chips').innerHTML = CH.steps.map((s, i) => `<div class="chip ${s.kind[0]}" style="min-width:0"><b>${i + 1} ${s.short}</b><small>${s.kind[1].toLowerCase()}</small></div>`).join('<span class="arw">→</span>');
+})();
+</script>
+<script>
+/*__ENGINE__*/
+</script>
+</body>
+</html>

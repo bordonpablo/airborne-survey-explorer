@@ -12,11 +12,11 @@ Needs PyMuPDF (pip install pymupdf), which is NOT a dependency of the project; o
 
 Input : docs/material/wackerle material presentations/Airborne_Mag_Rad_Training_Course_Introduction.pdf
         data/reference/Nisleg/Radiometrics.dat + .ddf   (not in git)
-        src/reference_specialist/theory_deck.html       (only its CSS)
-Output: src/reference_specialist/radiometry_theory_deck.html
+        src/reference_specialist/theory/theory_deck.html       (only its CSS)
+Output: src/reference_specialist/theory/radiometry_theory_deck.html
 
 Usage (from the project root):
-    python src/reference_specialist/build_radiometry_deck.py
+    python src/reference_specialist/theory/build_radiometry_deck.py
 """
 import base64
 import io
@@ -27,11 +27,10 @@ from pathlib import Path
 
 import numpy as np
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(PROJECT_ROOT))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from plot_specialist_magnetics import read_dat, normalise_ids, REF_ROOT
+from src.reference_specialist.specialist_maps.plot_specialist_magnetics import read_dat, normalise_ids, REF_ROOT
 
 HERE = Path(__file__).resolve().parent
 COURSE = PROJECT_ROOT / 'docs' / 'material' / 'wackerle material presentations' / 'Airborne_Mag_Rad_Training_Course_Introduction.pdf'
