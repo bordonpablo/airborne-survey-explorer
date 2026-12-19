@@ -55,12 +55,9 @@ ground speed. A line fails a metric when more than 20 % of its points are outsid
 
 With the limits exactly as written in the file, almost no line passes altitude and speed (0 and 1 of
 the 101 selected lines; cross-track: 92). The file itself calls the speed limits placeholders.
-That is why M1 reports and does not decide.
-
-The per-line detail (`m01_qc/step_2_detail/`) adds what has no limit in the file: the magnetic noise
-of both sensors, and a check that the spectrometer (SPC) and VLF channels are recording.
-
-![M1 detail of line 10320](figures/m1_qc_detail.png)
+That is why M1 reports and does not decide. The per-line detail of M1 (`m01_qc/step_2_detail/`) adds
+what has no limit in the file: the magnetic noise of both sensors, and a check that the spectrometer
+(SPC) and VLF channels are recording.
 
 ## M2: Magnetic corrections
 
@@ -79,6 +76,15 @@ The first steps on line 10320: the large values of the total field, the small da
 smooth main field, and the anomaly that is left.
 
 ![Correction chain](figures/m2_correction_chain.png)
+
+The whole survey after each step, one map per step (sensor 1 until the average). Each map has its
+own colour range, the 2nd to 98th percentile of its values in real nT: the first two maps are the total
+field (about 59 050 to 59 200 nT), from the IGRF step on the anomaly (about -98 to +32 nT). The arrows
+of the colour bar mean that the few values beyond the range take the end colours. Above each map, the
+size of the change made by that step: from the heading correction on, a few nT, so the maps look
+alike at this scale.
+
+![M2 maps, step by step](figures/m2_maps_by_step.png)
 
 ## M4: Gridding and derived products
 
